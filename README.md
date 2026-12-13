@@ -489,7 +489,7 @@ These run on the **Acquisition Ladder** — cache → API → static → browser
 - Financial and mutating steps **pause for a human** rather than completing autonomously.
 - Where a site is genuinely unreachable (enterprise anti-bot, hard CAPTCHA), Hydra reports a **typed terminal with proof** instead of a fabricated answer.
 
-**Scope of the claim.** Hydra is developer alpha (`0.2.0`). The tasks above are the ones that have been verified live; they are not a coverage measurement, and no percentage of the worldwide web is asserted today.
+**Scope of the claim.** Hydra is developer alpha (`0.01`). The tasks above are the ones that have been verified live; they are not a coverage measurement, and no percentage of the worldwide web is asserted today.
 
 Implementation boundaries are summarized above and in **[docs/architecture.md](docs/architecture.md)**. Historical design slices live in **[docs/plans/](docs/plans/)**; release evidence lives in **[docs/release-evidence/](docs/release-evidence/)**.
 
