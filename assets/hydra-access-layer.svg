@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="520" viewBox="0 0 1200 520" fill="none" role="img" aria-label="How AI reaches the web today and how Hydra unifies those fragmented paths">
+  <title>One layer above every way AI reaches the web</title>
+  <desc>APIs, MCP applications, browser agents, crawlers, browser runtimes, and DOM controls each expose part of the web. Hydra compiles them into one typed interface.</desc>
+  <style><![CDATA[
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .sans { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .flow { stroke-dasharray: 5 17; animation: route 16s linear infinite; }
+    @keyframes route { to { stroke-dashoffset: -132; } }
+    @media (prefers-reduced-motion: reduce) { .flow { animation: none; } }
+  ]]></style>
+  <defs>
+    <linearGradient id="hydraCore" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#BE3D52"/>
+      <stop offset="1" stop-color="#742737"/>
+    </linearGradient>
+    <linearGradient id="out" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#BE3D52"/>
+      <stop offset="1" stop-color="#5B9EC9"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="1" y="1" width="1198" height="518" rx="20" fill="#0A0D12" stroke="#E7E2D5" stroke-opacity="0.13"/>
+  <text class="sans" x="42" y="54" fill="#F1EEE7" font-size="24" font-weight="750">The web already has capabilities. They just do not share a language.</text>
+  <text class="mono" x="42" y="80" fill="#7F8998" font-size="11">TODAY'S FRAGMENTS</text>
+  <text class="mono" x="509" y="80" fill="#BE3D52" font-size="11">THE TRANSLATION LAYER</text>
+  <text class="mono" x="881" y="80" fill="#5B9EC9" font-size="11">THE AGENT'S INTERFACE</text>
+
+  <!-- Fragmented surfaces -->
+  <g class="mono">
+    <g transform="translate(42 104)"><rect width="330" height="52" rx="7" fill="#111720" stroke="#E7E2D5" stroke-opacity="0.1"/><text x="16" y="21" fill="#E7E2D5" font-size="12" font-weight="700">APIs + SPECS</text><text x="16" y="39" fill="#7F8998" font-size="10">precise semantics / opt-in coverage</text><circle cx="308" cy="26" r="5" fill="#BE3D52"/></g>
+    <g transform="translate(42 166)"><rect width="330" height="52" rx="7" fill="#111720" stroke="#E7E2D5" stroke-opacity="0.1"/><text x="16" y="21" fill="#E7E2D5" font-size="12" font-weight="700">MCP APPLICATIONS</text><text x="16" y="39" fill="#7F8998" font-size="10">typed tools / manual trust, config, auth</text><circle cx="308" cy="26" r="5" fill="#BE3D52"/></g>
+    <g transform="translate(42 228)"><rect width="330" height="52" rx="7" fill="#111720" stroke="#E7E2D5" stroke-opacity="0.1"/><text x="16" y="21" fill="#E7E2D5" font-size="12" font-weight="700">BROWSER AGENTS</text><text x="16" y="39" fill="#7F8998" font-size="10">broad reach / human UI as machine protocol</text><circle cx="308" cy="26" r="5" fill="#D66575"/></g>
+    <g transform="translate(42 290)"><rect width="330" height="52" rx="7" fill="#111720" stroke="#E7E2D5" stroke-opacity="0.1"/><text x="16" y="21" fill="#E7E2D5" font-size="12" font-weight="700">CRAWL + EXTRACT</text><text x="16" y="39" fill="#7F8998" font-size="10">excellent reading / limited stateful action</text><circle cx="308" cy="26" r="5" fill="#D66575"/></g>
+    <g transform="translate(42 352)"><rect width="330" height="52" rx="7" fill="#111720" stroke="#E7E2D5" stroke-opacity="0.1"/><text x="16" y="21" fill="#E7E2D5" font-size="12" font-weight="700">BROWSER RUNTIMES</text><text x="16" y="39" fill="#7F8998" font-size="10">fast execution / no capability semantics</text><circle cx="308" cy="26" r="5" fill="#5B9EC9"/></g>
+    <g transform="translate(42 414)"><rect width="330" height="52" rx="7" fill="#111720" stroke="#E7E2D5" stroke-opacity="0.1"/><text x="16" y="21" fill="#E7E2D5" font-size="12" font-weight="700">DOM + APPLICATION STATE</text><text x="16" y="39" fill="#7F8998" font-size="10">ubiquitous capability / unstable representation</text><circle cx="308" cy="26" r="5" fill="#5B9EC9"/></g>
+  </g>
+
+  <!-- Stable routes into the compiler -->
+  <g stroke="#35404F" stroke-width="2" fill="none">
+    <path d="M372 130C430 130 432 162 492 162"/>
+    <path d="M372 192C430 192 432 205 492 205"/>
+    <path d="M372 254H492"/>
+    <path d="M372 316C430 316 432 303 492 303"/>
+    <path d="M372 378C430 378 432 346 492 346"/>
+    <path d="M372 440C438 440 446 389 492 389"/>
+  </g>
+  <g stroke="#BE3D52" stroke-width="2" fill="none" class="flow">
+    <path d="M372 130C430 130 432 162 492 162"/>
+    <path d="M372 192C430 192 432 205 492 205"/>
+    <path d="M372 254H492"/>
+    <path d="M372 316C430 316 432 303 492 303"/>
+    <path d="M372 378C430 378 432 346 492 346"/>
+    <path d="M372 440C438 440 446 389 492 389"/>
+  </g>
+
+  <!-- Compiler -->
+  <g transform="translate(492 104)">
+    <rect width="264" height="362" rx="16" fill="#111720" stroke="#BE3D52" stroke-width="2"/>
+    <rect width="264" height="75" rx="16" fill="url(#hydraCore)"/>
+    <path d="M0 59H264V75H0Z" fill="url(#hydraCore)"/>
+    <text class="sans" x="132" y="35" fill="#FFFFFF" font-size="24" font-weight="800" text-anchor="middle">HYDRA</text>
+    <text class="mono" x="132" y="56" fill="#F6DDE1" font-size="9" text-anchor="middle">WEB CAPABILITY COMPILER</text>
+    <g class="mono" font-size="11">
+      <text x="28" y="113" fill="#E7E2D5">01  DISCOVER</text><text x="236" y="113" fill="#BE3D52" text-anchor="end">H1-H3</text>
+      <path d="M28 130H236" stroke="#E7E2D5" stroke-opacity="0.09"/>
+      <text x="28" y="160" fill="#E7E2D5">02  NORMALIZE</text><text x="236" y="160" fill="#BE3D52" text-anchor="end">H4</text>
+      <path d="M28 177H236" stroke="#E7E2D5" stroke-opacity="0.09"/>
+      <text x="28" y="207" fill="#E7E2D5">03  ROUTE</text><text x="236" y="207" fill="#D66575" text-anchor="end">FSM</text>
+      <path d="M28 224H236" stroke="#E7E2D5" stroke-opacity="0.09"/>
+      <text x="28" y="254" fill="#E7E2D5">04  EXECUTE</text><text x="236" y="254" fill="#5B9EC9" text-anchor="end">H5-H7</text>
+      <path d="M28 271H236" stroke="#E7E2D5" stroke-opacity="0.09"/>
+      <text x="28" y="301" fill="#E7E2D5">05  VERIFY</text><text x="236" y="301" fill="#5B9EC9" text-anchor="end">EVIDENCE</text>
+      <path d="M28 318H236" stroke="#E7E2D5" stroke-opacity="0.09"/>
+      <text x="28" y="348" fill="#E7E2D5">06  REMEMBER</text><text x="236" y="348" fill="#5B9EC9" text-anchor="end">H8</text>
+    </g>
+  </g>
+
+  <!-- Stable routes out -->
+  <g stroke="#35404F" stroke-width="2" fill="none"><path d="M756 285H854"/></g>
+  <g stroke="url(#out)" stroke-width="3" fill="none" class="flow"><path d="M756 285H854"/></g>
+
+  <!-- Agent interface -->
+  <g transform="translate(854 104)" class="mono">
+    <rect width="304" height="362" rx="16" fill="#111720" stroke="#5B9EC9" stroke-width="2"/>
+    <text x="24" y="38" fill="#5B9EC9" font-size="11" font-weight="700">ONE LIVE CAPABILITY CATALOG</text>
+    <path d="M24 57H280" stroke="#E7E2D5" stroke-opacity="0.1"/>
+    <g transform="translate(24 80)"><rect width="256" height="42" rx="6" fill="#0A0E14"/><text x="14" y="17" fill="#7F8998" font-size="9">SCHEMA</text><text x="14" y="32" fill="#E7E2D5" font-size="11">typed JSON tools</text></g>
+    <g transform="translate(24 132)"><rect width="256" height="42" rx="6" fill="#0A0E14"/><text x="14" y="17" fill="#7F8998" font-size="9">PROTOCOL</text><text x="14" y="32" fill="#E7E2D5" font-size="11">MCP · SDK · CLI</text></g>
+    <g transform="translate(24 184)"><rect width="256" height="42" rx="6" fill="#0A0E14"/><text x="14" y="17" fill="#7F8998" font-size="9">CONTENT</text><text x="14" y="32" fill="#E7E2D5" font-size="11">Markdown · structured data</text></g>
+    <g transform="translate(24 236)"><rect width="256" height="42" rx="6" fill="#0A0E14"/><text x="14" y="17" fill="#7F8998" font-size="9">CONTROL</text><text x="14" y="32" fill="#E7E2D5" font-size="11">auth · side effects · verifier</text></g>
+    <g transform="translate(24 288)"><rect width="256" height="50" rx="6" fill="#101923" stroke="#5B9EC9" stroke-opacity="0.35"/><text x="14" y="20" fill="#7F8998" font-size="9">ANY HARNESS</text><text x="14" y="38" fill="#E7E2D5" font-size="11">Codex · Claude Code · OpenClaw · more</text></g>
+  </g>
+</svg>

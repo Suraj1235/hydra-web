@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="460" viewBox="0 0 1200 460" fill="none" role="img" aria-label="Hydra agentic web layer control room: eight specialized heads translate the human web into typed tools">
+  <title>Hydra agentic web layer</title>
+  <desc>Eight specialized heads surround one deterministic kernel. A stable signal path translates URLs, APIs, application state, network calls, DOM controls, and browser observations into typed tools.</desc>
+  <style><![CDATA[
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .sans { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .flow { stroke-dasharray: 4 18; animation: route 14s linear infinite; }
+    .flowSlow { stroke-dasharray: 2 14; animation: route 22s linear infinite reverse; }
+    @keyframes route { to { stroke-dashoffset: -132; } }
+    @media (prefers-reduced-motion: reduce) { .flow, .flowSlow { animation: none; } }
+  ]]></style>
+  <defs>
+    <linearGradient id="shell" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#10151D"/>
+      <stop offset="1" stop-color="#090C11"/>
+    </linearGradient>
+    <linearGradient id="routeGradient" x1="70" y1="0" x2="500" y2="0" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#BE3D52"/>
+      <stop offset="1" stop-color="#5B9EC9"/>
+    </linearGradient>
+    <linearGradient id="titleGradient" x1="586" y1="130" x2="1030" y2="250" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F3EFE6"/>
+      <stop offset="0.68" stop-color="#E7E2D5"/>
+      <stop offset="1" stop-color="#8CBED9"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="1" y="1" width="1198" height="458" rx="22" fill="#080B10" stroke="#E7E2D5" stroke-opacity="0.14"/>
+  <rect x="16" y="16" width="1168" height="428" rx="14" fill="url(#shell)" stroke="#E7E2D5" stroke-opacity="0.06"/>
+
+  <g class="mono" font-size="11">
+    <circle cx="38" cy="38" r="4" fill="#BE3D52"/>
+    <circle cx="52" cy="38" r="4" fill="#D9A441"/>
+    <circle cx="66" cy="38" r="4" fill="#5B9EC9"/>
+    <text x="88" y="42" fill="#7F8998">hydra://control-room</text>
+    <text x="1160" y="42" fill="#5B9EC9" text-anchor="end">STRUCTURED-FIRST · SESSION ACTIVE</text>
+  </g>
+  <path d="M16 58H1184" stroke="#E7E2D5" stroke-opacity="0.08"/>
+
+  <!-- Eight-head topology -->
+  <g stroke="#3A4555" stroke-width="2" stroke-linecap="round">
+    <path d="M274 235C222 196 180 145 130 104"/>
+    <path d="M282 224C268 170 263 127 264 80"/>
+    <path d="M296 226C340 177 373 136 420 104"/>
+    <path d="M306 238C364 229 406 224 458 224"/>
+    <path d="M297 252C341 299 374 333 420 366"/>
+    <path d="M282 257C270 302 265 344 264 388"/>
+    <path d="M268 252C221 295 179 331 130 366"/>
+    <path d="M258 239C202 231 157 226 92 224"/>
+  </g>
+  <g stroke="url(#routeGradient)" stroke-width="2.5" stroke-linecap="round" class="flow">
+    <path d="M130 104C180 145 222 196 274 235"/>
+    <path d="M264 80C263 127 268 170 282 224"/>
+    <path d="M420 104C373 136 340 177 296 226"/>
+    <path d="M458 224C406 224 364 229 306 238"/>
+    <path d="M420 366C374 333 341 299 297 252"/>
+    <path d="M264 388C265 344 270 302 282 257"/>
+    <path d="M130 366C179 331 221 295 268 252"/>
+    <path d="M92 224C157 226 202 231 258 239"/>
+  </g>
+
+  <g class="mono" text-anchor="middle">
+    <g transform="translate(130 104)"><circle r="27" fill="#151A22" stroke="#BE3D52" stroke-width="2"/><text y="4" fill="#F3EFE6" font-size="12" font-weight="700">H1</text><text y="43" fill="#9CA6B5" font-size="10">SCOUT</text></g>
+    <g transform="translate(264 80)"><circle r="27" fill="#151A22" stroke="#BE3D52" stroke-width="2"/><text y="4" fill="#F3EFE6" font-size="12" font-weight="700">H2</text><text y="43" fill="#9CA6B5" font-size="10">AX TREE</text></g>
+    <g transform="translate(420 104)"><circle r="27" fill="#151A22" stroke="#BE3D52" stroke-width="2"/><text y="4" fill="#F3EFE6" font-size="12" font-weight="700">H3</text><text y="43" fill="#9CA6B5" font-size="10">NETWORK</text></g>
+    <g transform="translate(458 224)"><circle r="27" fill="#151A22" stroke="#D66575" stroke-width="2"/><text y="4" fill="#F3EFE6" font-size="12" font-weight="700">H4</text><text y="43" fill="#9CA6B5" font-size="10">SCHEMA</text></g>
+    <g transform="translate(420 366)"><circle r="27" fill="#151A22" stroke="#5B9EC9" stroke-width="2"/><text y="4" fill="#F3EFE6" font-size="12" font-weight="700">H5</text><text y="43" fill="#9CA6B5" font-size="10">CAMOUFLAGE</text></g>
+    <g transform="translate(264 388)"><circle r="27" fill="#151A22" stroke="#5B9EC9" stroke-width="2"/><text y="4" fill="#F3EFE6" font-size="12" font-weight="700">H6</text><text y="43" fill="#9CA6B5" font-size="10">VAULT</text></g>
+    <g transform="translate(130 366)"><circle r="27" fill="#151A22" stroke="#5B9EC9" stroke-width="2"/><text y="4" fill="#F3EFE6" font-size="12" font-weight="700">H7</text><text y="43" fill="#9CA6B5" font-size="10">CHALLENGE</text></g>
+    <g transform="translate(92 224)"><circle r="27" fill="#151A22" stroke="#5B9EC9" stroke-width="2"/><text y="4" fill="#F3EFE6" font-size="12" font-weight="700">H8</text><text y="43" fill="#9CA6B5" font-size="10">MEMORY</text></g>
+  </g>
+
+  <g transform="translate(282 240)" class="mono" text-anchor="middle">
+    <circle r="72" fill="#0A0E14" stroke="#E7E2D5" stroke-opacity="0.18" stroke-width="2"/>
+    <circle r="57" fill="#111720" stroke="#BE3D52" stroke-width="3" stroke-dasharray="2 8" class="flowSlow"/>
+    <circle r="42" fill="#BE3D52"/>
+    <text y="-3" fill="#FFFFFF" font-size="25" font-weight="800">HYDRA</text>
+    <text y="18" fill="#F6DDE1" font-size="9">ONE KERNEL</text>
+  </g>
+
+  <!-- Product statement -->
+  <g transform="translate(570 0)">
+    <text class="mono" x="0" y="104" fill="#BE3D52" font-size="13" font-weight="700">THE AGENTIC WEB LAYER</text>
+    <text class="sans" x="0" y="185" fill="url(#titleGradient)" font-size="74" font-weight="800">HYDRA</text>
+    <text class="sans" x="2" y="226" fill="#A7B0BE" font-size="23" font-weight="600">The internet, translated for AI.</text>
+    <text class="sans" x="2" y="264" fill="#7F8998" font-size="15">Any model. Any harness. Existing MCP or unchanged website.</text>
+    <text class="sans" x="2" y="288" fill="#7F8998" font-size="15">One machine-native interface: typed tools, JSON, and Markdown.</text>
+
+    <g class="mono" font-size="11">
+      <text x="2" y="329" fill="#BE3D52">STRUCTURED FIRST</text>
+      <text x="139" y="329" fill="#495568">/</text>
+      <text x="158" y="329" fill="#D5DBE4">BROWSER AS PROBE</text>
+      <text x="314" y="329" fill="#495568">/</text>
+      <text x="333" y="329" fill="#5B9EC9">MCP NATIVE</text>
+    </g>
+
+    <g transform="translate(0 354)" class="mono">
+      <rect width="572" height="57" rx="8" fill="#0A0E14" stroke="#E7E2D5" stroke-opacity="0.1"/>
+      <text x="18" y="23" fill="#7F8998" font-size="10">HUMAN WEB</text>
+      <text x="18" y="42" fill="#E7E2D5" font-size="12">https://any-site.com</text>
+      <path d="M171 29H247" stroke="#3F4B5B" stroke-width="2"/>
+      <path d="M171 29H247" stroke="#BE3D52" stroke-width="2" class="flow"/>
+      <text x="266" y="23" fill="#7F8998" font-size="10">CANONICAL IR</text>
+      <text x="266" y="42" fill="#E7E2D5" font-size="12">capability.search</text>
+      <path d="M391 29H451" stroke="#3F4B5B" stroke-width="2"/>
+      <path d="M391 29H451" stroke="#5B9EC9" stroke-width="2" class="flow"/>
+      <text x="470" y="23" fill="#7F8998" font-size="10">AGENT</text>
+      <text x="470" y="42" fill="#E7E2D5" font-size="12">call_tool()</text>
+    </g>
+  </g>
+</svg>

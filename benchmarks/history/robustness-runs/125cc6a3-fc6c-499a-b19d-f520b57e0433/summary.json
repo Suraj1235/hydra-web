@@ -1,0 +1,99 @@
+{
+  "schema_version": "1.0",
+  "suite_run_id": "125cc6a3-fc6c-499a-b19d-f520b57e0433",
+  "generated_at": "2026-06-29T05:22:41.410672Z",
+  "mode": "dry_run",
+  "dry_run": true,
+  "competitive_evidence": false,
+  "usability_comparison": {
+    "candidate_adapter": "hydra",
+    "baseline_adapter": "browser_use",
+    "competitive_evidence": false,
+    "candidate_ai_usable_rate": null,
+    "baseline_ai_usable_rate": null,
+    "lift_percentage_points": null,
+    "relative_lift": null,
+    "notes": "missing_candidate_or_baseline"
+  },
+  "runs": [
+    {
+      "run_id": "a8ed6940-2712-4a9e-adc5-9e2c8974f550",
+      "timestamp_iso": "2026-06-29T05:22:41.407316Z",
+      "adapter": "hydra",
+      "mode": "dry_run",
+      "competitive_evidence": false,
+      "pass_count": 5,
+      "skip_count": 0,
+      "fail_count": 0,
+      "total_wall_seconds": 0.0,
+      "total_est_tokens": 0,
+      "web_usability": {
+        "eligible_tasks": 5,
+        "ai_usable_tasks": 5,
+        "ai_usable_rate": 1.0,
+        "no_browser_usable_tasks": 5,
+        "no_browser_usable_rate": 1.0,
+        "browser_required_success_tasks": 0,
+        "browser_required_success_rate": 0.0,
+        "unknown_browser_success_tasks": 0
+      },
+      "tasks": [
+        {
+          "task_id": "T1",
+          "task_title": "list_products",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 0,
+          "browser_launched": false,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "dry-run: scorer result=True"
+        },
+        {
+          "task_id": "T2",
+          "task_title": "extract_price",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 0,
+          "browser_launched": false,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "dry-run: scorer result=True"
+        },
+        {
+          "task_id": "T3",
+          "task_title": "crawl_site",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 0,
+          "browser_launched": false,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "dry-run: scorer result=True"
+        },
+        {
+          "task_id": "T4",
+          "task_title": "fill_contact",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 0,
+          "browser_launched": false,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "dry-run: scorer result=True"
+        },
+        {
+          "task_id": "T5",
+          "task_title": "replay_repeat",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 0,
+          "browser_launched": false,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "dry-run: scorer result=True"
+        }
+      ]
+    }
+  ]
+}

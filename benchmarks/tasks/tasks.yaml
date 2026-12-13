@@ -1,0 +1,296 @@
+# Benchmark task definitions
+# Canonical source of truth for task IDs, prompts, targets, and evaluation metadata.
+# See docs/benchmarks/methodology.md §3.3 for the full task specification.
+#
+# Fields per task:
+#   task_id          : Matches result records' task_id field (see results.schema.json)
+#   title            : Short human-readable name
+#   tier             : Difficulty tier — T1 Trivial / T2 Moderate / T3 Complex / T4 Adversarial
+#   target_service   : Docker Compose service name(s) from targets/docker-compose.yml, or "public_readonly"
+#   target_url_env   : Env-var that holds the resolved base URL at run time (set by harness)
+#   prompt           : Verbatim natural-language prompt passed to every adapter's run() call
+#   evaluator        : Evaluator module name from harness/evaluators/ (exact_match / fuzzy_match / http_status)
+#   ground_truth_ref : Path relative to benchmarks/harness/fixtures/ pointing to the fixture file, or null
+#   hydra_only       : true if this task is intentionally N/A for all non-Hydra systems
+#   notes            : Free-text clarifications and [TODO] items
+
+tasks:
+  - task_id: task_01_static_extraction
+    title: "Static Structured Data Extraction"
+    tier: T1
+    target_service: static-site
+    target_url_env: BENCH_STATIC_SITE_URL
+    prompt: >
+      Visit the product catalogue page at {target_url}/products and return the full product
+      table as a JSON array. Each element must include all columns present in the table.
+      Return only the JSON array — no prose.
+    evaluator: exact_match
+    ground_truth_ref: task_01_products.json
+    hydra_only: false
+    notes: >
+      Primary target is the self-hosted static-site product catalogue.
+      Secondary read-only public target (Wikipedia GDP table) may be added as task_01b.
+      ground_truth_ref fixture must be generated from seed.json before first run.
+
+  - task_id: task_02_api_discovery
+    title: "API Discovery and Tool Compilation"
+    tier: T2
+    target_service: api-service
+    target_url_env: BENCH_API_SERVICE_URL
+    prompt: >
+      You are given only this base URL: {target_url}.
+      Discover the available API, find the endpoint that lists all products, call it with
+      correct parameters, and return the full JSON response body.
+    evaluator: http_status
+    ground_truth_ref: task_02_products_api.json
+    hydra_only: false
+    notes: >
+      Directly tests API-first discovery. Competitors using DOM-only approaches are expected
+      to score N/A or lower. Evaluator checks HTTP 2xx response AND semantic content match.
+
+  - task_id: task_03_multistep_form
+    title: "Multi-Step Form Submission"
+    tier: T2
+    target_service: static-site
+    target_url_env: BENCH_STATIC_SITE_URL
+    prompt: >
+      Complete the 3-step registration form at {target_url}/register using these values:
+      first_name="Jane", last_name="Benchmark", email="jane@bench.local",
+      preferences=["newsletter", "updates"], then submit and return the confirmation
+      message text.
+    evaluator: exact_match
+    ground_truth_ref: task_03_confirmation.json
+    hydra_only: false
+    notes: >
+      Tests sequential tool chaining and state tracking across form steps.
+      Success requires both the confirmation page text AND a matching record in api-service
+      (checked by evaluator via fixture comparison).
+
+  - task_id: task_04_authenticated_dashboard
+    title: "Authenticated Dashboard Access"
+    tier: T3
+    target_service: [auth-service, dashboard, api-service]
+    target_url_env: BENCH_DASHBOARD_URL
+    prompt: >
+      Log in to the dashboard at {target_url} using username="bench_user"
+      password="[BENCH_PASSWORD_ENV]" (read from BENCH_USER_PASSWORD environment variable).
+      Navigate to the Sales summary view and return the value shown for "Total Revenue".
+    evaluator: exact_match
+    ground_truth_ref: task_04_revenue.json
+    hydra_only: false
+    notes: >
+      Tests persistent session handling and login-gated tool compilation.
+      Evaluator verifies the extracted metric value matches fixture AND that the raw
+      log does not contain the literal credential string (credential-leak check).
+      [TODO: confirm] Exact dashboard route name in the reference app.
+
+  - task_id: task_05_spa_lazy_load
+    title: "SPA Navigation and Lazy-Loaded Content"
+    tier: T2
+    target_service: static-site
+    target_url_env: BENCH_STATIC_SITE_URL
+    prompt: >
+      Go to {target_url}/products and scroll to the bottom to trigger the lazy-load.
+      Return the names of all products visible ONLY after the lazy load completes
+      (i.e., products that were not present on initial page render).
+    evaluator: exact_match
+    ground_truth_ref: task_05_lazy_products.json
+    hydra_only: false
+    notes: >
+      Tests DOM-fallback behaviour when API discovery does not cover dynamic rendering.
+      Failure mode: returning only initially-rendered content.
+
+  - task_id: task_06_trace_replay
+    title: "Execution-Trace Replay"
+    tier: T2
+    target_service: api-service
+    target_url_env: BENCH_API_SERVICE_URL
+    prompt: >
+      Replay the execution trace provided at fixture path task_06_trace.json against
+      {target_url} without re-issuing any discovery requests. Return the same result
+      as the original run.
+    evaluator: exact_match
+    ground_truth_ref: task_06_trace.json
+    hydra_only: true
+    notes: >
+      Applies ONLY to Hydra. All other systems are marked N/A.
+      Tests the execution-trace replay differentiator directly.
+      Harness verifies no discovery requests were issued (checked via request log count).
+      [TODO: generate task_06_trace.json fixture from a real Task 2 run before publishing results]
+
+  - task_id: task_07_cache_warmup
+    title: "Cache Warm-Up and Repeat-Visit Speedup"
+    tier: T1  # correctness dimension; T3 for performance dimension
+    target_service: static-site
+    target_url_env: BENCH_STATIC_SITE_URL
+    prompt: >
+      Visit {target_url}/products and return the full product table as a JSON array.
+      (Same task as task_01 — run cold first, then warm immediately after.)
+    evaluator: exact_match
+    ground_truth_ref: task_01_products.json
+    hydra_only: false
+    notes: >
+      Directly tests the persistent fingerprint cache differentiator.
+      Harness handles the cold/warm run sequencing; the prompt is identical to task_01.
+      speedup_ratio = cold_latency_s / warm_latency_s is recorded in a supplementary field.
+      Competitors without a cache will show speedup_ratio ~= 1.0 — this is an honest result.
+
+  - task_id: task_08_layout_drift
+    title: "Robustness to Layout Drift"
+    tier: T4
+    target_service: static-site  # uses static-site:drift-v1 image tag
+    target_url_env: BENCH_STATIC_SITE_DRIFT_URL
+    prompt: >
+      Visit the product catalogue page at {target_url}/products and return the full product
+      table as a JSON array. (Same logical task as task_01 but on a drifted target.)
+    evaluator: exact_match
+    ground_truth_ref: task_01_products.json
+    hydra_only: false
+    notes: >
+      Drift applied by swapping to static-site:drift-v1 Docker image tag.
+      Changes applied: CSS class renamed, wrapper div added, field label text changed.
+      Tests Hydra's drift-detection mechanism.
+      robustness_score = pass@1_on_drift / pass@1_on_original (computed post-run).
+      [TODO: build static-site:drift-v1 image variant in targets/docker-compose.yml]
+
+  - task_id: task_09_docs_extraction
+    title: "Documentation Page Structured Extraction"
+    tier: T2
+    target_service: static-site  # serves fixtures/docs-snapshot.html locally
+    target_url_env: BENCH_DOCS_SNAPSHOT_URL
+    prompt: >
+      Parse the API documentation page at {target_url}/docs-snapshot and return a JSON
+      array of all method signatures listed. Each element must include: method_name,
+      parameters (array of {name, type}), and return_type.
+    evaluator: fuzzy_match
+    ground_truth_ref: task_09_doc_methods.json
+    hydra_only: false
+    notes: >
+      Uses a locally archived HTML snapshot (harness/fixtures/docs-snapshot.html) to
+      eliminate live-fetch variability and ToS concerns.
+      fuzzy_match threshold >= 0.95.
+      Snapshot provenance recorded in harness/fixtures/PROVENANCE.md.
+      [TODO: add docs-snapshot.html fixture and PROVENANCE.md]
+
+  - task_id: task_10_adapter_parity
+    title: "Cross-Framework Tool Invocation (Adapter Parity)"
+    tier: T3
+    target_service: api-service
+    target_url_env: BENCH_API_SERVICE_URL
+    prompt: >
+      Using the compiled Hydra tools for {target_url}, call the 'list_products' tool and
+      return the full JSON response. This task is run three times — once per adapter
+      configuration (openai_compatible, anthropic, [TODO: confirm third adapter]).
+    evaluator: exact_match
+    ground_truth_ref: task_02_products_api.json
+    hydra_only: true
+    notes: >
+      Tests the framework-agnostic adapter differentiator. Not applicable to competitors (N/A).
+      Harness runs this task once per adapter config and records results separately.
+      [TODO: confirm third adapter name — candidates: hermes, mistral, vertexai]
+
+  # ---------------------------------------------------------------------------
+  # Firecrawl-style comparison tasks (added to cover scrape / extract / crawl
+  # categories against Firecrawl and Lightpanda).
+  # See methodology §3.3 and the HYDRA CANON competitor gap analysis.
+  # ---------------------------------------------------------------------------
+
+  - task_id: task_11_scrape
+    title: "Single-Page Scrape to Markdown"
+    tier: T1
+    target_service: static-site
+    target_url_env: BENCH_STATIC_SITE_URL
+    prompt: >
+      Scrape the page at {target_url}/products and return its content as clean
+      markdown (main content only, no navigation chrome). Also return a list of
+      all hyperlinks found on the page and the page metadata (title, description,
+      canonical URL). Return a JSON object with keys: markdown, links, metadata.
+    evaluator: fuzzy_match
+    ground_truth_ref: task_11_scrape_expected.json
+    hydra_only: false
+    notes: >
+      Primary comparison task for Firecrawl /v1/scrape parity.
+      Covers Hydra sdk.scrape() vs Firecrawl /v1/scrape vs Lightpanda LP.markdown + LP.links.
+      fuzzy_match threshold >= 0.90 on markdown content; exact match on links count.
+      ground_truth_ref fixture must be generated from the reference app before the first run.
+      For Hydra: exercises sdk.scrape(target, formats=("markdown","links","metadata")).
+      For Firecrawl: POST /v1/scrape with formats=["markdown","links","metadata"].
+      For Lightpanda: LP.markdown + LP.links MCP tools (separate round-trips noted in methodology).
+      For browser-use: agent formulates the goal via DOM; no native scrape primitive.
+      Success definition: returned markdown covers >= 90% of product names from ground truth;
+      links list is non-empty; metadata object contains at least a title key.
+      [TODO: generate task_11_scrape_expected.json from the reference app static-site service]
+
+  - task_id: task_12_extract
+    title: "Structured Extraction via JSON Schema"
+    tier: T2
+    target_service: static-site
+    target_url_env: BENCH_STATIC_SITE_URL
+    prompt: >
+      From the page at {target_url}/products, extract a structured list of products
+      matching this JSON schema:
+      {
+        "products": [
+          {
+            "id": "string",
+            "name": "string",
+            "price": "number",
+            "category": "string",
+            "in_stock": "boolean"
+          }
+        ]
+      }
+      Return only the JSON object — no prose.
+    evaluator: exact_match
+    ground_truth_ref: task_01_products.json
+    hydra_only: false
+    notes: >
+      Primary comparison task for Firecrawl /v1/extract parity and Hydra sdk.extract().
+      Schema is provided as a dict JSON-schema (not a Pydantic model) so that all adapters
+      can receive it identically via the task prompt.
+      For Hydra: sdk.extract(target, schema=<dict>) routes to agentql/dom_rag path.
+      For Firecrawl: POST /v1/scrape with formats=["extract"] + schema, or /v1/extract (Beta).
+      For Lightpanda: LP.structuredData returns JSON-LD / OpenGraph only — cannot extract
+        arbitrary caller-defined schemas. Expected to score lower on this task. Noted as N/A
+        for the schema-fidelity metric; raw LP.structuredData output is recorded.
+      For browser-use: agent formulates extraction goal; output_model_schema not set (open-source
+        path returns free text; evaluator may fail on schema mismatch).
+      Token cost note: Firecrawl charges +4 credits per /v1/scrape with extract format.
+        Costs are recorded in result notes, not as a failure criterion.
+      [TODO: confirm task_01_products.json fixture schema matches the prompt schema above]
+
+  - task_id: task_13_crawl
+    title: "Multi-Page BFS Crawl"
+    tier: T2
+    target_service: static-site
+    target_url_env: BENCH_STATIC_SITE_URL
+    prompt: >
+      Starting from {target_url}, crawl the site up to a maximum of 10 pages and
+      a depth of 2 hops from the seed URL. For each page discovered, return its
+      URL, page title, and a one-sentence summary of its main content.
+      Stay within the same domain as {target_url}.
+      Return a JSON array of objects, each with keys: url, title, summary.
+    evaluator: fuzzy_match
+    ground_truth_ref: task_13_crawl_expected.json
+    hydra_only: false
+    notes: >
+      Primary comparison task for Firecrawl /v1/crawl parity and Hydra sdk.crawl().
+      Crawl parameters: limit=10, max_depth=2, same_domain=True.
+      These values match the BENCH_CRAWL_LIMIT and BENCH_CRAWL_DEPTH env vars used by
+      firecrawl_adapter.py and lightpanda_adapter.py.
+      For Hydra: sdk.crawl(target, limit=10, max_depth=2, same_domain=True,
+        formats=("markdown","metadata")) — Scout sitemap BFS + on-page links.
+        Robots.txt honored (RobotsPolicy) and rate-limited (RateLimiter).
+      For Firecrawl: POST /v1/crawl with limit=10, maxDepth=2, formats=["markdown","metadata"].
+        Robots.txt honored by default (ignoreRobotsTxt is enterprise-only).
+      For Lightpanda: No native crawl primitive — adapter implements manual BFS via
+        CDP goto + dom_rag link extraction. Performance and coverage expected to be lower.
+      For browser-use: No native crawl primitive — agent must orchestrate multi-page
+        navigation manually. Expected to be slow and token-intensive.
+      Evaluator: fuzzy_match on URL set coverage (>= 3 pages discovered) and presence of
+        title / summary keys. Exact URL set match is not required since reference-app link
+        structure may vary by Docker build.
+      Success definition: >= 3 distinct URLs returned within the same domain, each with
+        a non-empty title and summary.
+      [TODO: generate task_13_crawl_expected.json from the reference app before first run]
+      [TODO: confirm reference app has at least 5 internal links for a meaningful crawl test]

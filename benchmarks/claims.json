@@ -1,0 +1,81 @@
+[
+  {
+    "id": "compile_any_url_coverage",
+    "text_template": "Hydra's structured-first compiler reaches a working capability path for {candidate_ai_usable_rate:.0%} of attempted site tasks (n={candidate_eligible_tasks} eligible; baseline {baseline_adapter}={baseline_ai_usable_rate:.0%})",
+    "requires": {
+      "gate": "usability_comparison.competitive_evidence",
+      "competitive_evidence": true,
+      "min_k": 3
+    },
+    "source": {
+      "artifact": "benchmarks/results/latest.json",
+      "json_path": "usability_comparison"
+    }
+  },
+  {
+    "id": "browser_probe_north_star",
+    "text_template": "Hydra's browser-as-probe loop resolves {no_browser_usable_rate:.0%} of eligible tasks without a manual browser fallback (n={eligible_tasks})",
+    "requires": {
+      "gate": "runs.0.competitive_evidence",
+      "competitive_evidence": true,
+      "min_k": 3
+    },
+    "source": {
+      "artifact": "benchmarks/results/latest.json",
+      "json_path": "runs.0.web_usability"
+    }
+  },
+  {
+    "id": "one_ir_across_adapters",
+    "text_template": "One compiled capability IR carries {coverage_ratio:.0%} of Hydra's executed operations under deterministic replay verification (target {target_ratio:.0%})",
+    "requires": {
+      "gate": "runs.0.verifier_coverage.coverage_ratio",
+      "competitive_evidence": true,
+      "min_k": 3
+    },
+    "source": {
+      "artifact": "benchmarks/results/latest.json",
+      "json_path": "runs.0.verifier_coverage"
+    }
+  },
+  {
+    "id": "beats_browser_use",
+    "text_template": "Hydra beats browser_use on task pass rate by {delta:.1%} (hydra={hydra:.0%} vs baseline={baseline:.0%}, n={n} paired tasks, 95% CI [{ci[0]:.2f}, {ci[1]:.2f}] excludes zero)",
+    "requires": {
+      "gate": "category_gate_report.category_gates_passed",
+      "competitive_evidence": true,
+      "min_k": 3,
+      "ci_excludes_zero": true
+    },
+    "source": {
+      "artifact": "benchmarks/results/latest.json",
+      "json_path": "category_gate_report.gates.0"
+    }
+  },
+  {
+    "id": "secrets_never_in_context",
+    "text_template": "Across {passed} independently audited attempts, zero secret-like values ever leaked into agent context (RedactionAuditVerifier failures={failed})",
+    "requires": {
+      "gate": "evidence_package.verifier_summary.redaction_audit_clean",
+      "competitive_evidence": true,
+      "min_k": 3
+    },
+    "source": {
+      "artifact": "benchmarks/results/latest.json",
+      "json_path": "evidence_package.verifier_summary.by_verifier_ref.RedactionAuditVerifier"
+    }
+  },
+  {
+    "id": "unit_test_count",
+    "text_template": "Hydra ships with {total_passed} tests green and zero known regressions at every audited release checkpoint (artifact-verified, not hand-typed)",
+    "requires": {
+      "gate": "test_suite_evidence.competitive_evidence",
+      "competitive_evidence": true,
+      "min_k": 1
+    },
+    "source": {
+      "artifact": "benchmarks/results/latest.json",
+      "json_path": "test_suite_evidence.totals"
+    }
+  }
+]

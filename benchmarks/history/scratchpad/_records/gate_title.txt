@@ -1,0 +1,186 @@
+............................................----------------------------------------
+.Exception occurred during processing of request from ('127.0.0.1', 49706)
+........................... [  1%]
+........................................................................ [  2%]
+........................................................................ [  3%]
+........................................................................ [  4%]
+........................................................................ [  5%]
+........................................................................ [  6%]
+........................................................................ [  7%]
+........................................................................ [  8%]
+........................................................................ [  9%]
+........................................................................ [ 11%]
+........................................................................ [ 12%]
+........................................................................ [ 13%]
+........................................................................ [ 14%]
+........................................................................ [ 15%]
+........................................................................ [ 16%]
+........................................................................ [ 17%]
+........................................................................ [ 18%]
+...........................................................s............ [ 19%]
+.............F.......................................................... [ 20%]
+........................................................................ [ 22%]
+........................................................................ [ 23%]
+........................................................................ [ 24%]
+........................................................................ [ 25%]
+........................................................................ [ 26%]
+........................................................................ [ 27%]
+.................................................................x...... [ 28%]
+........................................................................ [ 29%]
+........................................................................ [ 30%]
+...............................s..s...s...s............................. [ 31%]
+........................................................................ [ 33%]
+........................................................................ [ 34%]
+........................................................................ [ 35%]
+........................................................................ [ 36%]
+........................................................................ [ 37%]
+........................................................................ [ 38%]
+........................................................................ [ 39%]
+........................................................................ [ 40%]
+........................................................................ [ 41%]
+........................................................................ [ 43%]
+........................................................................ [ 44%]
+........................................................................ [ 45%]
+........................................................................ [ 46%]
+........................................................................ [ 47%]
+........................................................................ [ 48%]
+........................................................................ [ 49%]
+........................................................................ [ 50%]
+........................................................................ [ 51%]
+........................................................................ [ 52%]
+........................................................................ [ 54%]
+........................................................................ [ 55%]
+.ss...............sss................................................... [ 56%]
+........................................................................ [ 57%]
+........................................................................ [ 58%]
+........................................................................ [ 59%]
+........................................................................ [ 60%]
+........................................................................ [ 61%]
+........................................................................ [ 62%]
+........................................................................ [ 63%]
+........................................................................ [ 65%]
+...............................s........................................ [ 66%]
+........................................................................ [ 67%]
+........................................................................ [ 68%]
+....................................................................s.s. [ 69%]
+........................................................................ [ 70%]
+........................................................................ [ 71%]
+........................................................................ [ 72%]
+........................................................................ [ 73%]
+........................................................................ [ 75%]
+........................................................................ [ 76%]
+........................................................................ [ 77%]
+........................................................................ [ 78%]
+............................s........................................... [ 79%]
+........................................................................ [ 80%]
+........................................................................ [ 81%]
+........................................................................ [ 82%]
+........................................................................ [ 83%]
+........................................................................ [ 84%]
+........................................................................ [ 86%]
+........................................................................ [ 87%]
+........................................................................ [ 88%]
+........................................................................ [ 89%]
+........................................................................ [ 90%]
+........................................................................ [ 91%]
+........................................................................ [ 92%]
+........................................................................ [ 93%]
+........................................................................ [ 94%]
+........................................................................ [ 95%]
+........................................................................ [ 97%]
+........................................................................ [ 98%]
+........................................................................ [ 99%]
+...............................................                          [100%]
+================================== FAILURES ===================================
+____________________ test_shipped_code_has_no_lint_errors _____________________
+
+    def test_shipped_code_has_no_lint_errors():
+        targets = [str(ROOT / name) for name in SHIPPED]
+        result = subprocess.run(
+            [sys.executable, "-m", "ruff", "check", "--output-format=concise", *targets],
+            capture_output=True,
+            text=True,
+            timeout=180,
+            cwd=str(ROOT),
+        )
+>       assert result.returncode == 0, (
+            "ruff reported errors in "
+            f"({', '.join(SHIPPED)}):\n{result.stdout}\n{result.stderr}"
+        )
+E       AssertionError: ruff reported errors in (hydra_aci, benchmarks, tests):
+E         tests\data\test_the_proxys_envelope_is_not_the_page.py:125:23: F541 [*] f-string without any placeholders
+E         Found 1 error.
+E         [*] 1 fixable with the `--fix` option.
+E         
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['C:\\Users\\suraj\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13...5:23: F541 [*] f-string without any placeholders\nFound 1 error.\n[*] 1 fixable with the `--fix` option.\n', stderr='').returncode
+
+tests\release\test_shipped_code_lints_clean.py:45: AssertionError
+============================== warnings summary ===============================
+tests/challenges/test_real_browser_integration.py::test_dormant_challenge_technology_is_not_a_navigation_wall
+tests/cli/test_commands.py::test_call_reports_tool_not_found_with_available_tools
+tests/probe/test_challenge_stop.py::TestChallengeEventsMalformedInput::test_none_challenge_events_is_not_detected
+tests/runtime/test_alternates_are_offered_to_the_driver.py::test_the_other_tools_are_untouched
+tests/runtime/test_the_readback_does_not_capture_the_answer.py::test_an_action_only_run_still_answers_from_the_produced_page
+tests/security/test_mutation_policy.py::test_finalization_signals_classify_into_gated_tier[meta5-unknown]
+tests/test_critical_fixes.py::TestDriftDetection::test_check_cache_returns_none_on_fresh_drift
+tests/test_mcp_auto_admission.py::test_pinning_happens_before_the_process_is_ever_launched
+tests/test_mcp_bootstrap_tools.py::test_hydra_auth_connect_drives_the_real_login_orchestrator_with_vault_credentials
+  C:\Users\suraj\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\_pytest\unraisableexception.py:67: PytestUnraisableExceptionWarning: Exception ignored in: <function _ProactorBasePipeTransport.__del__ at 0x000002724BC4F380>
+  
+  Traceback (most recent call last):
+    File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.13_3.13.3824.0_x64__qbz5n2kfra8p0\Lib\asyncio\proactor_events.py", line 116, in __del__
+      _warn(f"unclosed transport {self!r}", ResourceWarning, source=self)
+                                 ^^^^^^^^
+    File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.13_3.13.3824.0_x64__qbz5n2kfra8p0\Lib\asyncio\proactor_events.py", line 80, in __repr__
+      info.append(f'fd={self._sock.fileno()}')
+                        ~~~~~~~~~~~~~~~~~^^
+    File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.13_3.13.3824.0_x64__qbz5n2kfra8p0\Lib\asyncio\windows_utils.py", line 109, in fileno
+      raise ValueError("I/O operation on closed pipe")
+  ValueError: I/O operation on closed pipe
+  
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+    warnings.warn(pytest.PytestUnraisableExceptionWarning(msg))
+
+tests/challenges/test_real_browser_integration.py::test_dormant_challenge_technology_is_not_a_navigation_wall
+tests/cli/test_commands.py::test_call_reports_tool_not_found_with_available_tools
+tests/runtime/test_alternates_are_offered_to_the_driver.py::test_the_other_tools_are_untouched
+tests/test_critical_fixes.py::TestDriftDetection::test_check_cache_returns_none_on_fresh_drift
+  C:\Users\suraj\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\_pytest\unraisableexception.py:67: PytestUnraisableExceptionWarning: Exception ignored in: <function BaseSubprocessTransport.__del__ at 0x000002724BC4D800>
+  
+  Traceback (most recent call last):
+    File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.13_3.13.3824.0_x64__qbz5n2kfra8p0\Lib\asyncio\base_subprocess.py", line 135, in __del__
+      _warn(f"unclosed transport {self!r}", ResourceWarning, source=self)
+                                 ^^^^^^^^
+    File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.13_3.13.3824.0_x64__qbz5n2kfra8p0\Lib\asyncio\base_subprocess.py", line 74, in __repr__
+      info.append(f'stdin={stdin.pipe}')
+                          ^^^^^^^^^^^^
+    File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.13_3.13.3824.0_x64__qbz5n2kfra8p0\Lib\asyncio\proactor_events.py", line 80, in __repr__
+      info.append(f'fd={self._sock.fileno()}')
+                        ~~~~~~~~~~~~~~~~~^^
+    File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.13_3.13.3824.0_x64__qbz5n2kfra8p0\Lib\asyncio\windows_utils.py", line 109, in fileno
+      raise ValueError("I/O operation on closed pipe")
+  ValueError: I/O operation on closed pipe
+  
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+    warnings.warn(pytest.PytestUnraisableExceptionWarning(msg))
+
+tests/test_data_api.py::test_run_stops_when_policy_signals_done
+tests/test_mcp_server.py::test_mcp_server_navigation_enables_control_primitives
+tests/test_sdk.py::test_compile_stage_includes_sniffer_tools_in_capability_catalog
+tests/test_sdk.py::test_sdk_mock_execute
+tests/test_sdk.py::test_execute_attaches_trace_verification_verdict
+tests/test_sdk.py::test_execute_logs_verification_failure_as_event
+  D:\hydra_aci\hydra_aci\sdk.py:2406: RuntimeWarning: coroutine 'AsyncMockMixin._execute_mock_call' was never awaited
+    continue
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/release/test_shipped_code_lints_clean.py::test_shipped_code_has_no_lint_errors
+1 failed, 6511 passed, 14 skipped, 1 xfailed, 19 warnings in 1828.87s (0:30:28)
+DONE

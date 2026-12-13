@@ -1,0 +1,590 @@
+{
+  "schema_version": "1.0",
+  "suite_run_id": "3218ec51-9ec5-4be6-965b-6f65ff105451",
+  "generated_at": "2026-06-29T23:51:55.989409Z",
+  "requested_suite": "local-13",
+  "effective_suite": "local-13",
+  "mode": "live",
+  "dry_run": false,
+  "competitive_evidence": true,
+  "live_readiness": {
+    "ready_for_category_leader_live_tests": false,
+    "requested_suite": "local-13",
+    "effective_suite": "local-13",
+    "implemented_task_count": 13,
+    "target_suite": "local-13",
+    "target_task_count": 13,
+    "missing_local13_tasks": [],
+    "requested_adapters": [
+      "hydra",
+      "browser_use",
+      "playwright_stealth"
+    ],
+    "required_baselines": [
+      "browser_use"
+    ],
+    "runtime_or_extraction_baselines": [
+      "playwright",
+      "playwright_stealth",
+      "crawl4ai",
+      "scrapling",
+      "firecrawl",
+      "lightpanda"
+    ],
+    "adapter_status": {
+      "hydra": {
+        "requested": true,
+        "ran": true,
+        "available_for_live": true,
+        "eligible_tasks": 12,
+        "not_available_tasks": 0,
+        "n_a_tasks": 0,
+        "passed_tasks": 12,
+        "failed_tasks": 0
+      },
+      "browser_use": {
+        "requested": true,
+        "ran": true,
+        "available_for_live": false,
+        "eligible_tasks": 0,
+        "not_available_tasks": 13,
+        "n_a_tasks": 0,
+        "passed_tasks": 0,
+        "failed_tasks": 0
+      },
+      "playwright_stealth": {
+        "requested": true,
+        "ran": true,
+        "available_for_live": true,
+        "eligible_tasks": 9,
+        "not_available_tasks": 0,
+        "n_a_tasks": 4,
+        "passed_tasks": 9,
+        "failed_tasks": 0
+      }
+    },
+    "blockers": [
+      "insufficient_runs:k<3",
+      "adapter_not_available:browser_use"
+    ],
+    "warnings": [
+      "adapter_has_n_a_tasks:playwright_stealth:4"
+    ],
+    "next_action": "finish_local13_suite_and_live_adapter_smokes"
+  },
+  "usability_comparison": {
+    "candidate_adapter": "hydra",
+    "baseline_adapter": "browser_use",
+    "competitive_evidence": true,
+    "candidate_ai_usable_rate": 1.0,
+    "baseline_ai_usable_rate": 0.0,
+    "lift_percentage_points": 100.0,
+    "relative_lift": null,
+    "notes": "",
+    "candidate_eligible_tasks": 12,
+    "baseline_eligible_tasks": 0
+  },
+  "runs": [
+    {
+      "run_id": "823f54d9-6578-43f8-b410-98d422ed12c8",
+      "timestamp_iso": "2026-06-29T23:50:23.869439Z",
+      "adapter": "hydra",
+      "mode": "live",
+      "competitive_evidence": true,
+      "pass_count": 12,
+      "skip_count": 1,
+      "fail_count": 0,
+      "total_wall_seconds": 77.563,
+      "total_est_tokens": 0,
+      "web_usability": {
+        "eligible_tasks": 12,
+        "ai_usable_tasks": 12,
+        "ai_usable_rate": 1.0,
+        "no_browser_usable_tasks": 2,
+        "no_browser_usable_rate": 0.167,
+        "browser_required_success_tasks": 10,
+        "browser_required_success_rate": 0.833,
+        "unknown_browser_success_tasks": 0
+      },
+      "tasks": [
+        {
+          "task_id": "T1",
+          "task_title": "list_products",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 1,
+          "browser_launched": false,
+          "wall_clock_seconds": 2.753,
+          "est_tokens": 0,
+          "notes": "completed (api-first)"
+        },
+        {
+          "task_id": "T2",
+          "task_title": "extract_price",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 1,
+          "browser_launched": true,
+          "wall_clock_seconds": 12.661,
+          "est_tokens": 0,
+          "notes": ""
+        },
+        {
+          "task_id": "T3",
+          "task_title": "crawl_site",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 3,
+          "browser_launched": true,
+          "wall_clock_seconds": 15.758,
+          "est_tokens": 0,
+          "notes": "crawled 3 pages"
+        },
+        {
+          "task_id": "T4",
+          "task_title": "fill_contact",
+          "adapter": "hydra",
+          "success": "skipped_no_llm",
+          "steps": 0,
+          "browser_launched": false,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "autonomous form-fill needs an LLM policy (set GEMINI_API_KEY / OPENAI_API_KEY / ANTHROPIC_API_KEY)"
+        },
+        {
+          "task_id": "T5",
+          "task_title": "replay_repeat",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 2,
+          "browser_launched": true,
+          "wall_clock_seconds": 6.067,
+          "est_tokens": 0,
+          "notes": "run1 status=completed, run2 status=completed (cache hit), cache_hit=True"
+        },
+        {
+          "task_id": "T6",
+          "task_title": "trace_replay",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 2,
+          "browser_launched": true,
+          "wall_clock_seconds": 0.019,
+          "est_tokens": 0,
+          "notes": "run1 status=completed (cache hit), run2 status=completed (cache hit), cache_hit=True"
+        },
+        {
+          "task_id": "T7",
+          "task_title": "cache_warmup",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 2,
+          "browser_launched": true,
+          "wall_clock_seconds": 0.016,
+          "est_tokens": 0,
+          "notes": "run1 status=completed (cache hit), run2 status=completed (cache hit), cache_hit=True"
+        },
+        {
+          "task_id": "T8",
+          "task_title": "layout_drift",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 1,
+          "browser_launched": true,
+          "wall_clock_seconds": 4.315,
+          "est_tokens": 0,
+          "notes": "HydraSDK scrape: layout drift scrape"
+        },
+        {
+          "task_id": "T9",
+          "task_title": "docs_extraction",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 1,
+          "browser_launched": true,
+          "wall_clock_seconds": 4.326,
+          "est_tokens": 0,
+          "notes": "HydraSDK scrape: docs extraction scrape"
+        },
+        {
+          "task_id": "T10",
+          "task_title": "adapter_parity",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 2,
+          "browser_launched": false,
+          "wall_clock_seconds": 4.247,
+          "est_tokens": 0,
+          "notes": "Hydra adapter parity: execute plus scrape product payloads"
+        },
+        {
+          "task_id": "T11",
+          "task_title": "scrape_markdown",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 1,
+          "browser_launched": true,
+          "wall_clock_seconds": 4.824,
+          "est_tokens": 0,
+          "notes": "HydraSDK scrape: markdown/links/metadata scrape"
+        },
+        {
+          "task_id": "T12",
+          "task_title": "structured_extract",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 1,
+          "browser_launched": true,
+          "wall_clock_seconds": 4.879,
+          "est_tokens": 0,
+          "notes": "HydraSDK structured extract"
+        },
+        {
+          "task_id": "T13",
+          "task_title": "crawl_pages",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 3,
+          "browser_launched": true,
+          "wall_clock_seconds": 17.699,
+          "est_tokens": 0,
+          "notes": "crawled 3 pages"
+        }
+      ]
+    },
+    {
+      "run_id": "bf0b4405-0782-49b2-af4c-f2d50f52c2d8",
+      "timestamp_iso": "2026-06-29T23:51:41.435437Z",
+      "adapter": "browser_use",
+      "mode": "live",
+      "competitive_evidence": true,
+      "pass_count": 0,
+      "skip_count": 0,
+      "fail_count": 0,
+      "total_wall_seconds": 0.002,
+      "total_est_tokens": 0,
+      "web_usability": {
+        "eligible_tasks": 0,
+        "ai_usable_tasks": 0,
+        "ai_usable_rate": 0.0,
+        "no_browser_usable_tasks": 0,
+        "no_browser_usable_rate": 0.0,
+        "browser_required_success_tasks": 0,
+        "browser_required_success_rate": 0.0,
+        "unknown_browser_success_tasks": 0
+      },
+      "tasks": [
+        {
+          "task_id": "T1",
+          "task_title": "list_products",
+          "adapter": "browser_use",
+          "success": "not_available",
+          "steps": 0,
+          "browser_launched": null,
+          "wall_clock_seconds": 0.002,
+          "est_tokens": 0,
+          "notes": "browser_use not installed or no LLM key configured"
+        },
+        {
+          "task_id": "T2",
+          "task_title": "extract_price",
+          "adapter": "browser_use",
+          "success": "not_available",
+          "steps": 0,
+          "browser_launched": null,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "browser_use not installed or no LLM key configured"
+        },
+        {
+          "task_id": "T3",
+          "task_title": "crawl_site",
+          "adapter": "browser_use",
+          "success": "not_available",
+          "steps": 0,
+          "browser_launched": null,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "browser_use not installed or no LLM key configured"
+        },
+        {
+          "task_id": "T4",
+          "task_title": "fill_contact",
+          "adapter": "browser_use",
+          "success": "not_available",
+          "steps": 0,
+          "browser_launched": null,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "browser_use not installed or no LLM key configured"
+        },
+        {
+          "task_id": "T5",
+          "task_title": "replay_repeat",
+          "adapter": "browser_use",
+          "success": "not_available",
+          "steps": 0,
+          "browser_launched": null,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "browser_use not installed or no LLM key configured"
+        },
+        {
+          "task_id": "T6",
+          "task_title": "trace_replay",
+          "adapter": "browser_use",
+          "success": "not_available",
+          "steps": 0,
+          "browser_launched": null,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "browser_use not installed or no LLM key configured"
+        },
+        {
+          "task_id": "T7",
+          "task_title": "cache_warmup",
+          "adapter": "browser_use",
+          "success": "not_available",
+          "steps": 0,
+          "browser_launched": null,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "browser_use not installed or no LLM key configured"
+        },
+        {
+          "task_id": "T8",
+          "task_title": "layout_drift",
+          "adapter": "browser_use",
+          "success": "not_available",
+          "steps": 0,
+          "browser_launched": null,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "browser_use not installed or no LLM key configured"
+        },
+        {
+          "task_id": "T9",
+          "task_title": "docs_extraction",
+          "adapter": "browser_use",
+          "success": "not_available",
+          "steps": 0,
+          "browser_launched": null,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "browser_use not installed or no LLM key configured"
+        },
+        {
+          "task_id": "T10",
+          "task_title": "adapter_parity",
+          "adapter": "browser_use",
+          "success": "not_available",
+          "steps": 0,
+          "browser_launched": null,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "browser_use not installed or no LLM key configured"
+        },
+        {
+          "task_id": "T11",
+          "task_title": "scrape_markdown",
+          "adapter": "browser_use",
+          "success": "not_available",
+          "steps": 0,
+          "browser_launched": null,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "browser_use not installed or no LLM key configured"
+        },
+        {
+          "task_id": "T12",
+          "task_title": "structured_extract",
+          "adapter": "browser_use",
+          "success": "not_available",
+          "steps": 0,
+          "browser_launched": null,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "browser_use not installed or no LLM key configured"
+        },
+        {
+          "task_id": "T13",
+          "task_title": "crawl_pages",
+          "adapter": "browser_use",
+          "success": "not_available",
+          "steps": 0,
+          "browser_launched": null,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "browser_use not installed or no LLM key configured"
+        }
+      ]
+    },
+    {
+      "run_id": "204c9cb5-4b44-4519-b7d7-7dece9961935",
+      "timestamp_iso": "2026-06-29T23:51:41.439550Z",
+      "adapter": "playwright_stealth",
+      "mode": "live",
+      "competitive_evidence": true,
+      "pass_count": 9,
+      "skip_count": 0,
+      "fail_count": 0,
+      "total_wall_seconds": 13.727,
+      "total_est_tokens": 0,
+      "web_usability": {
+        "eligible_tasks": 9,
+        "ai_usable_tasks": 9,
+        "ai_usable_rate": 1.0,
+        "no_browser_usable_tasks": 0,
+        "no_browser_usable_rate": 0.0,
+        "browser_required_success_tasks": 9,
+        "browser_required_success_rate": 1.0,
+        "unknown_browser_success_tasks": 0
+      },
+      "tasks": [
+        {
+          "task_id": "T1",
+          "task_title": "list_products",
+          "adapter": "playwright_stealth",
+          "success": true,
+          "steps": 1,
+          "browser_launched": true,
+          "wall_clock_seconds": 2.911,
+          "est_tokens": 0,
+          "notes": "Playwright + H5 stealth DOM extraction"
+        },
+        {
+          "task_id": "T2",
+          "task_title": "extract_price",
+          "adapter": "playwright_stealth",
+          "success": true,
+          "steps": 1,
+          "browser_launched": true,
+          "wall_clock_seconds": 0.597,
+          "est_tokens": 0,
+          "notes": "Playwright + H5 stealth DOM extraction"
+        },
+        {
+          "task_id": "T3",
+          "task_title": "crawl_site",
+          "adapter": "playwright_stealth",
+          "success": true,
+          "steps": 3,
+          "browser_launched": true,
+          "wall_clock_seconds": 1.408,
+          "est_tokens": 0,
+          "notes": "Playwright + H5 stealth BFS pages=3"
+        },
+        {
+          "task_id": "T4",
+          "task_title": "fill_contact",
+          "adapter": "playwright_stealth",
+          "success": true,
+          "steps": 5,
+          "browser_launched": true,
+          "wall_clock_seconds": 5.028,
+          "est_tokens": 0,
+          "notes": "Playwright + H5 stealth form fill"
+        },
+        {
+          "task_id": "T5",
+          "task_title": "replay_repeat",
+          "adapter": "playwright_stealth",
+          "success": "n_a",
+          "steps": 0,
+          "browser_launched": true,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "Hydra replay/cache/adapter-parity task has no raw Playwright analogue"
+        },
+        {
+          "task_id": "T6",
+          "task_title": "trace_replay",
+          "adapter": "playwright_stealth",
+          "success": "n_a",
+          "steps": 0,
+          "browser_launched": true,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "Hydra replay/cache/adapter-parity task has no raw Playwright analogue"
+        },
+        {
+          "task_id": "T7",
+          "task_title": "cache_warmup",
+          "adapter": "playwright_stealth",
+          "success": "n_a",
+          "steps": 0,
+          "browser_launched": true,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "Hydra replay/cache/adapter-parity task has no raw Playwright analogue"
+        },
+        {
+          "task_id": "T8",
+          "task_title": "layout_drift",
+          "adapter": "playwright_stealth",
+          "success": true,
+          "steps": 1,
+          "browser_launched": true,
+          "wall_clock_seconds": 0.776,
+          "est_tokens": 0,
+          "notes": "Playwright + H5 stealth DOM extraction; drift fixture"
+        },
+        {
+          "task_id": "T9",
+          "task_title": "docs_extraction",
+          "adapter": "playwright_stealth",
+          "success": true,
+          "steps": 1,
+          "browser_launched": true,
+          "wall_clock_seconds": 0.613,
+          "est_tokens": 0,
+          "notes": "Playwright + H5 stealth DOM extraction; docs extraction"
+        },
+        {
+          "task_id": "T10",
+          "task_title": "adapter_parity",
+          "adapter": "playwright_stealth",
+          "success": "n_a",
+          "steps": 0,
+          "browser_launched": true,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "Hydra replay/cache/adapter-parity task has no raw Playwright analogue"
+        },
+        {
+          "task_id": "T11",
+          "task_title": "scrape_markdown",
+          "adapter": "playwright_stealth",
+          "success": true,
+          "steps": 1,
+          "browser_launched": true,
+          "wall_clock_seconds": 0.544,
+          "est_tokens": 0,
+          "notes": "Playwright + H5 stealth DOM extraction; markdown/links/metadata"
+        },
+        {
+          "task_id": "T12",
+          "task_title": "structured_extract",
+          "adapter": "playwright_stealth",
+          "success": true,
+          "steps": 1,
+          "browser_launched": true,
+          "wall_clock_seconds": 0.497,
+          "est_tokens": 0,
+          "notes": "Playwright + H5 stealth DOM extraction; structured product extraction"
+        },
+        {
+          "task_id": "T13",
+          "task_title": "crawl_pages",
+          "adapter": "playwright_stealth",
+          "success": true,
+          "steps": 3,
+          "browser_launched": true,
+          "wall_clock_seconds": 1.353,
+          "est_tokens": 0,
+          "notes": "Playwright + H5 stealth BFS pages=3"
+        }
+      ]
+    }
+  ]
+}

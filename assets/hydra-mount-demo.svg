@@ -1,0 +1,42 @@
+<svg viewBox="0 0 1400 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Illustrative terminal session: hydra mount discovers a site's structured surfaces, compiles them into a canonical IR, remembers the result, and call_tool succeeds via OpenAPI with zero clicks">
+  <title>hydra mount &#8212; illustrative session</title>
+  <defs>
+    <style>
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+    </style>
+  </defs>
+
+  <rect width="1400" height="600" rx="44" fill="#0B0E13"/>
+  <rect x="26" y="24" width="1348" height="552" rx="36" fill="none" stroke="#E7E2D5" stroke-opacity=".09"/>
+
+  <g id="bar">
+    <circle cx="66" cy="56" r="7" fill="#BE3D52"/>
+    <circle cx="94" cy="56" r="7" fill="#9AA4AE" fill-opacity=".55"/>
+    <circle cx="122" cy="56" r="7" fill="#5B9EC9"/>
+    <text class="mono" x="700" y="61" text-anchor="middle" font-size="14" font-weight="600" letter-spacing="2" fill="#7D8590">hydra aci &#8212; mount session</text>
+    <path d="M46 84 H1354" stroke="#E7E2D5" stroke-opacity=".07"/>
+  </g>
+
+  <text class="mono ln l1" y="142" font-size="20" xml:space="preserve"><tspan x="66" fill="#BE3D52">$</tspan><tspan x="98" fill="#E7E2D5">hydra mount https://shop.example.com</tspan></text>
+
+  <text class="mono ln l2" y="202" font-size="19" xml:space="preserve"><tspan x="66" fill="#5B9EC9">&#9671;</tspan><tspan x="98" fill="#E7E2D5" font-weight="600">discover</tspan><tspan x="306" fill="#9AA4AE">H1 scout &#183; openapi.json <tspan fill="#5B9EC9">&#10003;</tspan> &#183; llms.txt <tspan fill="#5B9EC9">&#10003;</tspan> &#183; __NEXT_DATA__ <tspan fill="#5B9EC9">&#10003;</tspan> &#183; graphql &#10007; &#183; live xhr &#215;3</tspan></text>
+
+  <text class="mono ln l3" y="238" font-size="19" xml:space="preserve"><tspan x="66" fill="#5B9EC9">&#9671;</tspan><tspan x="98" fill="#E7E2D5" font-weight="600">compile</tspan><tspan x="306" fill="#9AA4AE">H4 schema engine &#183; <tspan fill="#E7E2D5">17 capabilities &#8594; one canonical IR</tspan> &#183; ranked structured-first</tspan></text>
+
+  <text class="mono ln l4" y="274" font-size="19" xml:space="preserve"><tspan x="66" fill="#5B9EC9">&#9671;</tspan><tspan x="98" fill="#E7E2D5" font-weight="600">probe</tspan><tspan x="306" fill="#9AA4AE">skipped &#8212; a structured route exists &#183; the browser stayed closed</tspan></text>
+
+  <text class="mono ln l5" y="310" font-size="19" xml:space="preserve"><tspan x="66" fill="#5B9EC9">&#9671;</tspan><tspan x="98" fill="#E7E2D5" font-weight="600">remember</tspan><tspan x="306" fill="#9AA4AE">H8 archive &#183; profile + verifiers saved &#183; the second mount is instant</tspan></text>
+
+  <text class="mono ln l6" y="356" font-size="19" xml:space="preserve"><tspan x="66" fill="#5B9EC9">&#10003;</tspan><tspan x="98" fill="#E7E2D5" font-weight="600">mounted</tspan><tspan x="306" fill="#E7E2D5">serving MCP &#183; SDK &#183; OpenAI &#183; Anthropic &#183; Gemini &#183; LangChain</tspan></text>
+
+  <text class="mono ln l7" y="420" font-size="20" xml:space="preserve"><tspan x="66" fill="#BE3D52">$</tspan><tspan x="98" fill="#E7E2D5">call_tool("search_products", {"q": "mechanical keyboard"})</tspan></text>
+
+  <text class="mono ln l8" y="456" font-size="19" xml:space="preserve"><tspan x="66" fill="#BE3D52">&#8594;</tspan><tspan x="98" fill="#E7E2D5">{"total": 128, "items": [ &#8230; ]}</tspan><tspan x="560" fill="#9AA4AE">via OpenAPI &#8212; zero clicks, zero screenshots</tspan></text>
+
+  <g class="ln l9">
+    <text class="mono" y="520" font-size="20" xml:space="preserve"><tspan x="66" fill="#BE3D52">$</tspan></text>
+    <rect id="cursor" x="98" y="502" width="11" height="23" fill="#BE3D52"/>
+  </g>
+
+  <text id="cap" class="mono" x="1334" y="554" text-anchor="end" font-size="13" fill="#9AA4AE" fill-opacity=".7">illustrative session &#8212; not a recorded run</text>
+</svg>

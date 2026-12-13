@@ -1,0 +1,8 @@
+HEAD 8081332 start 2026-12-13T07:04:19+05:30
+chunk c1_security start 2026-12-13T07:04:19+05:30
+chunk c1_security exit=0 end 2026-12-13T07:07:08+05:30 :: 378 passed, 1 warning in 144.07s (0:02:24)
+chunk c2_data_mcp_runtime start 2026-12-13T07:07:08+05:30
+chunk c2_data_mcp_runtime exit=0 end 2026-12-13T07:33:45+05:30 :: 2074 passed, 4 skipped, 1 xfailed, 3 warnings in 1592.31s (0:26:32)
+chunk c3_misc start 2026-12-13T07:33:45+05:30
+chunk c3_misc exit=1 end 2026-12-13T07:52:14+05:30 :: 3 failed, 608 passed, 3 skipped, 4 warnings in 1060.85s (0:17:40)
+chunk c4_root_head start 2026-12-13T07:52:28+05:30

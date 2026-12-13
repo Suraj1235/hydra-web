@@ -1,0 +1,230 @@
+{
+  "schema_version": "1.0",
+  "suite_run_id": "36f8f7aa-ba0a-4eaa-a514-8fdf07d0e8f9",
+  "generated_at": "2026-07-08T16:17:11.714998Z",
+  "requested_suite": "local-13",
+  "effective_suite": "local-13",
+  "mode": "live",
+  "dry_run": false,
+  "competitive_evidence": true,
+  "live_readiness": {
+    "ready_for_category_leader_live_tests": false,
+    "requested_suite": "local-13",
+    "effective_suite": "local-13",
+    "implemented_task_count": 13,
+    "target_suite": "local-13",
+    "target_task_count": 13,
+    "missing_local13_tasks": [],
+    "requested_adapters": [
+      "hydra"
+    ],
+    "required_baselines": [
+      "browser_use"
+    ],
+    "runtime_or_extraction_baselines": [
+      "playwright",
+      "playwright_stealth",
+      "crawl4ai",
+      "scrapling",
+      "firecrawl",
+      "lightpanda"
+    ],
+    "adapter_status": {
+      "hydra": {
+        "requested": true,
+        "ran": true,
+        "available_for_live": true,
+        "eligible_tasks": 12,
+        "not_available_tasks": 0,
+        "n_a_tasks": 0,
+        "passed_tasks": 12,
+        "failed_tasks": 0
+      }
+    },
+    "blockers": [
+      "missing_required_baseline:browser_use",
+      "missing_category_baseline:runtime_or_extraction"
+    ],
+    "warnings": [],
+    "next_action": "finish_local13_suite_and_live_adapter_smokes"
+  },
+  "usability_comparison": {
+    "candidate_adapter": "hydra",
+    "baseline_adapter": "browser_use",
+    "competitive_evidence": false,
+    "candidate_ai_usable_rate": null,
+    "baseline_ai_usable_rate": null,
+    "lift_percentage_points": null,
+    "relative_lift": null,
+    "notes": "missing_candidate_or_baseline"
+  },
+  "runs": [
+    {
+      "run_id": "44bd1436-800f-487b-b62f-b27224565e71",
+      "timestamp_iso": "2026-07-08T16:13:22.527774Z",
+      "adapter": "hydra",
+      "mode": "live",
+      "competitive_evidence": true,
+      "pass_count": 12,
+      "skip_count": 1,
+      "fail_count": 0,
+      "total_wall_seconds": 76.375,
+      "total_est_tokens": 0,
+      "web_usability": {
+        "eligible_tasks": 12,
+        "ai_usable_tasks": 12,
+        "ai_usable_rate": 1.0,
+        "no_browser_usable_tasks": 1,
+        "no_browser_usable_rate": 0.083,
+        "browser_required_success_tasks": 11,
+        "browser_required_success_rate": 0.917,
+        "unknown_browser_success_tasks": 0
+      },
+      "tasks": [
+        {
+          "task_id": "T1",
+          "task_title": "list_products",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 2,
+          "browser_launched": true,
+          "wall_clock_seconds": 8.205,
+          "est_tokens": 0,
+          "notes": "completed | 3/3 runs passed (pass@1=1, pass@3=1)"
+        },
+        {
+          "task_id": "T2",
+          "task_title": "extract_price",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 1,
+          "browser_launched": true,
+          "wall_clock_seconds": 6.504,
+          "est_tokens": 0,
+          "notes": "3/3 runs passed (pass@1=1, pass@3=1)"
+        },
+        {
+          "task_id": "T3",
+          "task_title": "crawl_site",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 3,
+          "browser_launched": true,
+          "wall_clock_seconds": 19.597,
+          "est_tokens": 0,
+          "notes": "crawled 3 pages | 3/3 runs passed (pass@1=1, pass@3=1)"
+        },
+        {
+          "task_id": "T4",
+          "task_title": "fill_contact",
+          "adapter": "hydra",
+          "success": "skipped_no_llm",
+          "steps": 0,
+          "browser_launched": false,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "autonomous form-fill needs an LLM policy (set GEMINI_API_KEY / OPENAI_API_KEY / ANTHROPIC_API_KEY)"
+        },
+        {
+          "task_id": "T5",
+          "task_title": "replay_repeat",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 2,
+          "browser_launched": true,
+          "wall_clock_seconds": 2.412,
+          "est_tokens": 0,
+          "notes": "run1 status=completed, run2 status=completed (cache hit), cache_hit=True | 3/3 runs passed (pass@1=1, pass@3=1)"
+        },
+        {
+          "task_id": "T6",
+          "task_title": "trace_replay",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 2,
+          "browser_launched": true,
+          "wall_clock_seconds": 0.132,
+          "est_tokens": 0,
+          "notes": "run1 status=completed (cache hit), run2 status=completed (cache hit), cache_hit=True | 3/3 runs passed (pass@1=1, pass@3=1)"
+        },
+        {
+          "task_id": "T7",
+          "task_title": "cache_warmup",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 2,
+          "browser_launched": true,
+          "wall_clock_seconds": 0.132,
+          "est_tokens": 0,
+          "notes": "run1 status=completed (cache hit), run2 status=completed (cache hit), cache_hit=True | 3/3 runs passed (pass@1=1, pass@3=1)"
+        },
+        {
+          "task_id": "T8",
+          "task_title": "layout_drift",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 1,
+          "browser_launched": true,
+          "wall_clock_seconds": 3.556,
+          "est_tokens": 0,
+          "notes": "HydraSDK scrape: layout drift scrape | 3/3 runs passed (pass@1=1, pass@3=1)"
+        },
+        {
+          "task_id": "T9",
+          "task_title": "docs_extraction",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 1,
+          "browser_launched": true,
+          "wall_clock_seconds": 4.592,
+          "est_tokens": 0,
+          "notes": "HydraSDK scrape: docs extraction scrape | 3/3 runs passed (pass@1=1, pass@3=1)"
+        },
+        {
+          "task_id": "T10",
+          "task_title": "adapter_parity",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 2,
+          "browser_launched": false,
+          "wall_clock_seconds": 5.922,
+          "est_tokens": 0,
+          "notes": "Hydra adapter parity: execute plus scrape product payloads | 3/3 runs passed (pass@1=1, pass@3=1)"
+        },
+        {
+          "task_id": "T11",
+          "task_title": "scrape_markdown",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 1,
+          "browser_launched": true,
+          "wall_clock_seconds": 6.502,
+          "est_tokens": 0,
+          "notes": "HydraSDK scrape: markdown/links/metadata scrape | 3/3 runs passed (pass@1=1, pass@3=1)"
+        },
+        {
+          "task_id": "T12",
+          "task_title": "structured_extract",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 1,
+          "browser_launched": true,
+          "wall_clock_seconds": 4.816,
+          "est_tokens": 0,
+          "notes": "HydraSDK structured extract | 3/3 runs passed (pass@1=1, pass@3=1)"
+        },
+        {
+          "task_id": "T13",
+          "task_title": "crawl_pages",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 3,
+          "browser_launched": true,
+          "wall_clock_seconds": 14.007,
+          "est_tokens": 0,
+          "notes": "crawled 3 pages | 3/3 runs passed (pass@1=1, pass@3=1)"
+        }
+      ]
+    }
+  ]
+}

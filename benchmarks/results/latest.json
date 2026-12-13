@@ -1,0 +1,1595 @@
+{
+  "schema_version": "1.0",
+  "suite_run_id": "44111f55-0c47-42d2-9489-50c39503a09e",
+  "generated_at": "2026-08-15T19:29:14.945558Z",
+  "requested_suite": "local-13",
+  "effective_suite": "local-13",
+  "mode": "live",
+  "dry_run": false,
+  "competitive_evidence": true,
+  "live_readiness": {
+    "ready_for_category_leader_live_tests": true,
+    "requested_suite": "local-13",
+    "effective_suite": "local-13",
+    "implemented_task_count": 13,
+    "target_suite": "local-13",
+    "target_task_count": 13,
+    "missing_local13_tasks": [],
+    "missing_target_tasks": [],
+    "requested_adapters": [
+      "hydra",
+      "browser_use",
+      "crawl4ai"
+    ],
+    "required_baselines": [
+      "browser_use"
+    ],
+    "extraction_category_baselines": [
+      "firecrawl",
+      "crawl4ai"
+    ],
+    "runtime_or_extraction_baselines": [
+      "firecrawl",
+      "crawl4ai"
+    ],
+    "adapter_status": {
+      "hydra": {
+        "requested": true,
+        "ran": true,
+        "available_for_live": true,
+        "eligible_tasks": 13,
+        "not_available_tasks": 0,
+        "n_a_tasks": 0,
+        "passed_tasks": 13,
+        "failed_tasks": 0
+      },
+      "browser_use": {
+        "requested": true,
+        "ran": true,
+        "available_for_live": true,
+        "eligible_tasks": 7,
+        "not_available_tasks": 0,
+        "n_a_tasks": 6,
+        "passed_tasks": 5,
+        "failed_tasks": 2
+      },
+      "crawl4ai": {
+        "requested": true,
+        "ran": true,
+        "available_for_live": true,
+        "eligible_tasks": 8,
+        "not_available_tasks": 0,
+        "n_a_tasks": 5,
+        "passed_tasks": 7,
+        "failed_tasks": 1
+      }
+    },
+    "fair_contract_passed": true,
+    "model_pin_passed": true,
+    "convenient_n_a_found": true,
+    "blockers": [],
+    "warnings": [
+      "adapter_task_failures:browser_use:2",
+      "adapter_has_n_a_tasks:browser_use:6",
+      "adapter_task_failures:crawl4ai:1",
+      "adapter_has_n_a_tasks:crawl4ai:5",
+      "convenient_n_a:browser_use:T10",
+      "convenient_n_a:crawl4ai:T10",
+      "convenient_n_a:crawl4ai:T4",
+      "convenient_n_a:browser_use:T5",
+      "convenient_n_a:crawl4ai:T5",
+      "convenient_n_a:browser_use:T6",
+      "convenient_n_a:crawl4ai:T6",
+      "convenient_n_a:browser_use:T7",
+      "convenient_n_a:crawl4ai:T7",
+      "convenient_n_a:browser_use:T8",
+      "convenient_n_a:browser_use:T9"
+    ],
+    "next_action": "run_category_leader_live_matrix"
+  },
+  "category_gate_report": {
+    "category_gates_passed": false,
+    "candidate_adapter": "hydra",
+    "baseline_adapter": "browser_use",
+    "lanes": [
+      {
+        "lane": "agentic",
+        "label": "Agentic (T1-T4)",
+        "classification": "category_comparison",
+        "counts_toward_category_gate": true,
+        "task_ids": [
+          "T1",
+          "T2",
+          "T3",
+          "T4"
+        ],
+        "comparisons": [
+          {
+            "gate": "task_pass_rate",
+            "metric": "pass_rate",
+            "sample_unit": "paired_attempt",
+            "lane": "agentic",
+            "classification": "category_comparison",
+            "candidate_adapter": "hydra",
+            "candidate_label": "Hydra",
+            "baseline_adapter": "browser_use",
+            "baseline_label": "browser-use",
+            "task_ids": [
+              "T1",
+              "T2",
+              "T3",
+              "T4"
+            ],
+            "paired_samples_by_task": {
+              "T1": 3,
+              "T2": 3,
+              "T3": 3,
+              "T4": 3
+            },
+            "n": 12,
+            "candidate": 1.0,
+            "hydra": 1.0,
+            "baseline": 1.0,
+            "delta": 0.0,
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "ci_excludes_zero": false,
+            "statistics_available": true,
+            "passed": false,
+            "blockers": []
+          }
+        ],
+        "blockers": [],
+        "passed": false
+      },
+      {
+        "lane": "extraction_crawl",
+        "label": "Extraction and crawl",
+        "classification": "category_comparison",
+        "counts_toward_category_gate": true,
+        "task_ids": [
+          "T11",
+          "T12",
+          "T13"
+        ],
+        "comparisons": [
+          {
+            "gate": "task_pass_rate",
+            "metric": "pass_rate",
+            "sample_unit": "paired_attempt",
+            "lane": "extraction_crawl",
+            "classification": "category_comparison",
+            "candidate_adapter": "hydra",
+            "candidate_label": "Hydra",
+            "baseline_adapter": "crawl4ai",
+            "baseline_label": "Crawl4AI",
+            "task_ids": [
+              "T11",
+              "T12",
+              "T13"
+            ],
+            "paired_samples_by_task": {
+              "T11": 3,
+              "T12": 3,
+              "T13": 3
+            },
+            "n": 9,
+            "candidate": 1.0,
+            "hydra": 1.0,
+            "baseline": 0.667,
+            "delta": 0.3333333333333333,
+            "ci": [
+              0.1111111111111111,
+              0.6666666666666666
+            ],
+            "ci_excludes_zero": true,
+            "statistics_available": true,
+            "passed": true,
+            "blockers": []
+          }
+        ],
+        "blockers": [],
+        "passed": true
+      },
+      {
+        "lane": "runtime_ablations",
+        "label": "Runtime ablations",
+        "classification": "runtime_ablation",
+        "counts_toward_category_gate": false,
+        "task_ids": [],
+        "comparisons": [],
+        "blockers": [],
+        "passed": null
+      }
+    ],
+    "gates": [
+      {
+        "gate": "task_pass_rate",
+        "metric": "pass_rate",
+        "sample_unit": "paired_attempt",
+        "lane": "agentic",
+        "classification": "category_comparison",
+        "candidate_adapter": "hydra",
+        "candidate_label": "Hydra",
+        "baseline_adapter": "browser_use",
+        "baseline_label": "browser-use",
+        "task_ids": [
+          "T1",
+          "T2",
+          "T3",
+          "T4"
+        ],
+        "paired_samples_by_task": {
+          "T1": 3,
+          "T2": 3,
+          "T3": 3,
+          "T4": 3
+        },
+        "n": 12,
+        "candidate": 1.0,
+        "hydra": 1.0,
+        "baseline": 1.0,
+        "delta": 0.0,
+        "ci": [
+          0.0,
+          0.0
+        ],
+        "ci_excludes_zero": false,
+        "statistics_available": true,
+        "passed": false,
+        "blockers": []
+      },
+      {
+        "gate": "task_pass_rate",
+        "metric": "pass_rate",
+        "sample_unit": "paired_attempt",
+        "lane": "extraction_crawl",
+        "classification": "category_comparison",
+        "candidate_adapter": "hydra",
+        "candidate_label": "Hydra",
+        "baseline_adapter": "crawl4ai",
+        "baseline_label": "Crawl4AI",
+        "task_ids": [
+          "T11",
+          "T12",
+          "T13"
+        ],
+        "paired_samples_by_task": {
+          "T11": 3,
+          "T12": 3,
+          "T13": 3
+        },
+        "n": 9,
+        "candidate": 1.0,
+        "hydra": 1.0,
+        "baseline": 0.667,
+        "delta": 0.3333333333333333,
+        "ci": [
+          0.1111111111111111,
+          0.6666666666666666
+        ],
+        "ci_excludes_zero": true,
+        "statistics_available": true,
+        "passed": true,
+        "blockers": []
+      }
+    ],
+    "ablations": [],
+    "adapter_roles": {
+      "playwright_stealth": {
+        "label": "Playwright-H5",
+        "classification": "runtime_ablation"
+      },
+      "lightpanda": {
+        "label": "Hydra-Lightpanda",
+        "classification": "runtime_ablation"
+      }
+    },
+    "blockers": []
+  },
+  "usability_comparison": {
+    "candidate_adapter": "hydra",
+    "baseline_adapter": "browser_use",
+    "competitive_evidence": true,
+    "candidate_ai_usable_rate": 1.0,
+    "baseline_ai_usable_rate": 0.714,
+    "lift_percentage_points": 28.6,
+    "relative_lift": 1.4,
+    "notes": "",
+    "candidate_eligible_tasks": 13,
+    "baseline_eligible_tasks": 7
+  },
+  "fair_contract_report": {
+    "fair_contract_passed": true,
+    "tasks_checked": 7,
+    "violations": []
+  },
+  "model_pin_report": {
+    "model_pin_passed": true,
+    "pinned_model": "gemini-2.5-flash",
+    "violations": []
+  },
+  "n_a_audit_report": {
+    "convenient_n_a_found": true,
+    "flags": [
+      {
+        "task_id": "T10",
+        "adapter": "browser_use",
+        "completed_by": [
+          "hydra"
+        ],
+        "declared_applicable": false
+      },
+      {
+        "task_id": "T10",
+        "adapter": "crawl4ai",
+        "completed_by": [
+          "hydra"
+        ],
+        "declared_applicable": false
+      },
+      {
+        "task_id": "T4",
+        "adapter": "crawl4ai",
+        "completed_by": [
+          "browser_use",
+          "hydra"
+        ],
+        "declared_applicable": false
+      },
+      {
+        "task_id": "T5",
+        "adapter": "browser_use",
+        "completed_by": [
+          "hydra"
+        ],
+        "declared_applicable": false
+      },
+      {
+        "task_id": "T5",
+        "adapter": "crawl4ai",
+        "completed_by": [
+          "hydra"
+        ],
+        "declared_applicable": false
+      },
+      {
+        "task_id": "T6",
+        "adapter": "browser_use",
+        "completed_by": [
+          "hydra"
+        ],
+        "declared_applicable": false
+      },
+      {
+        "task_id": "T6",
+        "adapter": "crawl4ai",
+        "completed_by": [
+          "hydra"
+        ],
+        "declared_applicable": false
+      },
+      {
+        "task_id": "T7",
+        "adapter": "browser_use",
+        "completed_by": [
+          "hydra"
+        ],
+        "declared_applicable": false
+      },
+      {
+        "task_id": "T7",
+        "adapter": "crawl4ai",
+        "completed_by": [
+          "hydra"
+        ],
+        "declared_applicable": false
+      },
+      {
+        "task_id": "T8",
+        "adapter": "browser_use",
+        "completed_by": [
+          "crawl4ai",
+          "hydra"
+        ],
+        "declared_applicable": false
+      },
+      {
+        "task_id": "T9",
+        "adapter": "browser_use",
+        "completed_by": [
+          "crawl4ai",
+          "hydra"
+        ],
+        "declared_applicable": false
+      }
+    ]
+  },
+  "runs": [
+    {
+      "run_id": "bec253ff-e436-463c-a11f-8a0e80c1ccd7",
+      "timestamp_iso": "2026-08-15T19:10:28.549663Z",
+      "adapter": "hydra",
+      "mode": "live",
+      "competitive_evidence": true,
+      "pass_count": 13,
+      "skip_count": 0,
+      "fail_count": 0,
+      "total_wall_seconds": 115.569,
+      "total_est_tokens": 0,
+      "web_usability": {
+        "eligible_tasks": 13,
+        "ai_usable_tasks": 13,
+        "ai_usable_rate": 1.0,
+        "no_browser_usable_tasks": 8,
+        "no_browser_usable_rate": 0.615,
+        "browser_required_success_tasks": 5,
+        "browser_required_success_rate": 0.385,
+        "unknown_browser_success_tasks": 0
+      },
+      "verifier_coverage": {
+        "coverage_ratio": 0.9167,
+        "target_ratio": 0.9,
+        "meets_target": true,
+        "covered_sources": [
+          "api",
+          "browser_action",
+          "browser_probe",
+          "embedded_app_data",
+          "graphql",
+          "mcp",
+          "observed_xhr",
+          "openapi",
+          "replay_trace",
+          "static_extract"
+        ],
+        "covered_heads": [
+          "H1",
+          "H2",
+          "H3",
+          "H4",
+          "H5",
+          "H8"
+        ],
+        "covered_operations": [
+          "api_call",
+          "browser_action.postconditions",
+          "browser_action.url_changed",
+          "browser_action.visible_text_changed",
+          "extract_content",
+          "mcp_call",
+          "pdf",
+          "screenshot",
+          "semantic_extract",
+          "static_data_query",
+          "visual_mark"
+        ],
+        "uncovered_operations": [
+          "browser_action.unannotated"
+        ]
+      },
+      "tasks": [
+        {
+          "task_id": "T1",
+          "task_title": "list_products",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 1,
+          "browser_launched": false,
+          "wall_clock_seconds": 10.201,
+          "est_tokens": 0,
+          "notes": "completed | two-part success: scorer=True verifier[RequestLogVerifier]=True (reference app observed a request carrying this attempt's nonce) | 3/3 runs passed (pass@1=1, pass@3=1)",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": true,
+          "verifier_outcome": {
+            "verifier_ref": "RequestLogVerifier",
+            "passed": true,
+            "reason": "reference app observed a request carrying this attempt's nonce",
+            "evidence": [
+              "GET / nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T1-a1-eeea69af",
+              "GET /.well-known/mcp/server.json nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T1-a1-eeea69af",
+              "GET /.well-known/mcp.json nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T1-a1-eeea69af",
+              "GET /.well-known/openapi.json nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T1-a1-eeea69af",
+              "GET /.well-known/openapi.yaml nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T1-a1-eeea69af",
+              "GET /.well-known/swagger.json nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T1-a1-eeea69af",
+              "GET /openapi.json nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T1-a1-eeea69af",
+              "GET /swagger.json nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T1-a1-eeea69af",
+              "GET /v3/api-docs nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T1-a1-eeea69af",
+              "GET /v2/api-docs nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T1-a1-eeea69af",
+              "GET /api-docs nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T1-a1-eeea69af",
+              "GET /openapi.yaml nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T1-a1-eeea69af",
+              "GET /api/openapi.json nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T1-a1-eeea69af",
+              "GET /api/openapi.yaml nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T1-a1-eeea69af",
+              "GET /robots.txt nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T1-a1-eeea69af",
+              "GET /sitemap.xml nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T1-a1-eeea69af",
+              "GET /.well-known/security.txt nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T1-a1-eeea69af",
+              "POST /graphql nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T1-a1-eeea69af",
+              "GET /swagger-ui.html nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T1-a1-eeea69af",
+              "GET /wp-json/ nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T1-a1-eeea69af",
+              "GET /api/v1/spec nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T1-a1-eeea69af",
+              "GET /api/v1/openapi.json nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T1-a1-eeea69af",
+              "GET /api/v2/openapi.json nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T1-a1-eeea69af",
+              "GET /v3/api-docs/swagger-config nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T1-a1-eeea69af",
+              "GET /swagger/v1/swagger.json nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T1-a1-eeea69af",
+              "GET /openapi nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T1-a1-eeea69af",
+              "GET /api/swagger.json nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T1-a1-eeea69af",
+              "GET /.well-known/ai-plugin.json nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T1-a1-eeea69af",
+              "GET /llms.txt nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T1-a1-eeea69af",
+              "GET /llms-full.txt nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T1-a1-eeea69af",
+              "GET /sitemap.xml nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T1-a1-eeea69af",
+              "GET /api/products nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T1-a1-eeea69af"
+            ]
+          },
+          "pass_at_k_stats": {
+            "k": 3,
+            "n": 3,
+            "pass_at_k": 1.0,
+            "ci_low": 1.0,
+            "ci_high": 1.0
+          }
+        },
+        {
+          "task_id": "T2",
+          "task_title": "extract_price",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 1,
+          "browser_launched": true,
+          "wall_clock_seconds": 2.925,
+          "est_tokens": 0,
+          "notes": "3/3 runs passed (pass@1=1, pass@3=1)",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": null,
+          "verifier_outcome": null,
+          "pass_at_k_stats": {
+            "k": 3,
+            "n": 3,
+            "pass_at_k": 1.0,
+            "ci_low": 1.0,
+            "ci_high": 1.0
+          }
+        },
+        {
+          "task_id": "T3",
+          "task_title": "crawl_site",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 3,
+          "browser_launched": false,
+          "wall_clock_seconds": 15.543,
+          "est_tokens": 0,
+          "notes": "crawled 3 pages | 3/3 runs passed (pass@1=1, pass@3=1)",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": null,
+          "verifier_outcome": null,
+          "pass_at_k_stats": {
+            "k": 3,
+            "n": 3,
+            "pass_at_k": 1.0,
+            "ci_low": 1.0,
+            "ci_high": 1.0
+          }
+        },
+        {
+          "task_id": "T4",
+          "task_title": "fill_contact",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 5,
+          "browser_launched": true,
+          "wall_clock_seconds": 58.377,
+          "est_tokens": 0,
+          "notes": "autonomous run(): 3 fields typed, submit=yes, submission_marker=yes, status=completed | form_tools=4 | 3/3 runs passed (pass@1=1, pass@3=1)",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": null,
+          "verifier_outcome": null,
+          "pass_at_k_stats": {
+            "k": 3,
+            "n": 3,
+            "pass_at_k": 1.0,
+            "ci_low": 1.0,
+            "ci_high": 1.0
+          }
+        },
+        {
+          "task_id": "T5",
+          "task_title": "replay_repeat",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 2,
+          "browser_launched": true,
+          "wall_clock_seconds": 1.766,
+          "est_tokens": 0,
+          "notes": "run1 status=replayed, run2 status=replayed, cache_hit=True | 3/3 runs passed (pass@1=1, pass@3=1)",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": null,
+          "verifier_outcome": null,
+          "pass_at_k_stats": {
+            "k": 3,
+            "n": 3,
+            "pass_at_k": 1.0,
+            "ci_low": 1.0,
+            "ci_high": 1.0
+          }
+        },
+        {
+          "task_id": "T6",
+          "task_title": "trace_replay",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 2,
+          "browser_launched": true,
+          "wall_clock_seconds": 1.837,
+          "est_tokens": 0,
+          "notes": "run1 status=replayed, run2 status=replayed, cache_hit=True | 3/3 runs passed (pass@1=1, pass@3=1)",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": null,
+          "verifier_outcome": null,
+          "pass_at_k_stats": {
+            "k": 3,
+            "n": 3,
+            "pass_at_k": 1.0,
+            "ci_low": 1.0,
+            "ci_high": 1.0
+          }
+        },
+        {
+          "task_id": "T7",
+          "task_title": "cache_warmup",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 2,
+          "browser_launched": true,
+          "wall_clock_seconds": 1.869,
+          "est_tokens": 0,
+          "notes": "run1 status=replayed, run2 status=replayed, cache_hit=True | 3/3 runs passed (pass@1=1, pass@3=1)",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": null,
+          "verifier_outcome": null,
+          "pass_at_k_stats": {
+            "k": 3,
+            "n": 3,
+            "pass_at_k": 1.0,
+            "ci_low": 1.0,
+            "ci_high": 1.0
+          }
+        },
+        {
+          "task_id": "T8",
+          "task_title": "layout_drift",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 1,
+          "browser_launched": false,
+          "wall_clock_seconds": 0.792,
+          "est_tokens": 0,
+          "notes": "HydraSDK scrape: layout drift scrape | 3/3 runs passed (pass@1=1, pass@3=1)",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": null,
+          "verifier_outcome": null,
+          "pass_at_k_stats": {
+            "k": 3,
+            "n": 3,
+            "pass_at_k": 1.0,
+            "ci_low": 1.0,
+            "ci_high": 1.0
+          }
+        },
+        {
+          "task_id": "T9",
+          "task_title": "docs_extraction",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 1,
+          "browser_launched": false,
+          "wall_clock_seconds": 0.993,
+          "est_tokens": 0,
+          "notes": "HydraSDK scrape: docs extraction scrape | 3/3 runs passed (pass@1=1, pass@3=1)",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": null,
+          "verifier_outcome": null,
+          "pass_at_k_stats": {
+            "k": 3,
+            "n": 3,
+            "pass_at_k": 1.0,
+            "ci_low": 1.0,
+            "ci_high": 1.0
+          }
+        },
+        {
+          "task_id": "T10",
+          "task_title": "adapter_parity",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 2,
+          "browser_launched": false,
+          "wall_clock_seconds": 4.849,
+          "est_tokens": 0,
+          "notes": "Hydra adapter parity: execute plus scrape product payloads (no compiled capability available to fan out across adapters) | 3/3 runs passed (pass@1=1, pass@3=1)",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": null,
+          "verifier_outcome": null,
+          "pass_at_k_stats": {
+            "k": 3,
+            "n": 3,
+            "pass_at_k": 1.0,
+            "ci_low": 1.0,
+            "ci_high": 1.0
+          }
+        },
+        {
+          "task_id": "T11",
+          "task_title": "scrape_markdown",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 1,
+          "browser_launched": false,
+          "wall_clock_seconds": 0.783,
+          "est_tokens": 0,
+          "notes": "HydraSDK scrape: markdown/links/metadata scrape | two-part success: scorer=True verifier[RequestLogVerifier]=True (reference app observed a request carrying this attempt's nonce) | 3/3 runs passed (pass@1=1, pass@3=1)",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": true,
+          "verifier_outcome": {
+            "verifier_ref": "RequestLogVerifier",
+            "passed": true,
+            "reason": "reference app observed a request carrying this attempt's nonce",
+            "evidence": [
+              "GET /products nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T11-a1-16efb2c3"
+            ]
+          },
+          "pass_at_k_stats": {
+            "k": 3,
+            "n": 3,
+            "pass_at_k": 1.0,
+            "ci_low": 1.0,
+            "ci_high": 1.0
+          }
+        },
+        {
+          "task_id": "T12",
+          "task_title": "structured_extract",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 1,
+          "browser_launched": false,
+          "wall_clock_seconds": 3.893,
+          "est_tokens": 0,
+          "notes": "HydraSDK structured extract | two-part success: scorer=True verifier[RequestLogVerifier]=True (reference app observed a request carrying this attempt's nonce) | 3/3 runs passed (pass@1=1, pass@3=1)",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": true,
+          "verifier_outcome": {
+            "verifier_ref": "RequestLogVerifier",
+            "passed": true,
+            "reason": "reference app observed a request carrying this attempt's nonce",
+            "evidence": [
+              "GET /products nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T12-a1-fec55219",
+              "GET /products nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T12-a1-fec55219"
+            ]
+          },
+          "pass_at_k_stats": {
+            "k": 3,
+            "n": 3,
+            "pass_at_k": 1.0,
+            "ci_low": 1.0,
+            "ci_high": 1.0
+          }
+        },
+        {
+          "task_id": "T13",
+          "task_title": "crawl_pages",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 3,
+          "browser_launched": false,
+          "wall_clock_seconds": 11.741,
+          "est_tokens": 0,
+          "notes": "crawled 3 pages | two-part success: scorer=True verifier[RequestLogVerifier]=True (reference app observed a request carrying this attempt's nonce) | 3/3 runs passed (pass@1=1, pass@3=1)",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": true,
+          "verifier_outcome": {
+            "verifier_ref": "RequestLogVerifier",
+            "passed": true,
+            "reason": "reference app observed a request carrying this attempt's nonce",
+            "evidence": [
+              "GET / nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T13-a1-64008df3",
+              "GET /.well-known/mcp/server.json nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T13-a1-64008df3",
+              "GET /.well-known/mcp.json nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T13-a1-64008df3",
+              "GET /.well-known/openapi.json nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T13-a1-64008df3",
+              "GET /.well-known/openapi.yaml nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T13-a1-64008df3",
+              "GET /.well-known/swagger.json nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T13-a1-64008df3",
+              "GET /openapi.json nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T13-a1-64008df3",
+              "GET /swagger.json nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T13-a1-64008df3",
+              "GET /v3/api-docs nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T13-a1-64008df3",
+              "GET /v2/api-docs nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T13-a1-64008df3",
+              "GET /api-docs nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T13-a1-64008df3",
+              "GET /openapi.yaml nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T13-a1-64008df3",
+              "GET /api/openapi.json nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T13-a1-64008df3",
+              "GET /api/openapi.yaml nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T13-a1-64008df3",
+              "GET /robots.txt nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T13-a1-64008df3",
+              "GET /sitemap.xml nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T13-a1-64008df3",
+              "GET /.well-known/security.txt nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T13-a1-64008df3",
+              "POST /graphql nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T13-a1-64008df3",
+              "GET /swagger-ui.html nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T13-a1-64008df3",
+              "GET /wp-json/ nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T13-a1-64008df3",
+              "GET /api/v1/spec nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T13-a1-64008df3",
+              "GET /api/v1/openapi.json nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T13-a1-64008df3",
+              "GET /api/v2/openapi.json nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T13-a1-64008df3",
+              "GET /v3/api-docs/swagger-config nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T13-a1-64008df3",
+              "GET /swagger/v1/swagger.json nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T13-a1-64008df3",
+              "GET /openapi nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T13-a1-64008df3",
+              "GET /api/swagger.json nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T13-a1-64008df3",
+              "GET /.well-known/ai-plugin.json nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T13-a1-64008df3",
+              "GET /llms.txt nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T13-a1-64008df3",
+              "GET /llms-full.txt nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T13-a1-64008df3",
+              "GET /sitemap.xml nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T13-a1-64008df3",
+              "GET /page1 nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T13-a1-64008df3",
+              "GET /page2 nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T13-a1-64008df3",
+              "GET /page3 nonce=44111f55-0c47-42d2-9489-50c39503a09e-hydra-T13-a1-64008df3"
+            ]
+          },
+          "pass_at_k_stats": {
+            "k": 3,
+            "n": 3,
+            "pass_at_k": 1.0,
+            "ci_low": 1.0,
+            "ci_high": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "run_id": "82a3f7b9-8ce2-4823-b754-10cdc5125fff",
+      "timestamp_iso": "2026-08-15T19:16:15.452975Z",
+      "adapter": "browser_use",
+      "mode": "live",
+      "competitive_evidence": true,
+      "pass_count": 5,
+      "skip_count": 0,
+      "fail_count": 2,
+      "total_wall_seconds": 242.127,
+      "total_est_tokens": 0,
+      "web_usability": {
+        "eligible_tasks": 7,
+        "ai_usable_tasks": 5,
+        "ai_usable_rate": 0.714,
+        "no_browser_usable_tasks": 0,
+        "no_browser_usable_rate": 0.0,
+        "browser_required_success_tasks": 5,
+        "browser_required_success_rate": 0.714,
+        "unknown_browser_success_tasks": 0
+      },
+      "verifier_coverage": null,
+      "tasks": [
+        {
+          "task_id": "T1",
+          "task_title": "list_products",
+          "adapter": "browser_use",
+          "success": true,
+          "steps": 4,
+          "browser_launched": true,
+          "wall_clock_seconds": 26.391,
+          "est_tokens": 0,
+          "notes": "browser_use via browser_use.ChatGoogle(pinned:gemini-2.5-flash); browser_use.Agent | two-part success: scorer=True verifier[RequestLogVerifier]=True (reference app observed a request carrying this attempt's nonce) | 3/3 runs passed (pass@1=1, pass@3=1)",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": true,
+          "verifier_outcome": {
+            "verifier_ref": "RequestLogVerifier",
+            "passed": true,
+            "reason": "reference app observed a request carrying this attempt's nonce",
+            "evidence": [
+              "GET / nonce=44111f55-0c47-42d2-9489-50c39503a09e-browser_use-T1-a1-f2a0eb09",
+              "GET /favicon.ico nonce=44111f55-0c47-42d2-9489-50c39503a09e-browser_use-T1-a1-f2a0eb09",
+              "GET /products nonce=44111f55-0c47-42d2-9489-50c39503a09e-browser_use-T1-a1-f2a0eb09"
+            ]
+          },
+          "pass_at_k_stats": {
+            "k": 3,
+            "n": 3,
+            "pass_at_k": 1.0,
+            "ci_low": 1.0,
+            "ci_high": 1.0
+          }
+        },
+        {
+          "task_id": "T2",
+          "task_title": "extract_price",
+          "adapter": "browser_use",
+          "success": true,
+          "steps": 2,
+          "browser_launched": true,
+          "wall_clock_seconds": 12.7,
+          "est_tokens": 0,
+          "notes": "browser_use via browser_use.ChatGoogle(pinned:gemini-2.5-flash); browser_use.Agent | 3/3 runs passed (pass@1=1, pass@3=1)",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": null,
+          "verifier_outcome": null,
+          "pass_at_k_stats": {
+            "k": 3,
+            "n": 3,
+            "pass_at_k": 1.0,
+            "ci_low": 1.0,
+            "ci_high": 1.0
+          }
+        },
+        {
+          "task_id": "T3",
+          "task_title": "crawl_site",
+          "adapter": "browser_use",
+          "success": true,
+          "steps": 7,
+          "browser_launched": true,
+          "wall_clock_seconds": 39.987,
+          "est_tokens": 0,
+          "notes": "browser_use via browser_use.ChatGoogle(pinned:gemini-2.5-flash); browser_use.Agent | 3/3 runs passed (pass@1=1, pass@3=1)",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": null,
+          "verifier_outcome": null,
+          "pass_at_k_stats": {
+            "k": 3,
+            "n": 3,
+            "pass_at_k": 1.0,
+            "ci_low": 1.0,
+            "ci_high": 1.0
+          }
+        },
+        {
+          "task_id": "T4",
+          "task_title": "fill_contact",
+          "adapter": "browser_use",
+          "success": true,
+          "steps": 3,
+          "browser_launched": true,
+          "wall_clock_seconds": 20.053,
+          "est_tokens": 0,
+          "notes": "browser_use via browser_use.ChatGoogle(pinned:gemini-2.5-flash); browser_use.Agent | 3/3 runs passed (pass@1=1, pass@3=1)",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": null,
+          "verifier_outcome": null,
+          "pass_at_k_stats": {
+            "k": 3,
+            "n": 3,
+            "pass_at_k": 1.0,
+            "ci_low": 1.0,
+            "ci_high": 1.0
+          }
+        },
+        {
+          "task_id": "T5",
+          "task_title": "replay_repeat",
+          "adapter": "browser_use",
+          "success": "n_a",
+          "steps": 0,
+          "browser_launched": true,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "replay/cache/parity has no browser-use analogue",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": null,
+          "verifier_outcome": null,
+          "pass_at_k_stats": null
+        },
+        {
+          "task_id": "T6",
+          "task_title": "trace_replay",
+          "adapter": "browser_use",
+          "success": "n_a",
+          "steps": 0,
+          "browser_launched": true,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "replay/cache/parity has no browser-use analogue",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": null,
+          "verifier_outcome": null,
+          "pass_at_k_stats": null
+        },
+        {
+          "task_id": "T7",
+          "task_title": "cache_warmup",
+          "adapter": "browser_use",
+          "success": "n_a",
+          "steps": 0,
+          "browser_launched": true,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "replay/cache/parity has no browser-use analogue",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": null,
+          "verifier_outcome": null,
+          "pass_at_k_stats": null
+        },
+        {
+          "task_id": "T8",
+          "task_title": "layout_drift",
+          "adapter": "browser_use",
+          "success": "n_a",
+          "steps": 0,
+          "browser_launched": true,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "no browser_use task definition wired in this harness (Hydra-only coverage)",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": null,
+          "verifier_outcome": null,
+          "pass_at_k_stats": null
+        },
+        {
+          "task_id": "T9",
+          "task_title": "docs_extraction",
+          "adapter": "browser_use",
+          "success": "n_a",
+          "steps": 0,
+          "browser_launched": true,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "no browser_use task definition wired in this harness (Hydra-only coverage)",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": null,
+          "verifier_outcome": null,
+          "pass_at_k_stats": null
+        },
+        {
+          "task_id": "T10",
+          "task_title": "adapter_parity",
+          "adapter": "browser_use",
+          "success": "n_a",
+          "steps": 0,
+          "browser_launched": true,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "replay/cache/parity has no browser-use analogue",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": null,
+          "verifier_outcome": null,
+          "pass_at_k_stats": null
+        },
+        {
+          "task_id": "T11",
+          "task_title": "scrape_markdown",
+          "adapter": "browser_use",
+          "success": false,
+          "steps": 3,
+          "browser_launched": true,
+          "wall_clock_seconds": 29.196,
+          "est_tokens": 0,
+          "notes": "browser_use via browser_use.ChatGoogle(pinned:gemini-2.5-flash); browser_use.Agent | two-part success: scorer=False verifier[RequestLogVerifier]=True (reference app observed a request carrying this attempt's nonce) | 1/3 runs passed (pass@1=0, pass@3=1)",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": false,
+          "verifier_outcome": {
+            "verifier_ref": "RequestLogVerifier",
+            "passed": true,
+            "reason": "reference app observed a request carrying this attempt's nonce",
+            "evidence": [
+              "GET /products nonce=44111f55-0c47-42d2-9489-50c39503a09e-browser_use-T11-a1-77794716",
+              "GET /favicon.ico nonce=44111f55-0c47-42d2-9489-50c39503a09e-browser_use-T11-a1-77794716"
+            ]
+          },
+          "pass_at_k_stats": {
+            "k": 3,
+            "n": 3,
+            "pass_at_k": 1.0,
+            "ci_low": 0.0,
+            "ci_high": 1.0
+          }
+        },
+        {
+          "task_id": "T12",
+          "task_title": "structured_extract",
+          "adapter": "browser_use",
+          "success": false,
+          "steps": 3,
+          "browser_launched": true,
+          "wall_clock_seconds": 20.68,
+          "est_tokens": 0,
+          "notes": "browser_use via browser_use.ChatGoogle(pinned:gemini-2.5-flash); browser_use.Agent | two-part success: scorer=False verifier[RequestLogVerifier]=True (reference app observed a request carrying this attempt's nonce) | 0/3 runs passed (pass@1=0, pass@3=0)",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": false,
+          "verifier_outcome": {
+            "verifier_ref": "RequestLogVerifier",
+            "passed": true,
+            "reason": "reference app observed a request carrying this attempt's nonce",
+            "evidence": [
+              "GET /products nonce=44111f55-0c47-42d2-9489-50c39503a09e-browser_use-T12-a1-c097c880",
+              "GET /favicon.ico nonce=44111f55-0c47-42d2-9489-50c39503a09e-browser_use-T12-a1-c097c880"
+            ]
+          },
+          "pass_at_k_stats": {
+            "k": 3,
+            "n": 3,
+            "pass_at_k": 0.0,
+            "ci_low": 0.0,
+            "ci_high": 0.0
+          }
+        },
+        {
+          "task_id": "T13",
+          "task_title": "crawl_pages",
+          "adapter": "browser_use",
+          "success": true,
+          "steps": 13,
+          "browser_launched": true,
+          "wall_clock_seconds": 93.119,
+          "est_tokens": 0,
+          "notes": "browser_use via browser_use.ChatGoogle(pinned:gemini-2.5-flash); browser_use.Agent | two-part success: scorer=True verifier[RequestLogVerifier]=True (reference app observed a request carrying this attempt's nonce) | 2/3 runs passed (pass@1=1, pass@3=1)",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": true,
+          "verifier_outcome": {
+            "verifier_ref": "RequestLogVerifier",
+            "passed": true,
+            "reason": "reference app observed a request carrying this attempt's nonce",
+            "evidence": [
+              "GET / nonce=44111f55-0c47-42d2-9489-50c39503a09e-browser_use-T13-a1-212a9d5c",
+              "GET /favicon.ico nonce=44111f55-0c47-42d2-9489-50c39503a09e-browser_use-T13-a1-212a9d5c",
+              "GET /products nonce=44111f55-0c47-42d2-9489-50c39503a09e-browser_use-T13-a1-212a9d5c"
+            ]
+          },
+          "pass_at_k_stats": {
+            "k": 3,
+            "n": 3,
+            "pass_at_k": 1.0,
+            "ci_low": 0.0,
+            "ci_high": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "run_id": "0b67c878-e26f-448b-a78f-8ce490a59da8",
+      "timestamp_iso": "2026-08-15T19:28:21.935434Z",
+      "adapter": "crawl4ai",
+      "mode": "live",
+      "competitive_evidence": true,
+      "pass_count": 7,
+      "skip_count": 0,
+      "fail_count": 1,
+      "total_wall_seconds": 17.419,
+      "total_est_tokens": 0,
+      "web_usability": {
+        "eligible_tasks": 8,
+        "ai_usable_tasks": 7,
+        "ai_usable_rate": 0.875,
+        "no_browser_usable_tasks": 0,
+        "no_browser_usable_rate": 0.0,
+        "browser_required_success_tasks": 7,
+        "browser_required_success_rate": 0.875,
+        "unknown_browser_success_tasks": 0
+      },
+      "verifier_coverage": null,
+      "tasks": [
+        {
+          "task_id": "T1",
+          "task_title": "list_products",
+          "adapter": "crawl4ai",
+          "success": true,
+          "steps": 1,
+          "browser_launched": true,
+          "wall_clock_seconds": 3.221,
+          "est_tokens": 0,
+          "notes": "Crawl4AI AsyncWebCrawler arun() | two-part success: scorer=True verifier[RequestLogVerifier]=True (reference app observed a request carrying this attempt's nonce) | 3/3 runs passed (pass@1=1, pass@3=1)",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": true,
+          "verifier_outcome": {
+            "verifier_ref": "RequestLogVerifier",
+            "passed": true,
+            "reason": "reference app observed a request carrying this attempt's nonce",
+            "evidence": [
+              "GET /products nonce=44111f55-0c47-42d2-9489-50c39503a09e-crawl4ai-T1-a1-47bcd559"
+            ]
+          },
+          "pass_at_k_stats": {
+            "k": 3,
+            "n": 3,
+            "pass_at_k": 1.0,
+            "ci_low": 1.0,
+            "ci_high": 1.0
+          }
+        },
+        {
+          "task_id": "T2",
+          "task_title": "extract_price",
+          "adapter": "crawl4ai",
+          "success": true,
+          "steps": 1,
+          "browser_launched": true,
+          "wall_clock_seconds": 0.996,
+          "est_tokens": 0,
+          "notes": "Crawl4AI AsyncWebCrawler arun() | 3/3 runs passed (pass@1=1, pass@3=1)",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": null,
+          "verifier_outcome": null,
+          "pass_at_k_stats": {
+            "k": 3,
+            "n": 3,
+            "pass_at_k": 1.0,
+            "ci_low": 1.0,
+            "ci_high": 1.0
+          }
+        },
+        {
+          "task_id": "T3",
+          "task_title": "crawl_site",
+          "adapter": "crawl4ai",
+          "success": true,
+          "steps": 3,
+          "browser_launched": true,
+          "wall_clock_seconds": 4.084,
+          "est_tokens": 0,
+          "notes": "Crawl4AI manual BFS pages=3 | 3/3 runs passed (pass@1=1, pass@3=1)",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": null,
+          "verifier_outcome": null,
+          "pass_at_k_stats": {
+            "k": 3,
+            "n": 3,
+            "pass_at_k": 1.0,
+            "ci_low": 1.0,
+            "ci_high": 1.0
+          }
+        },
+        {
+          "task_id": "T4",
+          "task_title": "fill_contact",
+          "adapter": "crawl4ai",
+          "success": "n_a",
+          "steps": 0,
+          "browser_launched": true,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "Crawl4AI extraction/crawl baseline does not cover interactive or Hydra-only replay/cache/parity tasks",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": null,
+          "verifier_outcome": null,
+          "pass_at_k_stats": null
+        },
+        {
+          "task_id": "T5",
+          "task_title": "replay_repeat",
+          "adapter": "crawl4ai",
+          "success": "n_a",
+          "steps": 0,
+          "browser_launched": true,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "Crawl4AI extraction/crawl baseline does not cover interactive or Hydra-only replay/cache/parity tasks",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": null,
+          "verifier_outcome": null,
+          "pass_at_k_stats": null
+        },
+        {
+          "task_id": "T6",
+          "task_title": "trace_replay",
+          "adapter": "crawl4ai",
+          "success": "n_a",
+          "steps": 0,
+          "browser_launched": true,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "Crawl4AI extraction/crawl baseline does not cover interactive or Hydra-only replay/cache/parity tasks",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": null,
+          "verifier_outcome": null,
+          "pass_at_k_stats": null
+        },
+        {
+          "task_id": "T7",
+          "task_title": "cache_warmup",
+          "adapter": "crawl4ai",
+          "success": "n_a",
+          "steps": 0,
+          "browser_launched": true,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "Crawl4AI extraction/crawl baseline does not cover interactive or Hydra-only replay/cache/parity tasks",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": null,
+          "verifier_outcome": null,
+          "pass_at_k_stats": null
+        },
+        {
+          "task_id": "T8",
+          "task_title": "layout_drift",
+          "adapter": "crawl4ai",
+          "success": true,
+          "steps": 1,
+          "browser_launched": true,
+          "wall_clock_seconds": 1.294,
+          "est_tokens": 0,
+          "notes": "Crawl4AI AsyncWebCrawler arun() drift fixture | 3/3 runs passed (pass@1=1, pass@3=1)",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": null,
+          "verifier_outcome": null,
+          "pass_at_k_stats": {
+            "k": 3,
+            "n": 3,
+            "pass_at_k": 1.0,
+            "ci_low": 1.0,
+            "ci_high": 1.0
+          }
+        },
+        {
+          "task_id": "T9",
+          "task_title": "docs_extraction",
+          "adapter": "crawl4ai",
+          "success": true,
+          "steps": 1,
+          "browser_launched": true,
+          "wall_clock_seconds": 1.233,
+          "est_tokens": 0,
+          "notes": "Crawl4AI AsyncWebCrawler arun() docs fixture | 3/3 runs passed (pass@1=1, pass@3=1)",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": null,
+          "verifier_outcome": null,
+          "pass_at_k_stats": {
+            "k": 3,
+            "n": 3,
+            "pass_at_k": 1.0,
+            "ci_low": 1.0,
+            "ci_high": 1.0
+          }
+        },
+        {
+          "task_id": "T10",
+          "task_title": "adapter_parity",
+          "adapter": "crawl4ai",
+          "success": "n_a",
+          "steps": 0,
+          "browser_launched": true,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "Crawl4AI extraction/crawl baseline does not cover interactive or Hydra-only replay/cache/parity tasks",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": null,
+          "verifier_outcome": null,
+          "pass_at_k_stats": null
+        },
+        {
+          "task_id": "T11",
+          "task_title": "scrape_markdown",
+          "adapter": "crawl4ai",
+          "success": true,
+          "steps": 1,
+          "browser_launched": true,
+          "wall_clock_seconds": 1.284,
+          "est_tokens": 0,
+          "notes": "Crawl4AI scrape-style markdown/links/metadata | two-part success: scorer=True verifier[RequestLogVerifier]=True (reference app observed a request carrying this attempt's nonce) | 3/3 runs passed (pass@1=1, pass@3=1)",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": true,
+          "verifier_outcome": {
+            "verifier_ref": "RequestLogVerifier",
+            "passed": true,
+            "reason": "reference app observed a request carrying this attempt's nonce",
+            "evidence": [
+              "GET /products nonce=44111f55-0c47-42d2-9489-50c39503a09e-crawl4ai-T11-a1-8d08ece1"
+            ]
+          },
+          "pass_at_k_stats": {
+            "k": 3,
+            "n": 3,
+            "pass_at_k": 1.0,
+            "ci_low": 1.0,
+            "ci_high": 1.0
+          }
+        },
+        {
+          "task_id": "T12",
+          "task_title": "structured_extract",
+          "adapter": "crawl4ai",
+          "success": false,
+          "steps": 1,
+          "browser_launched": true,
+          "wall_clock_seconds": 1.284,
+          "est_tokens": 0,
+          "notes": "Crawl4AI heuristic structured product extraction | two-part success: scorer=False verifier[RequestLogVerifier]=True (reference app observed a request carrying this attempt's nonce) | 0/3 runs passed (pass@1=0, pass@3=0)",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": false,
+          "verifier_outcome": {
+            "verifier_ref": "RequestLogVerifier",
+            "passed": true,
+            "reason": "reference app observed a request carrying this attempt's nonce",
+            "evidence": [
+              "GET /products nonce=44111f55-0c47-42d2-9489-50c39503a09e-crawl4ai-T12-a1-034058d1"
+            ]
+          },
+          "pass_at_k_stats": {
+            "k": 3,
+            "n": 3,
+            "pass_at_k": 0.0,
+            "ci_low": 0.0,
+            "ci_high": 0.0
+          }
+        },
+        {
+          "task_id": "T13",
+          "task_title": "crawl_pages",
+          "adapter": "crawl4ai",
+          "success": true,
+          "steps": 3,
+          "browser_launched": true,
+          "wall_clock_seconds": 4.022,
+          "est_tokens": 0,
+          "notes": "Crawl4AI manual BFS pages=3 | two-part success: scorer=True verifier[RequestLogVerifier]=True (reference app observed a request carrying this attempt's nonce) | 3/3 runs passed (pass@1=1, pass@3=1)",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": true,
+          "verifier_outcome": {
+            "verifier_ref": "RequestLogVerifier",
+            "passed": true,
+            "reason": "reference app observed a request carrying this attempt's nonce",
+            "evidence": [
+              "GET /page1 nonce=44111f55-0c47-42d2-9489-50c39503a09e-crawl4ai-T13-a1-958ef39a",
+              "GET /page2 nonce=44111f55-0c47-42d2-9489-50c39503a09e-crawl4ai-T13-a1-958ef39a",
+              "GET /page3 nonce=44111f55-0c47-42d2-9489-50c39503a09e-crawl4ai-T13-a1-958ef39a"
+            ]
+          },
+          "pass_at_k_stats": {
+            "k": 3,
+            "n": 3,
+            "pass_at_k": 1.0,
+            "ci_low": 1.0,
+            "ci_high": 1.0
+          }
+        }
+      ]
+    }
+  ],
+  "evidence_package": {
+    "path": "44111f55-0c47-42d2-9489-50c39503a09e",
+    "files": [
+      "summary.json",
+      "attempts.jsonl",
+      "environment.json",
+      "llm-config.txt",
+      "pip-freeze.txt"
+    ],
+    "complete": true,
+    "competitive_evidence": true,
+    "checksums": {
+      "summary.json": "8fdf7c4c75ed4b20ed4465bdc57683e50f34cc44428dc24ca4e1a45ae0fafd9d",
+      "attempts.jsonl": "5416fb206ad6aeadd994788558186438d4442e97ab78c569fe7b8ecf65ab0ed4",
+      "environment.json": "fd6107b7c274d6d709c803e7036b171fa129840b18261a834112b70008bb121e",
+      "llm-config.txt": "943de87892048ea0a7083e85ed40bee4cd4c157b93344790ca6dcfb7dd9c043c",
+      "pip-freeze.txt": "2c22d524c52d638e7b192ef074dbe204b6a46d08196cef2d9f6881c4f743e659"
+    },
+    "payload_sha256": "8fdf7c4c75ed4b20ed4465bdc57683e50f34cc44428dc24ca4e1a45ae0fafd9d",
+    "verifier_summary": {
+      "totals": {
+        "verified_pass": 36,
+        "verified_fail": 0,
+        "unverified": 0,
+        "no_verifier": 59
+      },
+      "by_verifier_ref": {
+        "RequestLogVerifier": {
+          "passed": 36,
+          "failed": 0,
+          "unverified": 0
+        }
+      },
+      "redaction_audit_clean": false
+    },
+    "statistics_summary": {
+      "tasks_with_pass_at_k": 0,
+      "min_n_observed": null,
+      "entries": []
+    }
+  }
+}

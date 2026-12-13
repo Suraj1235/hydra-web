@@ -1,0 +1,7 @@
+A RUN0 correct=False steps=1 semantic_calls=0 status=completed
+A      answer=8
+A RUN1 correct=False steps=1 semantic_calls=0 status=completed
+A      answer=8
+A RUN2 correct=False steps=1 semantic_calls=0 status=completed
+A      answer=8
+A SUMMARY hits=[0, 0, 0] score=0/3

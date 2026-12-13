@@ -1,0 +1,7 @@
+B RUN0 correct=True steps=1 semantic_calls=0 status=completed
+B      answer=738
+B RUN1 correct=True steps=1 semantic_calls=0 status=completed
+B      answer=738
+B RUN2 correct=True steps=1 semantic_calls=0 status=completed
+B      answer=738
+B SUMMARY hits=[1, 1, 1] score=3/3 steps=[1, 1, 1] one_step_correct=3

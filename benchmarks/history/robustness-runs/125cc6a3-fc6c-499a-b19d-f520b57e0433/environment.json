@@ -1,0 +1,27 @@
+{
+  "suite_run_id": "125cc6a3-fc6c-499a-b19d-f520b57e0433",
+  "python": "3.13.14",
+  "python_executable": "C:\\Users\\suraj\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "cwd": "D:\\hydra_aci",
+  "adapters": [
+    "hydra"
+  ],
+  "base_url": "http://127.0.0.1:8099",
+  "mode": "dry_run",
+  "dry_run": true,
+  "runs": 1,
+  "timeout_per_task": 30.0,
+  "env": {
+    "BROWSER_USE_API_KEY": "[REDACTED]",
+    "OPENAI_API_KEY": "[REDACTED]",
+    "ANTHROPIC_API_KEY": "[REDACTED]",
+    "GEMINI_API_KEY": "[REDACTED]",
+    "FIRECRAWL_API_KEY": "[REDACTED]",
+    "FIRECRAWL_API_URL": "UNSET",
+    "LIGHTPANDA_CDP_URL": "UNSET",
+    "SCRAPLING_FETCHER": "UNSET",
+    "HYDRA_ARCHIVE_DB": "SET",
+    "HYDRA_AUTH_FILE": "SET"
+  }
+}

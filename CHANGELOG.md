@@ -1,0 +1,152 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+---
+
+## [Unreleased] — 0.2.0
+
+This release represents the **production-hardening pass** (M1–M3 of the
+2026-06-12 production-readiness plan). The headline theme is: *fix real
+security issues, tighten the architecture, add compliance, and ship honest
+developer tooling*.
+
+### Licensing
+
+- **GNU AGPL v3.0 only:** Starting with this release, Hydra's project-owned
+  source and distributions are provided under `AGPL-3.0-only`. Package
+  metadata, contributor terms, public documentation, and snapshot messaging
+  now use the same SPDX expression. Versions previously distributed under a
+  different license retain the terms under which recipients received them.
+
+### Security
+
+- **Vault key lifecycle (P0-1, P0-2):** Replaced the per-process ephemeral
+  AES key with a stable key derived from `HYDRA_VAULT_KEY` (PBKDF2/Argon2id).
+  Session cookies are now encrypted through the same AES-256-GCM path as other
+  secrets.  Process restarts no longer silently corrupt persisted vault data.
+- **Honest JS-evaluation gating (P0-3):** Removed the substring-blocklist
+  "sandbox" that was trivially bypassed via `window['fetch']`.  `_evaluate_js`
+  now requires `HYDRA_AUTHORIZED_USE=1` and is documented as arbitrary JS
+  execution under caller responsibility.  No false sandbox claim remains.
+- **Parameterized CAPTCHA token injection (P0-4):** Head 7 now passes the
+  solver token as a Playwright argument (`page.evaluate(fn, token)`) rather
+  than interpolating it into the JS source string, eliminating a JS injection
+  vector for solver tokens containing metacharacters.
+- **Gated credential capture (P0-5):** Removed the dual-use credential capture
+  path from the default Head 3 code path. Schema inference from XHR/fetch
+  traffic is the only default behaviour. Any retained capture path is gated
+  behind `HYDRA_AUTHORIZED_USE=1` and an explicit domain allowlist.
+- **Config repr redaction (P0-6):** `vault_key`, `capsolver_api_key`, and
+  `twocaptcha_api_key` fields in `HydraConfig` are now marked `repr=False`
+  so credentials never appear in log output or tracebacks.
+- **Conditional `--no-sandbox` (P0-7):** Chromium is no longer launched with
+  `--no-sandbox` unconditionally. The flag is only applied inside detected
+  container environments or when `HYDRA_NO_SANDBOX=1` is set explicitly.
+- **Hardcoded demo password removed (P0-8):** `demo.py` no longer contains a
+  literal password string. The credential is read from `HYDRA_DEMO_PASSWORD`
+  environment variable (defaults to empty string). The broken relative import
+  `from .hydra_aci.sdk import execute` is replaced with the correct absolute import
+  `from hydra_aci.sdk import HydraSDK`.
+
+### Changed
+
+- **BaseAdapter refactor (P1-1):** Extracted `BaseAdapter` / `AdapterMixin`
+  in `hydra_aci/adapters/base.py`. All 11 adapters now inherit from it,
+  eliminating ~70 % code duplication. Fixed `mcp.py` `refresh_schemas` arity
+  bug, `hermes.py` `tool_name` key error, and inconsistent error-response
+  shapes across adapters.
+- **`_with_page()` context manager (P1-2):** SDK browser lifecycle (create →
+  start → navigate → work → close) is now handled by a single
+  `_with_page(url)` async context manager replacing five inline copies.
+  Pages are reliably closed even when exceptions occur inside the body.
+- **Kernel session-state enum (P1-3):** Bare string FSM state literals
+  (`"init"`, `"discovering"`, …) replaced with `SessionState(str, Enum)`.
+  Invalid transitions are now caught by type checkers and produce clear errors
+  at runtime.
+- **MCP version string (P1-7):** Fixed invalid `"latest"` MCP version to
+  the spec-conformant date string `"2024-11-05"`.
+- **Version reset to 0.x (P5-3):** the package version is now `0.2.0`
+  to accurately reflect pre-1.0 maturity. The 1.0 Definition of Done checklist
+  must be cleared before a `1.0.0` tag is applied.
+
+### Added
+
+- **Compliance layer — robots.txt (P4-1):** Head 1 fetches and caches
+  `robots.txt` before any navigation. Disallowed paths raise
+  `RobotsDisallowedError`. Bypass requires `HYDRA_AUTHORIZED_USE=1` and is
+  logged at WARNING level.
+- **Compliance layer — rate limiting (P4-2):** Token-bucket rate limiter
+  applied before every browser navigation and every API call emitted by
+  Head 3. Defaults: 1 req/s global, 0.5 req/s per-domain. Configurable via
+  `Config.rate_limit_rps` and `Config.per_domain_rate_limit_rps`.
+- **Authorized-use gating (P4-3):** Head 7 (HITL/CAPTCHA auto-solve) and
+  retained capture paths require `HYDRA_AUTHORIZED_USE=1` and a non-empty
+  `HYDRA_AUTHORIZED_DOMAINS` allowlist. Violations raise `AuthorizationError`
+  with a pointer to `AUP.md`.
+- **AUP.md and SECURITY.md (P4-4):** Both files are present at the repo root.
+  `SECURITY.md` documents the vulnerability disclosure channel and response
+  SLA. `AUP.md` defines acceptable use, prohibited uses, operator
+  responsibility, and liability disclaimer.
+- **CI coverage reporting (P3-1):** `pytest-cov` is installed and reports
+  coverage. A blocking threshold remains part of the launch-hardening plan.
+- **Static analysis baseline (P3-2):** `mypy` runs with
+  `--ignore-missing-imports` as a visible, currently non-blocking CI job.
+- **CI Python matrix (P3-4):** Test matrix extended to Python 3.10, 3.11,
+  3.12, 3.13 (was 3.9/3.11/3.13 only). Optional extras `[adapters,mcp,vector]`
+  are installed in CI.
+- **Dependency unification (P3-5):** `pyproject.toml` is the single source of
+  dependency truth. `websockets` and `pydantic` moved into `pyproject.toml`.
+  `requirements.txt` regenerated from `pip-compile` output.
+- **Structured log redaction (P2-5):** Log filter redacts vault key, API key,
+  and token patterns from all structured output. Bare `except: pass` blocks
+  replaced with named `except Exception` with a `logger.warning` call.
+- **Usage examples (P5-2):** `examples/` directory added with:
+  - `quickstart.py` — README one-liner, runnable after `pip install -e .`
+  - `langchain_agent.py` — LangChain ReAct agent using Hydra tools,
+    guarded against missing langchain install
+  - `mcp_usage.md` — How to wire the MCP server into Claude Desktop, Cursor,
+    or a custom Python MCP client
+- **CHANGELOG.md (P5-3):** This file.
+- **CODE_OF_CONDUCT.md:** Contributor Covenant 2.1 adopted.
+
+### Fixed
+
+- `demo.py` relative import (`from .hydra_aci.sdk import execute`) caused
+  `ImportError` when running `python demo.py` from the repo root (P0-8).
+- JSON-RPC error taxonomy (P2-1): Kernel now maps exceptions to the correct
+  error codes (`-32700`, `-32600`, `-32601`, `-32602`, `-32603`) instead of
+  returning `-32603` for all errors.
+- VectorStore connection leak (P2-2): `head8_archive.py` wraps the client in
+  a context manager; `close()` is called in kernel teardown state.
+- MCP session-delete resource leak (P2-3): Session deletion now cleanly closes
+  browser context and Head instances.
+- Flaky networked test `test_case_077` (P3-3): CapSolver HTTP call patched
+  before module import; passes under `pytest-socket --disable-socket`.
+
+### Deprecated
+
+- Direct instantiation of individual Head classes without going through
+  `HydraSDK` is not supported and will raise a deprecation warning. Use
+  `HydraSDK` as the public entry point.
+
+---
+
+## [0.1.0] — 2026-05-01
+
+Initial prototype release.
+
+- Eight-Head kernel FSM: Scout, Compiler, Sniffer, Schema, Camouflage, Vault,
+  HITL Router, Archive.
+- JIT tool-schema generation from accessibility tree and API traffic.
+- Adapters: OpenAI, Anthropic, Bedrock, Gemini, LangChain, CrewAI, AutoGen,
+  Hermes, KimiClaw, MCP, Antigravity.
+- WebSocket JSON-RPC server.
+- Docker image.
+- Demo script.
+
+[Unreleased]: https://github.com/Suraj1235/Hydra-aci/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Suraj1235/Hydra-aci/releases/tag/v0.1.0

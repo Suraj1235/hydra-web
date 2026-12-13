@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hydra-aci.dev/benchmarks/claims.schema.json",
+  "title": "Hydra benchmark claims",
+  "description": "Schema for benchmarks/claims.json. Each entry gates ONE public-facing claim (a README/docs sentence with a number in it) behind measured evidence, so scripts/render_claims.py can only ever emit that sentence once its `requires` gate is satisfied by a real benchmark artifact — never a fabricated or stale number. If the gate is not satisfied, render_claims.py must emit an honest placeholder instead of the templated text (see scripts/render_claims.py:evaluate_claim).",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["id", "text_template", "requires", "source"],
+    "additionalProperties": false,
+    "properties": {
+      "id": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*$",
+        "description": "Stable slug referenced by render_claims.py and by callers embedding the rendered claim, e.g. 'hydra_t1_pass_rate'."
+      },
+      "text_template": {
+        "type": "string",
+        "description": "Python str.format template rendered with values pulled from `source` once `requires` is satisfied, e.g. 'Hydra passes {pass_rate:.0%} of T1-T13 (n={n} attempts)'."
+      },
+      "requires": {
+        "type": "object",
+        "required": ["gate", "competitive_evidence", "min_k"],
+        "additionalProperties": false,
+        "properties": {
+          "gate": {
+            "type": "string",
+            "description": "Dotted path into the evidence artifact JSON that must be truthy, e.g. 'live_readiness.ready_for_category_leader_live_tests'."
+          },
+          "competitive_evidence": {
+            "type": "boolean",
+            "description": "If true, every run referenced by `source.artifact` must have competitive_evidence == true (mode == 'live'); a dry-run artifact can never satisfy this claim."
+          },
+          "min_k": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Minimum number of independent attempts (the k in pass@k) backing the claim. Must be <= the `runs` value the referenced artifact was produced with."
+          },
+          "ci_excludes_zero": {
+            "type": "boolean",
+            "default": false,
+            "description": "If true, a benchmarks.harness.statistics.paired_delta bootstrap CI computed over the claim's comparison must exclude zero before the claim may render (i.e. the lift is not statistical noise)."
+          }
+        }
+      },
+      "source": {
+        "type": "object",
+        "required": ["artifact", "json_path"],
+        "additionalProperties": false,
+        "properties": {
+          "artifact": {
+            "type": "string",
+            "description": "Path (relative to repo root) to the evidence artifact backing this claim, e.g. 'benchmarks/results/latest.json'."
+          },
+          "json_path": {
+            "type": "string",
+            "description": "Dotted path into the artifact JSON for the value(s) interpolated into `text_template`, e.g. 'usability_comparison.lift_percentage_points'."
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "hydra-aci",
+  "interface": {
+    "displayName": "Hydra ACI"
+  },
+  "plugins": [
+    {
+      "name": "hydra-aci",
+      "source": {
+        "source": "local",
+        "path": "./claude-plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

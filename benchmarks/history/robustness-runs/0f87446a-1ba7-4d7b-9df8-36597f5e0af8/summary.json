@@ -1,0 +1,233 @@
+{
+  "schema_version": "1.0",
+  "suite_run_id": "0f87446a-1ba7-4d7b-9df8-36597f5e0af8",
+  "generated_at": "2026-06-29T23:04:15.899546Z",
+  "requested_suite": "local-13",
+  "effective_suite": "local-13",
+  "mode": "live",
+  "dry_run": false,
+  "competitive_evidence": true,
+  "live_readiness": {
+    "ready_for_category_leader_live_tests": false,
+    "requested_suite": "local-13",
+    "effective_suite": "local-13",
+    "implemented_task_count": 13,
+    "target_suite": "local-13",
+    "target_task_count": 13,
+    "missing_local13_tasks": [],
+    "requested_adapters": [
+      "playwright"
+    ],
+    "required_baselines": [
+      "browser_use"
+    ],
+    "runtime_or_extraction_baselines": [
+      "playwright",
+      "playwright_stealth",
+      "crawl4ai",
+      "scrapling",
+      "firecrawl",
+      "lightpanda"
+    ],
+    "adapter_status": {
+      "playwright": {
+        "requested": true,
+        "ran": true,
+        "available_for_live": true,
+        "eligible_tasks": 9,
+        "not_available_tasks": 0,
+        "n_a_tasks": 4,
+        "passed_tasks": 9,
+        "failed_tasks": 0
+      }
+    },
+    "blockers": [
+      "insufficient_runs:k<3",
+      "missing_subject_adapter:hydra",
+      "missing_required_baseline:browser_use"
+    ],
+    "warnings": [
+      "adapter_has_n_a_tasks:playwright:4"
+    ],
+    "next_action": "finish_local13_suite_and_live_adapter_smokes"
+  },
+  "usability_comparison": {
+    "candidate_adapter": "hydra",
+    "baseline_adapter": "browser_use",
+    "competitive_evidence": false,
+    "candidate_ai_usable_rate": null,
+    "baseline_ai_usable_rate": null,
+    "lift_percentage_points": null,
+    "relative_lift": null,
+    "notes": "missing_candidate_or_baseline"
+  },
+  "runs": [
+    {
+      "run_id": "7267c98a-9f8d-47b2-a5d8-1d2285593c37",
+      "timestamp_iso": "2026-06-29T23:03:39.758894Z",
+      "adapter": "playwright",
+      "mode": "live",
+      "competitive_evidence": true,
+      "pass_count": 9,
+      "skip_count": 0,
+      "fail_count": 0,
+      "total_wall_seconds": 31.297,
+      "total_est_tokens": 0,
+      "web_usability": {
+        "eligible_tasks": 9,
+        "ai_usable_tasks": 9,
+        "ai_usable_rate": 1.0,
+        "no_browser_usable_tasks": 0,
+        "no_browser_usable_rate": 0.0,
+        "browser_required_success_tasks": 9,
+        "browser_required_success_rate": 1.0,
+        "unknown_browser_success_tasks": 0
+      },
+      "tasks": [
+        {
+          "task_id": "T1",
+          "task_title": "list_products",
+          "adapter": "playwright",
+          "success": true,
+          "steps": 1,
+          "browser_launched": true,
+          "wall_clock_seconds": 10.068,
+          "est_tokens": 0,
+          "notes": "raw Playwright DOM extraction"
+        },
+        {
+          "task_id": "T2",
+          "task_title": "extract_price",
+          "adapter": "playwright",
+          "success": true,
+          "steps": 1,
+          "browser_launched": true,
+          "wall_clock_seconds": 0.799,
+          "est_tokens": 0,
+          "notes": "raw Playwright DOM extraction"
+        },
+        {
+          "task_id": "T3",
+          "task_title": "crawl_site",
+          "adapter": "playwright",
+          "success": true,
+          "steps": 3,
+          "browser_launched": true,
+          "wall_clock_seconds": 2.757,
+          "est_tokens": 0,
+          "notes": "raw Playwright BFS pages=3"
+        },
+        {
+          "task_id": "T4",
+          "task_title": "fill_contact",
+          "adapter": "playwright",
+          "success": true,
+          "steps": 5,
+          "browser_launched": true,
+          "wall_clock_seconds": 2.841,
+          "est_tokens": 0,
+          "notes": "raw Playwright form fill"
+        },
+        {
+          "task_id": "T5",
+          "task_title": "replay_repeat",
+          "adapter": "playwright",
+          "success": "n_a",
+          "steps": 0,
+          "browser_launched": true,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "Hydra replay/cache/adapter-parity task has no raw Playwright analogue"
+        },
+        {
+          "task_id": "T6",
+          "task_title": "trace_replay",
+          "adapter": "playwright",
+          "success": "n_a",
+          "steps": 0,
+          "browser_launched": true,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "Hydra replay/cache/adapter-parity task has no raw Playwright analogue"
+        },
+        {
+          "task_id": "T7",
+          "task_title": "cache_warmup",
+          "adapter": "playwright",
+          "success": "n_a",
+          "steps": 0,
+          "browser_launched": true,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "Hydra replay/cache/adapter-parity task has no raw Playwright analogue"
+        },
+        {
+          "task_id": "T8",
+          "task_title": "layout_drift",
+          "adapter": "playwright",
+          "success": true,
+          "steps": 1,
+          "browser_launched": true,
+          "wall_clock_seconds": 4.228,
+          "est_tokens": 0,
+          "notes": "raw Playwright DOM extraction; drift fixture"
+        },
+        {
+          "task_id": "T9",
+          "task_title": "docs_extraction",
+          "adapter": "playwright",
+          "success": true,
+          "steps": 1,
+          "browser_launched": true,
+          "wall_clock_seconds": 3.115,
+          "est_tokens": 0,
+          "notes": "raw Playwright DOM extraction; docs extraction"
+        },
+        {
+          "task_id": "T10",
+          "task_title": "adapter_parity",
+          "adapter": "playwright",
+          "success": "n_a",
+          "steps": 0,
+          "browser_launched": true,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "Hydra replay/cache/adapter-parity task has no raw Playwright analogue"
+        },
+        {
+          "task_id": "T11",
+          "task_title": "scrape_markdown",
+          "adapter": "playwright",
+          "success": true,
+          "steps": 1,
+          "browser_launched": true,
+          "wall_clock_seconds": 3.379,
+          "est_tokens": 0,
+          "notes": "raw Playwright DOM extraction; markdown/links/metadata"
+        },
+        {
+          "task_id": "T12",
+          "task_title": "structured_extract",
+          "adapter": "playwright",
+          "success": true,
+          "steps": 1,
+          "browser_launched": true,
+          "wall_clock_seconds": 0.703,
+          "est_tokens": 0,
+          "notes": "raw Playwright DOM extraction; structured product extraction"
+        },
+        {
+          "task_id": "T13",
+          "task_title": "crawl_pages",
+          "adapter": "playwright",
+          "success": true,
+          "steps": 3,
+          "browser_launched": true,
+          "wall_clock_seconds": 3.406,
+          "est_tokens": 0,
+          "notes": "raw Playwright BFS pages=3"
+        }
+      ]
+    }
+  ]
+}

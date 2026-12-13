@@ -1,0 +1,215 @@
+{
+  "schema_version": "1.0",
+  "suite_run_id": "00180b4d-6e99-440e-ab12-c9f2bb1ea054",
+  "generated_at": "2026-07-09T09:29:09.232455Z",
+  "requested_suite": "local-smoke",
+  "effective_suite": "local-smoke",
+  "mode": "dry_run",
+  "dry_run": true,
+  "competitive_evidence": false,
+  "live_readiness": {
+    "ready_for_category_leader_live_tests": false,
+    "requested_suite": "local-smoke",
+    "effective_suite": "local-smoke",
+    "implemented_task_count": 5,
+    "target_suite": "local-13",
+    "target_task_count": 13,
+    "missing_local13_tasks": [
+      "task_06_trace_replay",
+      "task_07_cache_warmup",
+      "task_08_layout_drift",
+      "task_09_docs_extraction",
+      "task_10_adapter_parity",
+      "task_11_scrape",
+      "task_12_extract",
+      "task_13_crawl"
+    ],
+    "requested_adapters": [
+      "hydra"
+    ],
+    "required_baselines": [
+      "browser_use"
+    ],
+    "runtime_or_extraction_baselines": [
+      "playwright",
+      "playwright_stealth",
+      "crawl4ai",
+      "scrapling",
+      "firecrawl",
+      "lightpanda"
+    ],
+    "adapter_status": {
+      "hydra": {
+        "requested": true,
+        "ran": true,
+        "available_for_live": false,
+        "eligible_tasks": 5,
+        "not_available_tasks": 0,
+        "n_a_tasks": 0,
+        "passed_tasks": 5,
+        "failed_tasks": 0
+      }
+    },
+    "blockers": [
+      "dry_run_not_competitive",
+      "local13_not_implemented",
+      "insufficient_runs:k<3",
+      "missing_required_baseline:browser_use",
+      "missing_category_baseline:runtime_or_extraction"
+    ],
+    "warnings": [],
+    "next_action": "finish_local13_suite_and_live_adapter_smokes"
+  },
+  "usability_comparison": {
+    "candidate_adapter": "hydra",
+    "baseline_adapter": "browser_use",
+    "competitive_evidence": false,
+    "candidate_ai_usable_rate": null,
+    "baseline_ai_usable_rate": null,
+    "lift_percentage_points": null,
+    "relative_lift": null,
+    "notes": "missing_candidate_or_baseline"
+  },
+  "runs": [
+    {
+      "run_id": "68f6e3dd-9d99-4946-89b1-f23365143088",
+      "timestamp_iso": "2026-07-09T09:29:09.230314Z",
+      "adapter": "hydra",
+      "mode": "dry_run",
+      "competitive_evidence": false,
+      "pass_count": 5,
+      "skip_count": 0,
+      "fail_count": 0,
+      "total_wall_seconds": 0.0,
+      "total_est_tokens": 0,
+      "web_usability": {
+        "eligible_tasks": 5,
+        "ai_usable_tasks": 5,
+        "ai_usable_rate": 1.0,
+        "no_browser_usable_tasks": 5,
+        "no_browser_usable_rate": 1.0,
+        "browser_required_success_tasks": 0,
+        "browser_required_success_rate": 0.0,
+        "unknown_browser_success_tasks": 0
+      },
+      "verifier_coverage": {
+        "coverage_ratio": 0.9167,
+        "target_ratio": 0.9,
+        "meets_target": true,
+        "covered_sources": [
+          "api",
+          "browser_action",
+          "browser_probe",
+          "embedded_app_data",
+          "graphql",
+          "mcp",
+          "observed_xhr",
+          "openapi",
+          "replay_trace",
+          "static_extract"
+        ],
+        "covered_heads": [
+          "H1",
+          "H2",
+          "H3",
+          "H4",
+          "H5",
+          "H8"
+        ],
+        "covered_operations": [
+          "api_call",
+          "browser_action.postconditions",
+          "browser_action.url_changed",
+          "browser_action.visible_text_changed",
+          "extract_content",
+          "mcp_call",
+          "pdf",
+          "screenshot",
+          "semantic_extract",
+          "static_data_query",
+          "visual_mark"
+        ],
+        "uncovered_operations": [
+          "browser_action.unannotated"
+        ]
+      },
+      "tasks": [
+        {
+          "task_id": "T1",
+          "task_title": "list_products",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 0,
+          "browser_launched": false,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "dry-run: scorer result=True",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0
+        },
+        {
+          "task_id": "T2",
+          "task_title": "extract_price",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 0,
+          "browser_launched": false,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "dry-run: scorer result=True",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0
+        },
+        {
+          "task_id": "T3",
+          "task_title": "crawl_site",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 0,
+          "browser_launched": false,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "dry-run: scorer result=True",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0
+        },
+        {
+          "task_id": "T4",
+          "task_title": "fill_contact",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 0,
+          "browser_launched": false,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "dry-run: scorer result=True",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0
+        },
+        {
+          "task_id": "T5",
+          "task_title": "replay_repeat",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 0,
+          "browser_launched": false,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "dry-run: scorer result=True",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0
+        }
+      ]
+    }
+  ]
+}

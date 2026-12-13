@@ -1,0 +1,71 @@
+{
+  "suite_run_id": "7d0dc2b5-e5e0-44c0-a64d-0cf60835fe6f",
+  "python": "3.13.14",
+  "python_executable": "C:\\Users\\suraj\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "cwd": "D:\\hydra_aci",
+  "adapters": [
+    "hydra"
+  ],
+  "requested_suite": "local-13",
+  "effective_suite": "local-13",
+  "live_readiness": {
+    "ready_for_category_leader_live_tests": false,
+    "requested_suite": "local-13",
+    "effective_suite": "local-13",
+    "implemented_task_count": 13,
+    "target_suite": "local-13",
+    "target_task_count": 13,
+    "missing_local13_tasks": [],
+    "requested_adapters": [
+      "hydra"
+    ],
+    "required_baselines": [
+      "browser_use"
+    ],
+    "runtime_or_extraction_baselines": [
+      "playwright",
+      "playwright_stealth",
+      "crawl4ai",
+      "scrapling",
+      "firecrawl",
+      "lightpanda"
+    ],
+    "adapter_status": {
+      "hydra": {
+        "requested": true,
+        "ran": true,
+        "available_for_live": true,
+        "eligible_tasks": 12,
+        "not_available_tasks": 0,
+        "n_a_tasks": 0,
+        "passed_tasks": 12,
+        "failed_tasks": 0
+      }
+    },
+    "blockers": [
+      "insufficient_runs:k<3",
+      "missing_required_baseline:browser_use",
+      "missing_category_baseline:runtime_or_extraction"
+    ],
+    "warnings": [],
+    "next_action": "finish_local13_suite_and_live_adapter_smokes"
+  },
+  "base_url": "http://127.0.0.1:8099",
+  "mode": "live",
+  "dry_run": false,
+  "runs": 1,
+  "timeout_per_task": 90.0,
+  "env": {
+    "BROWSER_USE_API_KEY": "[REDACTED]",
+    "OPENAI_API_KEY": "[REDACTED]",
+    "ANTHROPIC_API_KEY": "[REDACTED]",
+    "GEMINI_API_KEY": "[REDACTED]",
+    "FIRECRAWL_API_KEY": "[REDACTED]",
+    "FIRECRAWL_API_URL": "UNSET",
+    "LIGHTPANDA_CDP_URL": "UNSET",
+    "SCRAPLING_FETCHER": "UNSET",
+    "HYDRA_ARCHIVE_DB": "SET",
+    "HYDRA_AUTH_FILE": "SET"
+  }
+}

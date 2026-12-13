@@ -1,0 +1,581 @@
+{
+  "schema_version": "1.0",
+  "suite_run_id": "b0651f6d-8416-4050-bd1c-0b2a225be1ff",
+  "generated_at": "2026-08-15T01:35:36.719997Z",
+  "requested_suite": "local-smoke",
+  "effective_suite": "local-smoke",
+  "mode": "live",
+  "dry_run": false,
+  "competitive_evidence": true,
+  "live_readiness": {
+    "ready_for_category_leader_live_tests": false,
+    "requested_suite": "local-smoke",
+    "effective_suite": "local-smoke",
+    "implemented_task_count": 5,
+    "target_suite": "local-13",
+    "target_task_count": 13,
+    "missing_local13_tasks": [
+      "task_06_trace_replay",
+      "task_07_cache_warmup",
+      "task_08_layout_drift",
+      "task_09_docs_extraction",
+      "task_10_adapter_parity",
+      "task_11_scrape",
+      "task_12_extract",
+      "task_13_crawl"
+    ],
+    "missing_target_tasks": [
+      "task_06_trace_replay",
+      "task_07_cache_warmup",
+      "task_08_layout_drift",
+      "task_09_docs_extraction",
+      "task_10_adapter_parity",
+      "task_11_scrape",
+      "task_12_extract",
+      "task_13_crawl"
+    ],
+    "requested_adapters": [
+      "hydra",
+      "browser_use"
+    ],
+    "required_baselines": [
+      "browser_use"
+    ],
+    "extraction_category_baselines": [
+      "firecrawl",
+      "crawl4ai"
+    ],
+    "runtime_or_extraction_baselines": [
+      "firecrawl",
+      "crawl4ai"
+    ],
+    "adapter_status": {
+      "hydra": {
+        "requested": true,
+        "ran": true,
+        "available_for_live": true,
+        "eligible_tasks": 5,
+        "not_available_tasks": 0,
+        "n_a_tasks": 0,
+        "passed_tasks": 4,
+        "failed_tasks": 1
+      },
+      "browser_use": {
+        "requested": true,
+        "ran": true,
+        "available_for_live": true,
+        "eligible_tasks": 4,
+        "not_available_tasks": 0,
+        "n_a_tasks": 1,
+        "passed_tasks": 4,
+        "failed_tasks": 0
+      }
+    },
+    "fair_contract_passed": true,
+    "model_pin_passed": true,
+    "convenient_n_a_found": true,
+    "blockers": [
+      "local13_not_implemented",
+      "insufficient_runs:k<3",
+      "missing_category_baseline:extraction_crawl",
+      "adapter_failures:hydra"
+    ],
+    "warnings": [
+      "adapter_has_n_a_tasks:browser_use:1",
+      "convenient_n_a:browser_use:T5"
+    ],
+    "next_action": "finish_local13_suite_and_live_adapter_smokes"
+  },
+  "category_gate_report": {
+    "category_gates_passed": false,
+    "candidate_adapter": "hydra",
+    "baseline_adapter": "browser_use",
+    "lanes": [
+      {
+        "lane": "agentic",
+        "label": "Agentic (T1-T4)",
+        "classification": "category_comparison",
+        "counts_toward_category_gate": true,
+        "task_ids": [
+          "T1",
+          "T2",
+          "T3",
+          "T4"
+        ],
+        "comparisons": [
+          {
+            "gate": "task_pass_rate",
+            "metric": "pass_rate",
+            "sample_unit": "paired_attempt",
+            "lane": "agentic",
+            "classification": "category_comparison",
+            "candidate_adapter": "hydra",
+            "candidate_label": "Hydra",
+            "baseline_adapter": "browser_use",
+            "baseline_label": "browser-use",
+            "task_ids": [
+              "T1",
+              "T2",
+              "T3",
+              "T4"
+            ],
+            "paired_samples_by_task": {
+              "T1": 1,
+              "T2": 1,
+              "T3": 1,
+              "T4": 1
+            },
+            "n": 4,
+            "candidate": 0.75,
+            "hydra": 0.75,
+            "baseline": 1.0,
+            "delta": -0.25,
+            "ci": [
+              -0.75,
+              0.0
+            ],
+            "ci_excludes_zero": false,
+            "statistics_available": true,
+            "passed": false,
+            "blockers": []
+          }
+        ],
+        "blockers": [],
+        "passed": false
+      },
+      {
+        "lane": "extraction_crawl",
+        "label": "Extraction and crawl",
+        "classification": "category_comparison",
+        "counts_toward_category_gate": true,
+        "task_ids": [
+          "T11",
+          "T12",
+          "T13"
+        ],
+        "comparisons": [],
+        "blockers": [
+          "missing_category_baseline:extraction_crawl"
+        ],
+        "passed": false
+      },
+      {
+        "lane": "runtime_ablations",
+        "label": "Runtime ablations",
+        "classification": "runtime_ablation",
+        "counts_toward_category_gate": false,
+        "task_ids": [],
+        "comparisons": [],
+        "blockers": [],
+        "passed": null
+      }
+    ],
+    "gates": [
+      {
+        "gate": "task_pass_rate",
+        "metric": "pass_rate",
+        "sample_unit": "paired_attempt",
+        "lane": "agentic",
+        "classification": "category_comparison",
+        "candidate_adapter": "hydra",
+        "candidate_label": "Hydra",
+        "baseline_adapter": "browser_use",
+        "baseline_label": "browser-use",
+        "task_ids": [
+          "T1",
+          "T2",
+          "T3",
+          "T4"
+        ],
+        "paired_samples_by_task": {
+          "T1": 1,
+          "T2": 1,
+          "T3": 1,
+          "T4": 1
+        },
+        "n": 4,
+        "candidate": 0.75,
+        "hydra": 0.75,
+        "baseline": 1.0,
+        "delta": -0.25,
+        "ci": [
+          -0.75,
+          0.0
+        ],
+        "ci_excludes_zero": false,
+        "statistics_available": true,
+        "passed": false,
+        "blockers": []
+      }
+    ],
+    "ablations": [],
+    "adapter_roles": {
+      "playwright_stealth": {
+        "label": "Playwright-H5",
+        "classification": "runtime_ablation"
+      },
+      "lightpanda": {
+        "label": "Hydra-Lightpanda",
+        "classification": "runtime_ablation"
+      }
+    },
+    "blockers": [
+      "missing_category_baseline:extraction_crawl"
+    ]
+  },
+  "usability_comparison": {
+    "candidate_adapter": "hydra",
+    "baseline_adapter": "browser_use",
+    "competitive_evidence": true,
+    "candidate_ai_usable_rate": 0.8,
+    "baseline_ai_usable_rate": 1.0,
+    "lift_percentage_points": -20.0,
+    "relative_lift": 0.8,
+    "notes": "",
+    "candidate_eligible_tasks": 5,
+    "baseline_eligible_tasks": 4
+  },
+  "fair_contract_report": {
+    "fair_contract_passed": true,
+    "tasks_checked": 4,
+    "violations": []
+  },
+  "model_pin_report": {
+    "model_pin_passed": true,
+    "pinned_model": "gemini-2.5-flash",
+    "violations": []
+  },
+  "n_a_audit_report": {
+    "convenient_n_a_found": true,
+    "flags": [
+      {
+        "task_id": "T5",
+        "adapter": "browser_use",
+        "completed_by": [
+          "hydra"
+        ],
+        "declared_applicable": false
+      }
+    ]
+  },
+  "runs": [
+    {
+      "run_id": "44d75360-407c-4b3b-a31b-819c0436e737",
+      "timestamp_iso": "2026-08-15T01:32:35.629299Z",
+      "adapter": "hydra",
+      "mode": "live",
+      "competitive_evidence": true,
+      "pass_count": 4,
+      "skip_count": 0,
+      "fail_count": 1,
+      "total_wall_seconds": 94.59,
+      "total_est_tokens": 0,
+      "web_usability": {
+        "eligible_tasks": 5,
+        "ai_usable_tasks": 4,
+        "ai_usable_rate": 0.8,
+        "no_browser_usable_tasks": 2,
+        "no_browser_usable_rate": 0.4,
+        "browser_required_success_tasks": 2,
+        "browser_required_success_rate": 0.4,
+        "unknown_browser_success_tasks": 0
+      },
+      "verifier_coverage": {
+        "coverage_ratio": 0.9167,
+        "target_ratio": 0.9,
+        "meets_target": true,
+        "covered_sources": [
+          "api",
+          "browser_action",
+          "browser_probe",
+          "embedded_app_data",
+          "graphql",
+          "mcp",
+          "observed_xhr",
+          "openapi",
+          "replay_trace",
+          "static_extract"
+        ],
+        "covered_heads": [
+          "H1",
+          "H2",
+          "H3",
+          "H4",
+          "H5",
+          "H8"
+        ],
+        "covered_operations": [
+          "api_call",
+          "browser_action.postconditions",
+          "browser_action.url_changed",
+          "browser_action.visible_text_changed",
+          "extract_content",
+          "mcp_call",
+          "pdf",
+          "screenshot",
+          "semantic_extract",
+          "static_data_query",
+          "visual_mark"
+        ],
+        "uncovered_operations": [
+          "browser_action.unannotated"
+        ]
+      },
+      "tasks": [
+        {
+          "task_id": "T1",
+          "task_title": "list_products",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 1,
+          "browser_launched": false,
+          "wall_clock_seconds": 15.539,
+          "est_tokens": 0,
+          "notes": "completed | two-part success: scorer=True verifier[RequestLogVerifier]=True (reference app observed a request carrying this attempt's nonce)",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": true,
+          "verifier_outcome": {
+            "verifier_ref": "RequestLogVerifier",
+            "passed": true,
+            "reason": "reference app observed a request carrying this attempt's nonce",
+            "evidence": [
+              "GET / nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-hydra-T1-a1-160e512b",
+              "GET /.well-known/mcp/server.json nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-hydra-T1-a1-160e512b",
+              "GET /.well-known/mcp.json nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-hydra-T1-a1-160e512b",
+              "GET /.well-known/openapi.json nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-hydra-T1-a1-160e512b",
+              "GET /.well-known/openapi.yaml nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-hydra-T1-a1-160e512b",
+              "GET /.well-known/swagger.json nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-hydra-T1-a1-160e512b",
+              "GET /openapi.json nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-hydra-T1-a1-160e512b",
+              "GET /swagger.json nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-hydra-T1-a1-160e512b",
+              "GET /v3/api-docs nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-hydra-T1-a1-160e512b",
+              "GET /v2/api-docs nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-hydra-T1-a1-160e512b",
+              "GET /api-docs nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-hydra-T1-a1-160e512b",
+              "GET /openapi.yaml nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-hydra-T1-a1-160e512b",
+              "GET /api/openapi.json nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-hydra-T1-a1-160e512b",
+              "GET /api/openapi.yaml nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-hydra-T1-a1-160e512b",
+              "GET /robots.txt nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-hydra-T1-a1-160e512b",
+              "GET /sitemap.xml nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-hydra-T1-a1-160e512b",
+              "GET /.well-known/security.txt nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-hydra-T1-a1-160e512b",
+              "POST /graphql nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-hydra-T1-a1-160e512b",
+              "GET /swagger-ui.html nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-hydra-T1-a1-160e512b",
+              "GET /wp-json/ nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-hydra-T1-a1-160e512b",
+              "POST /graphql nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-hydra-T1-a1-160e512b",
+              "GET /api/v1/spec nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-hydra-T1-a1-160e512b",
+              "GET /api/v1/openapi.json nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-hydra-T1-a1-160e512b",
+              "GET /api/v2/openapi.json nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-hydra-T1-a1-160e512b",
+              "GET /v3/api-docs/swagger-config nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-hydra-T1-a1-160e512b",
+              "GET /swagger/v1/swagger.json nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-hydra-T1-a1-160e512b",
+              "GET /openapi nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-hydra-T1-a1-160e512b",
+              "GET /api/swagger.json nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-hydra-T1-a1-160e512b",
+              "GET /.well-known/ai-plugin.json nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-hydra-T1-a1-160e512b",
+              "GET /llms.txt nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-hydra-T1-a1-160e512b",
+              "GET /llms-full.txt nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-hydra-T1-a1-160e512b",
+              "GET /sitemap.xml nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-hydra-T1-a1-160e512b",
+              "GET /api/products nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-hydra-T1-a1-160e512b"
+            ]
+          },
+          "pass_at_k_stats": null
+        },
+        {
+          "task_id": "T2",
+          "task_title": "extract_price",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 1,
+          "browser_launched": true,
+          "wall_clock_seconds": 2.826,
+          "est_tokens": 0,
+          "notes": "",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": null,
+          "verifier_outcome": null,
+          "pass_at_k_stats": null
+        },
+        {
+          "task_id": "T3",
+          "task_title": "crawl_site",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 3,
+          "browser_launched": false,
+          "wall_clock_seconds": 11.293,
+          "est_tokens": 0,
+          "notes": "crawled 3 pages",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": null,
+          "verifier_outcome": null,
+          "pass_at_k_stats": null
+        },
+        {
+          "task_id": "T4",
+          "task_title": "fill_contact",
+          "adapter": "hydra",
+          "success": false,
+          "steps": 5,
+          "browser_launched": true,
+          "wall_clock_seconds": 59.711,
+          "est_tokens": 0,
+          "notes": "autonomous run(): 3 fields typed, submit=yes, submission_marker=no, status=completed | form_tools=4",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": null,
+          "verifier_outcome": null,
+          "pass_at_k_stats": null
+        },
+        {
+          "task_id": "T5",
+          "task_title": "replay_repeat",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 2,
+          "browser_launched": true,
+          "wall_clock_seconds": 5.22,
+          "est_tokens": 0,
+          "notes": "run1 status=replayed, run2 status=replayed, cache_hit=True",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": null,
+          "verifier_outcome": null,
+          "pass_at_k_stats": null
+        }
+      ]
+    },
+    {
+      "run_id": "53a771a3-6842-4b4b-84b1-cd3531eac6cd",
+      "timestamp_iso": "2026-08-15T01:34:10.221413Z",
+      "adapter": "browser_use",
+      "mode": "live",
+      "competitive_evidence": true,
+      "pass_count": 4,
+      "skip_count": 0,
+      "fail_count": 0,
+      "total_wall_seconds": 86.15,
+      "total_est_tokens": 0,
+      "web_usability": {
+        "eligible_tasks": 4,
+        "ai_usable_tasks": 4,
+        "ai_usable_rate": 1.0,
+        "no_browser_usable_tasks": 0,
+        "no_browser_usable_rate": 0.0,
+        "browser_required_success_tasks": 4,
+        "browser_required_success_rate": 1.0,
+        "unknown_browser_success_tasks": 0
+      },
+      "verifier_coverage": null,
+      "tasks": [
+        {
+          "task_id": "T1",
+          "task_title": "list_products",
+          "adapter": "browser_use",
+          "success": true,
+          "steps": 3,
+          "browser_launched": true,
+          "wall_clock_seconds": 28.213,
+          "est_tokens": 0,
+          "notes": "browser_use via browser_use.ChatGoogle(pinned:gemini-2.5-flash); browser_use.Agent | two-part success: scorer=True verifier[RequestLogVerifier]=True (reference app observed a request carrying this attempt's nonce)",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": true,
+          "verifier_outcome": {
+            "verifier_ref": "RequestLogVerifier",
+            "passed": true,
+            "reason": "reference app observed a request carrying this attempt's nonce",
+            "evidence": [
+              "GET / nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-browser_use-T1-a1-7c77f253",
+              "GET /favicon.ico nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-browser_use-T1-a1-7c77f253",
+              "GET /products nonce=b0651f6d-8416-4050-bd1c-0b2a225be1ff-browser_use-T1-a1-7c77f253"
+            ]
+          },
+          "pass_at_k_stats": null
+        },
+        {
+          "task_id": "T2",
+          "task_title": "extract_price",
+          "adapter": "browser_use",
+          "success": true,
+          "steps": 2,
+          "browser_launched": true,
+          "wall_clock_seconds": 12.234,
+          "est_tokens": 0,
+          "notes": "browser_use via browser_use.ChatGoogle(pinned:gemini-2.5-flash); browser_use.Agent",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": null,
+          "verifier_outcome": null,
+          "pass_at_k_stats": null
+        },
+        {
+          "task_id": "T3",
+          "task_title": "crawl_site",
+          "adapter": "browser_use",
+          "success": true,
+          "steps": 4,
+          "browser_launched": true,
+          "wall_clock_seconds": 23.643,
+          "est_tokens": 0,
+          "notes": "browser_use via browser_use.ChatGoogle(pinned:gemini-2.5-flash); browser_use.Agent",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": null,
+          "verifier_outcome": null,
+          "pass_at_k_stats": null
+        },
+        {
+          "task_id": "T4",
+          "task_title": "fill_contact",
+          "adapter": "browser_use",
+          "success": true,
+          "steps": 3,
+          "browser_launched": true,
+          "wall_clock_seconds": 22.059,
+          "est_tokens": 0,
+          "notes": "browser_use via browser_use.ChatGoogle(pinned:gemini-2.5-flash); browser_use.Agent",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": null,
+          "verifier_outcome": null,
+          "pass_at_k_stats": null
+        },
+        {
+          "task_id": "T5",
+          "task_title": "replay_repeat",
+          "adapter": "browser_use",
+          "success": "n_a",
+          "steps": 0,
+          "browser_launched": true,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "replay/cache/parity has no browser-use analogue",
+          "authenticated_structured_operations": 0,
+          "authenticated_structured_successes": 0,
+          "auth_session_reuse_rate": null,
+          "credential_exposure_failures": 0,
+          "scorer_passed": null,
+          "verifier_outcome": null,
+          "pass_at_k_stats": null
+        }
+      ]
+    }
+  ]
+}

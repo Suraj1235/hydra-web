@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600" fill="none" role="img" aria-label="Hydra's eight heads connected through one deterministic state machine">
+  <title>Eight heads, one deterministic runtime</title>
+  <desc>Heads one through four understand and compile the web. Heads five through eight execute, protect, resolve challenges, and remember verified behavior. The orchestration kernel owns all state transitions.</desc>
+  <style><![CDATA[
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .sans { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .flowIn { stroke-dasharray: 4 16; animation: inward 15s linear infinite; }
+    .flowOut { stroke-dasharray: 4 16; animation: outward 15s linear infinite; }
+    @keyframes inward { to { stroke-dashoffset: -120; } }
+    @keyframes outward { to { stroke-dashoffset: 120; } }
+    @media (prefers-reduced-motion: reduce) { .flowIn, .flowOut { animation: none; } }
+  ]]></style>
+  <defs>
+    <linearGradient id="kernel" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#BE3D52"/>
+      <stop offset="1" stop-color="#7D2939"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="1" y="1" width="1198" height="598" rx="20" fill="#0A0D12" stroke="#E7E2D5" stroke-opacity="0.13"/>
+  <text class="sans" x="44" y="55" fill="#F1EEE7" font-size="25" font-weight="760">Eight heads. One state machine. No competing runtimes.</text>
+  <text class="mono" x="44" y="82" fill="#BE3D52" font-size="11">UNDERSTAND + COMPILE</text>
+  <text class="mono" x="1156" y="82" fill="#5B9EC9" font-size="11" text-anchor="end">EXECUTE + PROTECT + REMEMBER</text>
+
+  <!-- Connections -->
+  <g stroke="#35404F" stroke-width="2" fill="none">
+    <path d="M320 138C430 138 448 238 511 262"/>
+    <path d="M320 250C425 250 449 276 503 287"/>
+    <path d="M320 362C425 362 449 324 503 313"/>
+    <path d="M320 474C430 474 448 374 511 338"/>
+    <path d="M689 262C752 238 770 138 880 138"/>
+    <path d="M697 287C751 276 775 250 880 250"/>
+    <path d="M697 313C751 324 775 362 880 362"/>
+    <path d="M689 338C752 374 770 474 880 474"/>
+  </g>
+  <g stroke="#BE3D52" stroke-width="2.5" fill="none" class="flowIn">
+    <path d="M320 138C430 138 448 238 511 262"/>
+    <path d="M320 250C425 250 449 276 503 287"/>
+    <path d="M320 362C425 362 449 324 503 313"/>
+    <path d="M320 474C430 474 448 374 511 338"/>
+  </g>
+  <g stroke="#5B9EC9" stroke-width="2.5" fill="none" class="flowOut">
+    <path d="M689 262C752 238 770 138 880 138"/>
+    <path d="M697 287C751 276 775 250 880 250"/>
+    <path d="M697 313C751 324 775 362 880 362"/>
+    <path d="M689 338C752 374 770 474 880 474"/>
+  </g>
+
+  <!-- Left heads -->
+  <g class="mono">
+    <g transform="translate(44 102)"><rect width="276" height="72" rx="9" fill="#111720" stroke="#BE3D52" stroke-opacity="0.7"/><rect width="5" height="72" rx="2.5" fill="#BE3D52"/><text x="22" y="25" fill="#BE3D52" font-size="11" font-weight="700">H1 · PROTOCOL SCOUT</text><text x="22" y="49" fill="#E7E2D5" font-size="11">APIs, specs, MCP, embedded state</text></g>
+    <g transform="translate(44 214)"><rect width="276" height="72" rx="9" fill="#111720" stroke="#BE3D52" stroke-opacity="0.55"/><rect width="5" height="72" rx="2.5" fill="#BE3D52"/><text x="22" y="25" fill="#BE3D52" font-size="11" font-weight="700">H2 · AX TREE COMPILER</text><text x="22" y="49" fill="#E7E2D5" font-size="11">DOM into semantic controls</text></g>
+    <g transform="translate(44 326)"><rect width="276" height="72" rx="9" fill="#111720" stroke="#D66575" stroke-opacity="0.55"/><rect width="5" height="72" rx="2.5" fill="#D66575"/><text x="22" y="25" fill="#D66575" font-size="11" font-weight="700">H3 · NETWORK SNIFFER</text><text x="22" y="49" fill="#E7E2D5" font-size="11">XHR and fetch into replayable calls</text></g>
+    <g transform="translate(44 438)"><rect width="276" height="72" rx="9" fill="#111720" stroke="#D66575" stroke-opacity="0.55"/><rect width="5" height="72" rx="2.5" fill="#D66575"/><text x="22" y="25" fill="#D66575" font-size="11" font-weight="700">H4 · SCHEMA ENGINE</text><text x="22" y="49" fill="#E7E2D5" font-size="11">Every surface into canonical IR</text></g>
+  </g>
+
+  <!-- Kernel -->
+  <g transform="translate(600 300)" text-anchor="middle">
+    <circle r="108" fill="#0D1219" stroke="#E7E2D5" stroke-opacity="0.14" stroke-width="2"/>
+    <circle r="88" fill="#111720" stroke="#BE3D52" stroke-opacity="0.55" stroke-width="2" stroke-dasharray="3 9"/>
+    <circle r="67" fill="url(#kernel)"/>
+    <text class="sans" y="-13" fill="#FFFFFF" font-size="25" font-weight="800">KERNEL</text>
+    <text class="mono" y="12" fill="#F6DDE1" font-size="10">DETERMINISTIC FSM</text>
+    <path d="M-32 31H32" stroke="#FFFFFF" stroke-opacity="0.35"/>
+    <text class="mono" y="51" fill="#FFFFFF" font-size="9">ONE SESSION · ONE REGISTRY</text>
+  </g>
+
+  <!-- Right heads -->
+  <g class="mono">
+    <g transform="translate(880 102)"><rect width="276" height="72" rx="9" fill="#111720" stroke="#5B9EC9" stroke-opacity="0.55"/><rect x="271" width="5" height="72" rx="2.5" fill="#5B9EC9"/><text x="18" y="25" fill="#5B9EC9" font-size="11" font-weight="700">H5 · CAMOUFLAGE</text><text x="18" y="49" fill="#E7E2D5" font-size="11">Every external browser effect</text></g>
+    <g transform="translate(880 214)"><rect width="276" height="72" rx="9" fill="#111720" stroke="#5B9EC9" stroke-opacity="0.55"/><rect x="271" width="5" height="72" rx="2.5" fill="#5B9EC9"/><text x="18" y="25" fill="#5B9EC9" font-size="11" font-weight="700">H6 · SECURITY VAULT</text><text x="18" y="49" fill="#E7E2D5" font-size="11">Secrets never enter model context</text></g>
+    <g transform="translate(880 326)"><rect width="276" height="72" rx="9" fill="#111720" stroke="#7BB2CF" stroke-opacity="0.55"/><rect x="271" width="5" height="72" rx="2.5" fill="#7BB2CF"/><text x="18" y="25" fill="#7BB2CF" font-size="11" font-weight="700">H7 · CHALLENGE ROUTER</text><text x="18" y="49" fill="#E7E2D5" font-size="11">CAPTCHA, MFA, approval boundaries</text></g>
+    <g transform="translate(880 438)"><rect width="276" height="72" rx="9" fill="#111720" stroke="#7BB2CF" stroke-opacity="0.55"/><rect x="271" width="5" height="72" rx="2.5" fill="#7BB2CF"/><text x="18" y="25" fill="#7BB2CF" font-size="11" font-weight="700">H8 · WEB MEMORY</text><text x="18" y="49" fill="#E7E2D5" font-size="11">Verified routes, drift, replay</text></g>
+  </g>
+
+  <text class="mono" x="600" y="558" fill="#7F8998" font-size="10" text-anchor="middle">HEADS NEVER BYPASS THE KERNEL · FALLBACKS ARE TYPED · SIDE EFFECTS ARE GOVERNED</text>
+</svg>

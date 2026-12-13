@@ -1,0 +1,42 @@
+{
+  "$schema_note": "Task 3A binary/model asset manifest -- distinct scope from upstreams.lock.json's package-review scope (that file records pip-package review decisions; THIS file records Hydra-managed, signed/versioned BINARY/MODEL release assets that hydra_aci.runtime.assets.AssetManager downloads lazily and atomically). Browser runtime bundles are explicitly OUT OF SCOPE here: Playwright's own `playwright install` remains the sole browser-binary installer -- Hydra does not ship a second, competing Chromium/Firefox distribution channel. Every url below MUST be pinned to a specific release tag (never a floating 'latest'); today's entries are placeholders (Task 3A lands the typed manifest schema + AssetManager plumbing, Stage 1 'present but off' -- no asset is downloaded/activated until a later task publishes the real signed release and updates url/sha256/size_bytes with real values).",
+  "browser_runtime_bundles": "out of scope -- see $schema_note; `playwright install` (and, later, a Task 4A patchright/camoufox equivalent) remains the sole browser-binary owner.",
+  "assets": [
+    {
+      "name": "docling-document-model",
+      "version": "0.0.0-unreleased",
+      "url": "https://github.com/Suraj1235/Hydra-aci/releases/download/assets-v0.0.0/docling-document-model.tar.gz",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "size_bytes": 0,
+      "license": "MIT",
+      "platform": "any",
+      "arch": "any",
+      "compatible_hydra_version": ">=0.2.0",
+      "notes": "Docling document-conversion model bundle. Placeholder entry: adapter_state='not_activated' in upstreams.lock.json (docling), so this profile is never installed/activated by Task 3A. A later task publishes the real signed release asset and replaces url/sha256/size_bytes before any install() call is ever exercised outside tests."
+    },
+    {
+      "name": "paddleocr-detection-recognition-onnx",
+      "version": "0.0.0-unreleased",
+      "url": "https://github.com/Suraj1235/Hydra-aci/releases/download/assets-v0.0.0/paddleocr-det-rec-onnx.tar.gz",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "size_bytes": 0,
+      "license": "Apache-2.0",
+      "platform": "any",
+      "arch": "any",
+      "compatible_hydra_version": ">=0.2.0",
+      "notes": "PaddleOCR detection + recognition ONNX model pair (the OCR sub-rung data/document_pipeline.py falls back to only for low-text-density/scanned pages). Placeholder entry: adapter_state='not_activated' in upstreams.lock.json (paddleocr/onnxruntime); never installed/activated by Task 3A."
+    },
+    {
+      "name": "h7-challenge-classification-onnx",
+      "version": "0.0.0-unreleased",
+      "url": "https://github.com/Suraj1235/Hydra-aci/releases/download/assets-v0.0.0/h7-challenge-classifier.onnx",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "size_bytes": 0,
+      "license": "MIT",
+      "platform": "any",
+      "arch": "any",
+      "compatible_hydra_version": ">=0.2.0",
+      "notes": "H7 local challenge-classification ONNX model. Task 4A staged-adoption target; H7 remains the sole owner of challenge strategy/budget/post-verify regardless of the inference backend. Placeholder entry: never installed/activated by Task 3A."
+    }
+  ]
+}

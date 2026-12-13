@@ -1,0 +1,22 @@
+{
+  "n_tasks": 1,
+  "raw_web": true,
+  "max_wall_applied": 0,
+  "correct": 0,
+  "legacy_28_correct": 0,
+  "genuine_pass": 0,
+  "legacy_28_genuine_pass": 0,
+  "dump_grep_pass": 0,
+  "dump_grep_classes": [],
+  "derive_failed_classes": {
+    "C17c": "inner-llm reported the answer absent on both attempts (up to a 24KB window)"
+  },
+  "unscored_verifier_blocked": 0,
+  "unscored_classes": [],
+  "unscored_driver_absent": 0,
+  "driver_absent_classes": [],
+  "blocked": 0,
+  "structured_first_browser_false": {},
+  "kimi_est_usd": 0.0054,
+  "gemini_est_usd": 0.0
+}

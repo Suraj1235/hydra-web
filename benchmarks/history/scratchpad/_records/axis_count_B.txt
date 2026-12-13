@@ -1,0 +1,19 @@
+Head 1: discovery exceeded the 18.0s wall-clock budget for https://books.toscrape.com; returning partial results instead of hanging
+Head 1: discovery exceeded the 18.0s wall-clock budget for https://books.toscrape.com; returning partial results instead of hanging
+Head 4: Hard ceiling hit — truncating dynamic tools from 114 to 92.
+Head 4: Hard ceiling hit — truncating dynamic tools from 114 to 92.
+agent loop stopping: 'query_semantic_data' was refused 2 times and the driver proposed it again -- restating the correction buys nothing
+RUN0 titles=0/3 steps=7 status=budget_exhausted
+      answer={"title of the first book on the page": "Not found", "title of the second book on the page": "Not found", "title of the third book on the page": "Not found"}
+Head 1: discovery exceeded the 18.0s wall-clock budget for https://books.toscrape.com; returning partial results instead of hanging
+Head 4: Hard ceiling hit — truncating dynamic tools from 114 to 92.
+Head 4: Hard ceiling hit — truncating dynamic tools from 114 to 92.
+agent loop stopping: 'query_semantic_data' was refused 2 times and the driver proposed it again -- restating the correction buys nothing
+RUN1 titles=0/3 steps=7 status=budget_exhausted
+      answer={"title of the first book on the page": "Not found", "title of the second book on the page": "Not found", "title of the third book on the page": "Not found"}
+Head 1: discovery exceeded the 18.0s wall-clock budget for https://books.toscrape.com; returning partial results instead of hanging
+Head 4: Hard ceiling hit — truncating dynamic tools from 114 to 92.
+Head 4: Hard ceiling hit — truncating dynamic tools from 114 to 92.
+RUN2 titles=2/3 steps=7 status=completed
+      answer=The titles of the first 3 books are: A Light in the ..., Tipping the Velvet, Soumission
+SUMMARY hits=[0, 0, 2] mean=0.67

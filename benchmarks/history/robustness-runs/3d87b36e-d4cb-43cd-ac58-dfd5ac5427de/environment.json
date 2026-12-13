@@ -1,0 +1,94 @@
+{
+  "suite_run_id": "3d87b36e-d4cb-43cd-ac58-dfd5ac5427de",
+  "python": "3.13.14",
+  "python_executable": "D:\\hydra_o3_venv\\Scripts\\python.exe",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "cwd": "D:\\hydra_aci",
+  "adapters": [
+    "hydra"
+  ],
+  "requested_suite": "local-smoke",
+  "effective_suite": "local-smoke",
+  "live_readiness": {
+    "ready_for_category_leader_live_tests": false,
+    "requested_suite": "local-smoke",
+    "effective_suite": "local-smoke",
+    "implemented_task_count": 5,
+    "target_suite": "local-13",
+    "target_task_count": 13,
+    "missing_local13_tasks": [
+      "task_06_trace_replay",
+      "task_07_cache_warmup",
+      "task_08_layout_drift",
+      "task_09_docs_extraction",
+      "task_10_adapter_parity",
+      "task_11_scrape",
+      "task_12_extract",
+      "task_13_crawl"
+    ],
+    "missing_target_tasks": [
+      "task_06_trace_replay",
+      "task_07_cache_warmup",
+      "task_08_layout_drift",
+      "task_09_docs_extraction",
+      "task_10_adapter_parity",
+      "task_11_scrape",
+      "task_12_extract",
+      "task_13_crawl"
+    ],
+    "requested_adapters": [
+      "hydra"
+    ],
+    "required_baselines": [
+      "browser_use"
+    ],
+    "extraction_category_baselines": [
+      "firecrawl",
+      "crawl4ai"
+    ],
+    "runtime_or_extraction_baselines": [
+      "firecrawl",
+      "crawl4ai"
+    ],
+    "adapter_status": {
+      "hydra": {
+        "requested": true,
+        "ran": true,
+        "available_for_live": true,
+        "eligible_tasks": 5,
+        "not_available_tasks": 0,
+        "n_a_tasks": 0,
+        "passed_tasks": 5,
+        "failed_tasks": 0
+      }
+    },
+    "fair_contract_passed": true,
+    "model_pin_passed": false,
+    "convenient_n_a_found": false,
+    "blockers": [
+      "local13_not_implemented",
+      "missing_required_baseline:browser_use",
+      "missing_category_baseline:extraction_crawl",
+      "model_pin_violation:hydra:T4"
+    ],
+    "warnings": [],
+    "next_action": "finish_local13_suite_and_live_adapter_smokes"
+  },
+  "base_url": "http://127.0.0.1:8099",
+  "mode": "live",
+  "dry_run": false,
+  "runs": 5,
+  "timeout_per_task": 90.0,
+  "env": {
+    "BROWSER_USE_API_KEY": "[REDACTED]",
+    "OPENAI_API_KEY": "[REDACTED]",
+    "ANTHROPIC_API_KEY": "[REDACTED]",
+    "GEMINI_API_KEY": "[REDACTED]",
+    "FIRECRAWL_API_KEY": "[REDACTED]",
+    "FIRECRAWL_API_URL": "UNSET",
+    "LIGHTPANDA_CDP_URL": "UNSET",
+    "SCRAPLING_FETCHER": "UNSET",
+    "HYDRA_ARCHIVE_DB": "SET",
+    "HYDRA_AUTH_FILE": "SET"
+  }
+}

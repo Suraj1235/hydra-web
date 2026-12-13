@@ -1,0 +1,1 @@
+# pip freeze failed with exit 1: D:\hydra_o3_venv\Scripts\python.exe: No module named pip

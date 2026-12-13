@@ -1,0 +1,39 @@
+{
+  "name": "hydra-aci",
+  "version": "0.2.0",
+  "description": "Hydra ACI compiles live websites and existing machine-readable surfaces into verified MCP tools for Codex Desktop and Claude Code.",
+  "author": {
+    "name": "Project Hydra Contributors"
+  },
+  "homepage": "https://github.com/Suraj1235/Hydra-aci",
+  "repository": "https://github.com/Suraj1235/Hydra-aci",
+  "license": "AGPL-3.0-only",
+  "keywords": [
+    "agents",
+    "browser",
+    "mcp",
+    "web-automation",
+    "web-capabilities"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Hydra ACI",
+    "shortDescription": "Compile the live web into verified agent tools",
+    "longDescription": "Mount websites, discover structured and interactive capabilities, call generated tools, and verify outcomes through Hydra's structured-first runtime.",
+    "developerName": "Project Hydra Contributors",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/Suraj1235/Hydra-aci",
+    "defaultPrompt": [
+      "Use Hydra to complete this web task",
+      "Mount this site and show its available tools",
+      "Find a verified answer on the live web"
+    ],
+    "brandColor": "#16A36A"
+  }
+}

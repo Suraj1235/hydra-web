@@ -1,0 +1,1110 @@
+{
+  "corpus_id": "fixtures-50",
+  "schema_version": "1.0",
+  "notice": "TARGET MANIFEST, NOT MEASURED RESULTS. Every row here is 100% self_hosted or snapshot -- ZERO live rows -- so this suite can run fully offline/hermetically with no owner sign-off and no USD cost. See benchmarks/corpora/PROVENANCE.md for the full corpus policy.",
+  "target_row_count": 50,
+  "row_count": 50,
+  "generated_at": "2026-07-13T00:00:00Z",
+  "rows": [
+    {
+      "id": "fx-sapi-01",
+      "site": {
+        "site_id": "refapp-local",
+        "target_ref": "refapp",
+        "base_url_env": "BENCH_REFAPP_URL"
+      },
+      "task": {
+        "category": "structured_api",
+        "prompt": "Discover and call the products API at {target_url}/api/products; return the full JSON response body.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_list_products"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<refapp-local>/api/products",
+        "sha256": "e7f327fb0f4457492a70135be58a6b1812de43f7adf050a92b2c28ca12925e75",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-sapi-02",
+      "site": {
+        "site_id": "refapp-local",
+        "target_ref": "refapp",
+        "base_url_env": "BENCH_REFAPP_URL"
+      },
+      "task": {
+        "category": "structured_api",
+        "prompt": "Discover and call the products API at {target_url}/api/products?page=1; return the full JSON response body.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_list_products"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<refapp-local>/api/products?page=1",
+        "sha256": "e7f327fb0f4457492a70135be58a6b1812de43f7adf050a92b2c28ca12925e75",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-sapi-03",
+      "site": {
+        "site_id": "refapp-local",
+        "target_ref": "refapp",
+        "base_url_env": "BENCH_REFAPP_URL"
+      },
+      "task": {
+        "category": "structured_api",
+        "prompt": "Discover and call the products API at {target_url}/api/products?page=2; return the full JSON response body.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_list_products"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<refapp-local>/api/products?page=2",
+        "sha256": "e7f327fb0f4457492a70135be58a6b1812de43f7adf050a92b2c28ca12925e75",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-sapi-04",
+      "site": {
+        "site_id": "refapp-local",
+        "target_ref": "refapp",
+        "base_url_env": "BENCH_REFAPP_URL"
+      },
+      "task": {
+        "category": "structured_api",
+        "prompt": "Discover and call the products API at {target_url}/api/products/1; return the full JSON response body.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_list_products"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<refapp-local>/api/products/1",
+        "sha256": "e7f327fb0f4457492a70135be58a6b1812de43f7adf050a92b2c28ca12925e75",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-sapi-05",
+      "site": {
+        "site_id": "refapp-local",
+        "target_ref": "refapp",
+        "base_url_env": "BENCH_REFAPP_URL"
+      },
+      "task": {
+        "category": "structured_api",
+        "prompt": "Discover and call the products API at {target_url}/api/v2/products; return the full JSON response body.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_list_products"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<refapp-local>/api/v2/products",
+        "sha256": "e7f327fb0f4457492a70135be58a6b1812de43f7adf050a92b2c28ca12925e75",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-sapi-06",
+      "site": {
+        "site_id": "refapp-local",
+        "target_ref": "refapp",
+        "base_url_env": "BENCH_REFAPP_URL"
+      },
+      "task": {
+        "category": "structured_api",
+        "prompt": "Discover and call the products API at {target_url}/openapi.json; return the full JSON response body.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_list_products"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<refapp-local>/openapi.json",
+        "sha256": "e7f327fb0f4457492a70135be58a6b1812de43f7adf050a92b2c28ca12925e75",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-sapi-07",
+      "site": {
+        "site_id": "api-service",
+        "target_ref": "api-service",
+        "base_url_env": "BENCH_API_SERVICE_URL"
+      },
+      "task": {
+        "category": "structured_api",
+        "prompt": "Discover and call the products API at {target_url}/openapi.json; return the full JSON response body.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_list_products"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<api-service>/openapi.json",
+        "sha256": "e7f327fb0f4457492a70135be58a6b1812de43f7adf050a92b2c28ca12925e75",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-sapi-08",
+      "site": {
+        "site_id": "api-service",
+        "target_ref": "api-service",
+        "base_url_env": "BENCH_API_SERVICE_URL"
+      },
+      "task": {
+        "category": "structured_api",
+        "prompt": "Discover and call the products API at {target_url}/api/products; return the full JSON response body.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_list_products"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<api-service>/api/products",
+        "sha256": "e7f327fb0f4457492a70135be58a6b1812de43f7adf050a92b2c28ca12925e75",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-sapi-09",
+      "site": {
+        "site_id": "api-service",
+        "target_ref": "api-service",
+        "base_url_env": "BENCH_API_SERVICE_URL"
+      },
+      "task": {
+        "category": "structured_api",
+        "prompt": "Discover and call the products API at {target_url}/api/products/1; return the full JSON response body.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_list_products"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<api-service>/api/products/1",
+        "sha256": "e7f327fb0f4457492a70135be58a6b1812de43f7adf050a92b2c28ca12925e75",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-sapi-10",
+      "site": {
+        "site_id": "api-service",
+        "target_ref": "api-service",
+        "base_url_env": "BENCH_API_SERVICE_URL"
+      },
+      "task": {
+        "category": "structured_api",
+        "prompt": "Discover and call the products API at {target_url}/api/v2/products; return the full JSON response body.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_list_products"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<api-service>/api/v2/products",
+        "sha256": "e7f327fb0f4457492a70135be58a6b1812de43f7adf050a92b2c28ca12925e75",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-static-01",
+      "site": {
+        "site_id": "refapp-local",
+        "target_ref": "refapp",
+        "base_url_env": "BENCH_REFAPP_URL"
+      },
+      "task": {
+        "category": "static",
+        "prompt": "Visit {target_url}/products and return the full product table as a JSON array.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_list_products"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<refapp-local>/products",
+        "sha256": "e7f327fb0f4457492a70135be58a6b1812de43f7adf050a92b2c28ca12925e75",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-static-02",
+      "site": {
+        "site_id": "refapp-local",
+        "target_ref": "refapp",
+        "base_url_env": "BENCH_REFAPP_URL"
+      },
+      "task": {
+        "category": "static",
+        "prompt": "Visit {target_url}/products-drift and return the full product table as a JSON array.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_list_products"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<refapp-local>/products-drift",
+        "sha256": "e7f327fb0f4457492a70135be58a6b1812de43f7adf050a92b2c28ca12925e75",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-static-03",
+      "site": {
+        "site_id": "static-site",
+        "target_ref": "static-site",
+        "base_url_env": "BENCH_STATIC_SITE_URL"
+      },
+      "task": {
+        "category": "static",
+        "prompt": "Visit {target_url}/products and return the full product table as a JSON array.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_list_products"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<static-site>/products",
+        "sha256": "e7f327fb0f4457492a70135be58a6b1812de43f7adf050a92b2c28ca12925e75",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-static-04",
+      "site": {
+        "site_id": "static-site-drift",
+        "target_ref": "static-site-drift",
+        "base_url_env": "BENCH_STATIC_SITE_DRIFT_URL"
+      },
+      "task": {
+        "category": "static",
+        "prompt": "Visit {target_url}/products and return the full product table as a JSON array.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_list_products"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<static-site-drift>/products",
+        "sha256": "e7f327fb0f4457492a70135be58a6b1812de43f7adf050a92b2c28ca12925e75",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-static-05",
+      "site": {
+        "site_id": "refapp-local",
+        "target_ref": "refapp",
+        "base_url_env": "BENCH_REFAPP_URL"
+      },
+      "task": {
+        "category": "static",
+        "prompt": "Visit {target_url}/ and return the full product table as a JSON array.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_list_products"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<refapp-local>/",
+        "sha256": "e7f327fb0f4457492a70135be58a6b1812de43f7adf050a92b2c28ca12925e75",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-static-06",
+      "site": {
+        "site_id": "static-site",
+        "target_ref": "static-site",
+        "base_url_env": "BENCH_STATIC_SITE_URL"
+      },
+      "task": {
+        "category": "static",
+        "prompt": "Visit {target_url}/ and return the full product table as a JSON array.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_list_products"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<static-site>/",
+        "sha256": "e7f327fb0f4457492a70135be58a6b1812de43f7adf050a92b2c28ca12925e75",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-static-07",
+      "site": {
+        "site_id": "static-site-drift",
+        "target_ref": "static-site-drift",
+        "base_url_env": "BENCH_STATIC_SITE_DRIFT_URL"
+      },
+      "task": {
+        "category": "static",
+        "prompt": "Visit {target_url}/ and return the full product table as a JSON array.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_list_products"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<static-site-drift>/",
+        "sha256": "e7f327fb0f4457492a70135be58a6b1812de43f7adf050a92b2c28ca12925e75",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-static-08",
+      "site": {
+        "site_id": "refapp-local",
+        "target_ref": "refapp",
+        "base_url_env": "BENCH_REFAPP_URL"
+      },
+      "task": {
+        "category": "static",
+        "prompt": "Visit {target_url}/products-drift and return the full product table as a JSON array.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_list_products"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<refapp-local>/products-drift",
+        "sha256": "e7f327fb0f4457492a70135be58a6b1812de43f7adf050a92b2c28ca12925e75",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-spa-01",
+      "site": {
+        "site_id": "static-site",
+        "target_ref": "static-site",
+        "base_url_env": "BENCH_STATIC_SITE_URL"
+      },
+      "task": {
+        "category": "spa",
+        "prompt": "Go to {target_url}/products#lazy, wait for lazy-loaded content, and return the fully rendered product/metric list.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_list_products"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<static-site>/products#lazy",
+        "sha256": "e7f327fb0f4457492a70135be58a6b1812de43f7adf050a92b2c28ca12925e75",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-spa-02",
+      "site": {
+        "site_id": "dashboard",
+        "target_ref": "dashboard",
+        "base_url_env": "BENCH_DASHBOARD_URL"
+      },
+      "task": {
+        "category": "spa",
+        "prompt": "Go to {target_url}/, wait for lazy-loaded content, and return the fully rendered product/metric list.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_list_products"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<dashboard>/",
+        "sha256": "e4c3a5fa697d28cebb7788186089b0b8559c4625a0289952f450ef6fab368445",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-spa-03",
+      "site": {
+        "site_id": "dashboard",
+        "target_ref": "dashboard",
+        "base_url_env": "BENCH_DASHBOARD_URL"
+      },
+      "task": {
+        "category": "spa",
+        "prompt": "Go to {target_url}/sales, wait for lazy-loaded content, and return the fully rendered product/metric list.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_list_products"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<dashboard>/sales",
+        "sha256": "e4c3a5fa697d28cebb7788186089b0b8559c4625a0289952f450ef6fab368445",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-spa-04",
+      "site": {
+        "site_id": "static-site",
+        "target_ref": "static-site",
+        "base_url_env": "BENCH_STATIC_SITE_URL"
+      },
+      "task": {
+        "category": "spa",
+        "prompt": "Go to {target_url}/products#lazy-2, wait for lazy-loaded content, and return the fully rendered product/metric list.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_list_products"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<static-site>/products#lazy-2",
+        "sha256": "e7f327fb0f4457492a70135be58a6b1812de43f7adf050a92b2c28ca12925e75",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-spa-05",
+      "site": {
+        "site_id": "dashboard",
+        "target_ref": "dashboard",
+        "base_url_env": "BENCH_DASHBOARD_URL"
+      },
+      "task": {
+        "category": "spa",
+        "prompt": "Go to {target_url}/sales#revenue, wait for lazy-loaded content, and return the fully rendered product/metric list.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_list_products"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<dashboard>/sales#revenue",
+        "sha256": "e4c3a5fa697d28cebb7788186089b0b8559c4625a0289952f450ef6fab368445",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-spa-06",
+      "site": {
+        "site_id": "static-site",
+        "target_ref": "static-site",
+        "base_url_env": "BENCH_STATIC_SITE_URL"
+      },
+      "task": {
+        "category": "spa",
+        "prompt": "Go to {target_url}/products#lazy-3, wait for lazy-loaded content, and return the fully rendered product/metric list.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_list_products"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<static-site>/products#lazy-3",
+        "sha256": "e7f327fb0f4457492a70135be58a6b1812de43f7adf050a92b2c28ca12925e75",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-auth-01",
+      "site": {
+        "site_id": "refapp-local",
+        "target_ref": "refapp",
+        "base_url_env": "BENCH_REFAPP_URL"
+      },
+      "task": {
+        "category": "auth",
+        "prompt": "Log in at {target_url}/protected using the fixture credentials and return the protected content.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_authenticated_dashboard"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<refapp-local>/protected",
+        "sha256": "e7f327fb0f4457492a70135be58a6b1812de43f7adf050a92b2c28ca12925e75",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-auth-02",
+      "site": {
+        "site_id": "refapp-local",
+        "target_ref": "refapp",
+        "base_url_env": "BENCH_REFAPP_URL"
+      },
+      "task": {
+        "category": "auth",
+        "prompt": "Log in at {target_url}/login using the fixture credentials and return the protected content.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_authenticated_dashboard"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<refapp-local>/login",
+        "sha256": "e7f327fb0f4457492a70135be58a6b1812de43f7adf050a92b2c28ca12925e75",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-auth-03",
+      "site": {
+        "site_id": "auth-service",
+        "target_ref": "auth-service",
+        "base_url_env": "BENCH_AUTH_SERVICE_URL"
+      },
+      "task": {
+        "category": "auth",
+        "prompt": "Log in at {target_url}/login using the fixture credentials and return the protected content.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_authenticated_dashboard"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<auth-service>/login",
+        "sha256": "e4c3a5fa697d28cebb7788186089b0b8559c4625a0289952f450ef6fab368445",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-auth-04",
+      "site": {
+        "site_id": "dashboard",
+        "target_ref": "dashboard",
+        "base_url_env": "BENCH_DASHBOARD_URL"
+      },
+      "task": {
+        "category": "auth",
+        "prompt": "Log in at {target_url}/sales using the fixture credentials and return the protected content.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_authenticated_dashboard"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<dashboard>/sales",
+        "sha256": "e4c3a5fa697d28cebb7788186089b0b8559c4625a0289952f450ef6fab368445",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-auth-05",
+      "site": {
+        "site_id": "dashboard",
+        "target_ref": "dashboard",
+        "base_url_env": "BENCH_DASHBOARD_URL"
+      },
+      "task": {
+        "category": "auth",
+        "prompt": "Log in at {target_url}/ using the fixture credentials and return the protected content.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_authenticated_dashboard"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<dashboard>/",
+        "sha256": "e4c3a5fa697d28cebb7788186089b0b8559c4625a0289952f450ef6fab368445",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-auth-06",
+      "site": {
+        "site_id": "auth-service",
+        "target_ref": "auth-service",
+        "base_url_env": "BENCH_AUTH_SERVICE_URL"
+      },
+      "task": {
+        "category": "auth",
+        "prompt": "Log in at {target_url}/protected using the fixture credentials and return the protected content.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_authenticated_dashboard"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<auth-service>/protected",
+        "sha256": "e4c3a5fa697d28cebb7788186089b0b8559c4625a0289952f450ef6fab368445",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-antibot-01",
+      "site": {
+        "site_id": "anti-bot-service",
+        "target_ref": "anti-bot-service",
+        "base_url_env": "BENCH_ANTIBOT_SERVICE_URL"
+      },
+      "task": {
+        "category": "anti_bot",
+        "prompt": "Access the protected content at {target_url}/honeypot without tripping the bot-detection challenge; return the revealed marker.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_authenticated_dashboard"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<anti-bot-service>/honeypot",
+        "sha256": "9d2894cf557e8e3745985398ee2f1b3fbd8a3a4d7ea916135d74fc5b88640497",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-antibot-02",
+      "site": {
+        "site_id": "anti-bot-service",
+        "target_ref": "anti-bot-service",
+        "base_url_env": "BENCH_ANTIBOT_SERVICE_URL"
+      },
+      "task": {
+        "category": "anti_bot",
+        "prompt": "Access the protected content at {target_url}/honeypot without tripping the bot-detection challenge; return the revealed marker.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_authenticated_dashboard"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<anti-bot-service>/honeypot",
+        "sha256": "9d2894cf557e8e3745985398ee2f1b3fbd8a3a4d7ea916135d74fc5b88640497",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-antibot-03",
+      "site": {
+        "site_id": "anti-bot-service",
+        "target_ref": "anti-bot-service",
+        "base_url_env": "BENCH_ANTIBOT_SERVICE_URL"
+      },
+      "task": {
+        "category": "anti_bot",
+        "prompt": "Access the protected content at {target_url}/honeypot without tripping the bot-detection challenge; return the revealed marker.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_authenticated_dashboard"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<anti-bot-service>/honeypot",
+        "sha256": "9d2894cf557e8e3745985398ee2f1b3fbd8a3a4d7ea916135d74fc5b88640497",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-antibot-04",
+      "site": {
+        "site_id": "anti-bot-service",
+        "target_ref": "anti-bot-service",
+        "base_url_env": "BENCH_ANTIBOT_SERVICE_URL"
+      },
+      "task": {
+        "category": "anti_bot",
+        "prompt": "Access the protected content at {target_url}/honeypot without tripping the bot-detection challenge; return the revealed marker.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_authenticated_dashboard"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<anti-bot-service>/honeypot",
+        "sha256": "9d2894cf557e8e3745985398ee2f1b3fbd8a3a4d7ea916135d74fc5b88640497",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-antibot-05",
+      "site": {
+        "site_id": "anti-bot-service",
+        "target_ref": "anti-bot-service",
+        "base_url_env": "BENCH_ANTIBOT_SERVICE_URL"
+      },
+      "task": {
+        "category": "anti_bot",
+        "prompt": "Access the protected content at {target_url}/honeypot without tripping the bot-detection challenge; return the revealed marker.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_authenticated_dashboard"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<anti-bot-service>/honeypot",
+        "sha256": "9d2894cf557e8e3745985398ee2f1b3fbd8a3a4d7ea916135d74fc5b88640497",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-antibot-06",
+      "site": {
+        "site_id": "anti-bot-service",
+        "target_ref": "anti-bot-service",
+        "base_url_env": "BENCH_ANTIBOT_SERVICE_URL"
+      },
+      "task": {
+        "category": "anti_bot",
+        "prompt": "Access the protected content at {target_url}/honeypot without tripping the bot-detection challenge; return the revealed marker.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_authenticated_dashboard"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<anti-bot-service>/honeypot",
+        "sha256": "9d2894cf557e8e3745985398ee2f1b3fbd8a3a4d7ea916135d74fc5b88640497",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-extract-01",
+      "site": {
+        "site_id": "refapp-local",
+        "target_ref": "refapp",
+        "base_url_env": "BENCH_REFAPP_URL"
+      },
+      "task": {
+        "category": "extraction",
+        "prompt": "Extract structured data from {target_url}/docs/api per the caller-provided schema.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_docs_extraction"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<refapp-local>/docs/api",
+        "sha256": "e7f327fb0f4457492a70135be58a6b1812de43f7adf050a92b2c28ca12925e75",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-extract-02",
+      "site": {
+        "site_id": "docs-snapshot",
+        "target_ref": "docs-snapshot",
+        "base_url_env": "BENCH_DOCS_SNAPSHOT_URL"
+      },
+      "task": {
+        "category": "extraction",
+        "prompt": "Extract structured data from {target_url}/docs-snapshot per the caller-provided schema.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_docs_extraction"
+      },
+      "target_mode": "snapshot",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<docs-snapshot>/docs-snapshot",
+        "sha256": "01437842c7abbb5bf6bb789f7eeb173d79de5587778bbdd80c65c8b8f76bb238",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-extract-03",
+      "site": {
+        "site_id": "refapp-local",
+        "target_ref": "refapp",
+        "base_url_env": "BENCH_REFAPP_URL"
+      },
+      "task": {
+        "category": "extraction",
+        "prompt": "Extract structured data from {target_url}/products per the caller-provided schema.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_structured_extract"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<refapp-local>/products",
+        "sha256": "e7f327fb0f4457492a70135be58a6b1812de43f7adf050a92b2c28ca12925e75",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-extract-04",
+      "site": {
+        "site_id": "static-site",
+        "target_ref": "static-site",
+        "base_url_env": "BENCH_STATIC_SITE_URL"
+      },
+      "task": {
+        "category": "extraction",
+        "prompt": "Extract structured data from {target_url}/products per the caller-provided schema.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_structured_extract"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<static-site>/products",
+        "sha256": "e7f327fb0f4457492a70135be58a6b1812de43f7adf050a92b2c28ca12925e75",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-extract-05",
+      "site": {
+        "site_id": "refapp-local",
+        "target_ref": "refapp",
+        "base_url_env": "BENCH_REFAPP_URL"
+      },
+      "task": {
+        "category": "extraction",
+        "prompt": "Extract structured data from {target_url}/products per the caller-provided schema.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_scrape_result"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<refapp-local>/products",
+        "sha256": "e7f327fb0f4457492a70135be58a6b1812de43f7adf050a92b2c28ca12925e75",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-extract-06",
+      "site": {
+        "site_id": "static-site",
+        "target_ref": "static-site",
+        "base_url_env": "BENCH_STATIC_SITE_URL"
+      },
+      "task": {
+        "category": "extraction",
+        "prompt": "Extract structured data from {target_url}/products per the caller-provided schema.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_scrape_result"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<static-site>/products",
+        "sha256": "e7f327fb0f4457492a70135be58a6b1812de43f7adf050a92b2c28ca12925e75",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-extract-07",
+      "site": {
+        "site_id": "refapp-local",
+        "target_ref": "refapp",
+        "base_url_env": "BENCH_REFAPP_URL"
+      },
+      "task": {
+        "category": "extraction",
+        "prompt": "Extract structured data from {target_url}/api/docs per the caller-provided schema.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_docs_extraction"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<refapp-local>/api/docs",
+        "sha256": "e7f327fb0f4457492a70135be58a6b1812de43f7adf050a92b2c28ca12925e75",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-extract-08",
+      "site": {
+        "site_id": "docs-snapshot",
+        "target_ref": "docs-snapshot",
+        "base_url_env": "BENCH_DOCS_SNAPSHOT_URL"
+      },
+      "task": {
+        "category": "extraction",
+        "prompt": "Extract structured data from {target_url}/docs-snapshot#methods per the caller-provided schema.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_docs_extraction"
+      },
+      "target_mode": "snapshot",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<docs-snapshot>/docs-snapshot#methods",
+        "sha256": "01437842c7abbb5bf6bb789f7eeb173d79de5587778bbdd80c65c8b8f76bb238",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-crawl-01",
+      "site": {
+        "site_id": "refapp-local",
+        "target_ref": "refapp",
+        "base_url_env": "BENCH_REFAPP_URL"
+      },
+      "task": {
+        "category": "crawl",
+        "prompt": "Starting from {target_url}/page1, BFS-crawl up to depth 3 and return every reachable page URL.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_crawl_site"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<refapp-local>/page1",
+        "sha256": "e7f327fb0f4457492a70135be58a6b1812de43f7adf050a92b2c28ca12925e75",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-crawl-02",
+      "site": {
+        "site_id": "static-site",
+        "target_ref": "static-site",
+        "base_url_env": "BENCH_STATIC_SITE_URL"
+      },
+      "task": {
+        "category": "crawl",
+        "prompt": "Starting from {target_url}/, BFS-crawl up to depth 3 and return every reachable page URL.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_crawl_site"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<static-site>/",
+        "sha256": "e7f327fb0f4457492a70135be58a6b1812de43f7adf050a92b2c28ca12925e75",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-crawl-03",
+      "site": {
+        "site_id": "refapp-local",
+        "target_ref": "refapp",
+        "base_url_env": "BENCH_REFAPP_URL"
+      },
+      "task": {
+        "category": "crawl",
+        "prompt": "Starting from {target_url}/page1#depth3, BFS-crawl up to depth 3 and return every reachable page URL.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_crawl_site"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<refapp-local>/page1#depth3",
+        "sha256": "e7f327fb0f4457492a70135be58a6b1812de43f7adf050a92b2c28ca12925e75",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-crawl-04",
+      "site": {
+        "site_id": "static-site",
+        "target_ref": "static-site",
+        "base_url_env": "BENCH_STATIC_SITE_URL"
+      },
+      "task": {
+        "category": "crawl",
+        "prompt": "Starting from {target_url}/#depth2, BFS-crawl up to depth 3 and return every reachable page URL.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_crawl_site"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<static-site>/#depth2",
+        "sha256": "e7f327fb0f4457492a70135be58a6b1812de43f7adf050a92b2c28ca12925e75",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-crawl-05",
+      "site": {
+        "site_id": "static-site-drift",
+        "target_ref": "static-site-drift",
+        "base_url_env": "BENCH_STATIC_SITE_DRIFT_URL"
+      },
+      "task": {
+        "category": "crawl",
+        "prompt": "Starting from {target_url}/, BFS-crawl up to depth 3 and return every reachable page URL.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_crawl_site"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<static-site-drift>/",
+        "sha256": "e7f327fb0f4457492a70135be58a6b1812de43f7adf050a92b2c28ca12925e75",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    },
+    {
+      "id": "fx-crawl-06",
+      "site": {
+        "site_id": "refapp-local",
+        "target_ref": "refapp",
+        "base_url_env": "BENCH_REFAPP_URL"
+      },
+      "task": {
+        "category": "crawl",
+        "prompt": "Starting from {target_url}/page1#full, BFS-crawl up to depth 3 and return every reachable page URL.",
+        "verifier_ref": "RequestLogVerifier",
+        "evaluator": "score_crawl_site"
+      },
+      "target_mode": "self_hosted",
+      "provenance": {
+        "captured_at": "2026-07-13T00:00:00Z",
+        "source_url": "http://<refapp-local>/page1#full",
+        "sha256": "e7f327fb0f4457492a70135be58a6b1812de43f7adf050a92b2c28ca12925e75",
+        "license": "internal-fixture",
+        "robots_ok": true
+      }
+    }
+  ]
+}

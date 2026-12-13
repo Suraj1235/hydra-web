@@ -1,0 +1,51 @@
+<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Hydra emblem: eight tentacle arms radiating like a terminal spinner around a live core">
+  <title>Hydra emblem</title>
+  <defs>
+    <path id="arm" d="M-13 -34 C-20 -94 -7 -143 33 -178 C44 -187 57 -180 50 -168 C23 -141 15 -97 10 -36 C3 -31 -7 -31 -13 -34 Z"/>
+    <style>
+      .arm { fill: #E7E2D5; }
+      @media (prefers-reduced-motion: no-preference) {
+        .arm { opacity: 0; animation: fadeIn .4s ease both, wave 1.6s linear infinite; }
+        .a1 { animation-delay: .1s, 1.3s; }
+        .a2 { animation-delay: .16s, 1.5s; }
+        .a3 { animation-delay: .22s, 1.7s; }
+        .a4 { animation-delay: .28s, 1.9s; }
+        .a5 { animation-delay: .34s, 2.1s; }
+        .a6 { animation-delay: .4s, 2.3s; }
+        .a7 { animation-delay: .46s, 2.5s; }
+        .a8 { animation-delay: .52s, 2.7s; }
+        .rotor { animation: drift 150s linear infinite; transform-box: fill-box; transform-origin: center; }
+        #hub { opacity: 0; animation: fadeIn .5s ease .65s forwards; }
+        #dot { animation: pulse 2.4s ease-in-out 1.4s infinite; }
+        #ticks { animation: spin 90s linear infinite; transform-origin: 256px 256px; }
+      }
+      @keyframes fadeIn { to { opacity: 1; } }
+      @keyframes wave { 0%, 40%, 100% { opacity: 1; } 15% { opacity: .5; } }
+      @keyframes drift { to { transform: rotate(360deg); } }
+      @keyframes pulse { 50% { opacity: .45; } }
+      @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+  </defs>
+
+  <circle cx="256" cy="256" r="250" fill="#0B0E13"/>
+  <circle cx="256" cy="256" r="243" fill="none" stroke="#E7E2D5" stroke-opacity=".16" stroke-width="1.5"/>
+  <circle cx="256" cy="256" r="232" fill="none" stroke="#E7E2D5" stroke-opacity=".07" stroke-width="1"/>
+  <circle id="ticks" cx="256" cy="256" r="212" fill="none" stroke="#E7E2D5" stroke-opacity=".22" stroke-width="3" stroke-dasharray="1.5 20.7"/>
+
+  <g transform="translate(256 256)">
+    <g class="rotor">
+      <use href="#arm" class="arm a1"/>
+      <use href="#arm" class="arm a2" transform="rotate(45)"/>
+      <use href="#arm" class="arm a3" transform="rotate(90)"/>
+      <use href="#arm" class="arm a4" transform="rotate(135)"/>
+      <use href="#arm" class="arm a5" transform="rotate(180)"/>
+      <use href="#arm" class="arm a6" transform="rotate(225)"/>
+      <use href="#arm" class="arm a7" transform="rotate(270)"/>
+      <use href="#arm" class="arm a8" transform="rotate(315)"/>
+    </g>
+    <g id="hub">
+      <circle r="27" fill="none" stroke="#E7E2D5" stroke-width="9"/>
+      <circle id="dot" r="9" fill="#BE3D52"/>
+    </g>
+  </g>
+</svg>

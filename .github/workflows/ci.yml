@@ -1,0 +1,285 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Quality gates
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install quality dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,adapters,mcp]" ruff mypy
+          python -m pip check
+      - name: Ruff
+        run: ruff check hydra_aci benchmarks tests
+      - name: Mypy
+        run: mypy hydra_aci
+
+  tests:
+    name: Tests (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python-version: "3.11"
+          - os: ubuntu-latest
+            python-version: "3.12"
+          - os: ubuntu-latest
+            python-version: "3.13"
+          - os: windows-latest
+            python-version: "3.11"
+          - os: windows-latest
+            python-version: "3.13"
+          - os: macos-latest
+            python-version: "3.11"
+          - os: macos-latest
+            python-version: "3.13"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,adapters,mcp,browser]" "numpy>=1.26,<3"
+          python -m pip check
+      - name: Run test suite
+        run: python -m pytest tests -q
+
+  self-contained-runtime:
+    name: Self-contained runtime (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,adapters,mcp,browser]" "numpy>=1.26,<3"
+          python -m pip check
+      - name: Task 3A -- asset manager, zero-vendor-key run, and egress-recorder regression net
+        run: >-
+          python -m pytest -q
+          tests/runtime/test_asset_manager.py
+          tests/runtime/test_upstream_workers.py
+          tests/data/test_content_backends.py
+          tests/data/test_document_pipeline.py
+          tests/runtime/test_zero_vendor_key_run.py
+          tests/security/test_no_specialized_provider_egress.py
+          tests/acceptance/test_self_contained_runtime.py
+      - name: hydra doctor --json reports core_ready with zero specialized vendor env vars set
+        shell: bash
+        run: |
+          unset CAPSOLVER_API_KEY CAPMONSTER_API_KEY ANTICAPTCHA_API_KEY TWOCAPTCHA_API_KEY NOPECHA_API_KEY BROWSERBASE_API_KEY
+          python -m hydra_aci.connect doctor --json > doctor-report.json
+          python -c "
+          import json
+          report = json.load(open('doctor-report.json'))
+          assert report['readiness']['core_ready'] is True, report['readiness']
+          assert report['dependency_mode'] == 'builtin', report['dependency_mode']
+          print('core_ready true, dependency_mode builtin -- OK')
+          "
+
+  coverage:
+    name: Branch coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install coverage dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,adapters,mcp,browser]" "numpy>=1.26,<3" pytest-cov
+          python -m pip check
+      - name: Enforce coverage floor
+        run: >-
+          python -m pytest tests -q
+          --cov=hydra_aci
+          --cov-branch
+          --cov-report=term-missing
+          --cov-report=xml
+          --cov-fail-under=80
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage.xml
+          if-no-files-found: error
+
+  repository-contracts:
+    name: Documentation and repository contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install contract-test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,mcp]" pytest-cov pyyaml
+          python -m pip check
+      - name: Validate workflow YAML
+        run: python -c "import pathlib, yaml; [yaml.safe_load(path.read_text(encoding='utf-8')) for path in pathlib.Path('.github/workflows').glob('*.yml')]"
+      - name: Run documentation and repository contracts
+        run: >-
+          python -m pytest -q
+          tests/release
+          tests/test_packaging.py
+          tests/test_kernel_hardening.py
+
+  docs-verify:
+    name: Docs verify (claims evidence gate)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install docs-verify dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,adapters,mcp,browser]" "numpy>=1.26,<3"
+          python -m pip check
+      - name: Generate a fresh dry-run evidence package (no live/fabricated numbers)
+        run: python -m benchmarks.harness.runner --dry-run
+      - name: Record commit/OS/Python provenance for the evidence package
+        run: |
+          python - <<'PY'
+          import json
+          import pathlib
+          import platform
+
+          provenance = {
+              "git_commit": "${{ github.sha }}",
+              "git_ref": "${{ github.ref }}",
+              "os": "${{ runner.os }}",
+              "python_version": platform.python_version(),
+              "workflow_run_id": "${{ github.run_id }}",
+          }
+          out = pathlib.Path("benchmarks/results/ci-provenance.json")
+          out.write_text(json.dumps(provenance, indent=2), encoding="utf-8")
+          PY
+      - name: Archive the evidence package as an immutable, commit-pinned artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-evidence-${{ github.sha }}-ubuntu-py313
+          path: |
+            benchmarks/results/latest.json
+            benchmarks/results/ci-provenance.json
+            benchmarks/results/*/summary.json
+            benchmarks/results/*/attempts.jsonl
+            benchmarks/results/*/environment.json
+            benchmarks/results/*/llm-config.txt
+            benchmarks/results/*/pip-freeze.txt
+          if-no-files-found: error
+      - name: Render benchmark claims (must exit 0 -- honest placeholders only)
+        run: python -m scripts.render_claims
+      - name: Enforce claims-are-backed and documented-commands contracts
+        run: >-
+          python -m pytest -q
+          tests/release/test_claims_are_backed.py
+          tests/release/test_documented_commands.py
+
+  package:
+    name: Artifact smoke (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Build distributions
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install build twine
+          python -m build
+          python -m twine check dist/*
+      - name: Verify pip check, hydra-mcp tools/list, and every console entry point
+        run: >-
+          python scripts/verify_release_artifact.py
+          --dist-dir dist
+          --work-dir "${{ runner.temp }}/hydra-artifact"
+          --kind wheel
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'ubuntu-latest'
+        with:
+          name: python-distributions
+          path: dist/*
+          if-no-files-found: error
+
+  browser-wheel-smoke:
+    name: Browser integration from installed wheel
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: python-distributions
+          path: dist
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Install wheel and Chromium
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "playwright==1.60.0" dist/*.whl
+          python -m pip check
+          python -m playwright install --with-deps chromium
+      - name: Launch Hydra BrowserEnclave from the wheel
+        working-directory: ${{ runner.temp }}
+        run: |
+          python -I - <<'PY'
+          import asyncio
+          from hydra_aci.enclave import BrowserEnclave
+
+          async def smoke():
+              enclave = BrowserEnclave(session_seed=1)
+              try:
+                  page = await enclave.start()
+                  await page.set_content("<title>Hydra wheel smoke</title>")
+                  assert await page.title() == "Hydra wheel smoke"
+              finally:
+                  await enclave.close()
+
+          asyncio.run(smoke())
+          PY

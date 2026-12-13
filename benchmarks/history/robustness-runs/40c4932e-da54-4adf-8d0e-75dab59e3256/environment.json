@@ -1,0 +1,82 @@
+{
+  "suite_run_id": "40c4932e-da54-4adf-8d0e-75dab59e3256",
+  "python": "3.13.14",
+  "python_executable": "C:\\Users\\suraj\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\\python.exe",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "cwd": "D:\\hydra_aci",
+  "adapters": [
+    "hydra"
+  ],
+  "requested_suite": "local-smoke",
+  "effective_suite": "local-smoke",
+  "live_readiness": {
+    "ready_for_category_leader_live_tests": false,
+    "requested_suite": "local-smoke",
+    "effective_suite": "local-smoke",
+    "implemented_task_count": 5,
+    "target_suite": "local-13",
+    "target_task_count": 13,
+    "missing_local13_tasks": [
+      "task_06_trace_replay",
+      "task_07_cache_warmup",
+      "task_08_layout_drift",
+      "task_09_docs_extraction",
+      "task_10_adapter_parity",
+      "task_11_scrape",
+      "task_12_extract",
+      "task_13_crawl"
+    ],
+    "requested_adapters": [
+      "hydra"
+    ],
+    "required_baselines": [
+      "browser_use"
+    ],
+    "runtime_or_extraction_baselines": [
+      "playwright",
+      "playwright_stealth",
+      "crawl4ai",
+      "scrapling",
+      "firecrawl",
+      "lightpanda"
+    ],
+    "adapter_status": {
+      "hydra": {
+        "requested": true,
+        "ran": true,
+        "available_for_live": false,
+        "eligible_tasks": 5,
+        "not_available_tasks": 0,
+        "n_a_tasks": 0,
+        "passed_tasks": 5,
+        "failed_tasks": 0
+      }
+    },
+    "blockers": [
+      "dry_run_not_competitive",
+      "local13_not_implemented",
+      "insufficient_runs:k<3",
+      "missing_required_baseline:browser_use",
+      "missing_category_baseline:runtime_or_extraction"
+    ],
+    "warnings": [],
+    "next_action": "finish_local13_suite_and_live_adapter_smokes"
+  },
+  "base_url": "http://127.0.0.1:8099",
+  "mode": "dry_run",
+  "dry_run": true,
+  "runs": 1,
+  "timeout_per_task": 30.0,
+  "env": {
+    "BROWSER_USE_API_KEY": "[REDACTED]",
+    "OPENAI_API_KEY": "[REDACTED]",
+    "ANTHROPIC_API_KEY": "[REDACTED]",
+    "GEMINI_API_KEY": "[REDACTED]",
+    "FIRECRAWL_API_KEY": "[REDACTED]",
+    "FIRECRAWL_API_URL": "UNSET",
+    "LIGHTPANDA_CDP_URL": "UNSET",
+    "SCRAPLING_FETCHER": "UNSET",
+    "HYDRA_ARCHIVE_DB": "SET",
+    "HYDRA_AUTH_FILE": "SET"
+  }
+}

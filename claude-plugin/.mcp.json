@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "hydra": {
+      "type": "stdio",
+      "command": "python",
+      "args": [
+        "./launcher.py"
+      ],
+      "cwd": "."
+    }
+  }
+}

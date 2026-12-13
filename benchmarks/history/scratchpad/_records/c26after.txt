@@ -1,0 +1,45 @@
+driver: OK
+series: RAW-WEB (default; navigation left undone)
+=== C26 (file-import-export) === target=https://www.ilovepdf.com/compress_pdf
+redundant-recompile guard: the tool menu was rebuilt after the last action -- refusing recompile (refusal 1 this run; the corrective-turn budget is what ends a driver that never adapts)
+actuator-preference guard fired: refused mutating js for 'evaluate_javascript' while an actuator was on the menu (redirect 1/2)
+read-substitution guard fired: 3 consecutive reads on an action goal (note 1/2)
+redundant-recompile guard: the tool menu was rebuilt after the last action -- refusing recompile (refusal 2 this run; the corrective-turn budget is what ends a driver that never adapts)
+redundant-recompile guard: the tool menu was rebuilt after the last action -- refusing recompile (refusal 3 this run; the corrective-turn budget is what ends a driver that never adapts)
+redundant-recompile guard: the tool menu was rebuilt after the last action -- refusing recompile (refusal 4 this run; the corrective-turn budget is what ends a driver that never adapts)
+[C26] status=max_steps_reached browser=True correct=False steps=14 wall=299.2s
+--- C26 sample 2/3
+redundant-recompile guard: the tool menu was rebuilt after the last action -- refusing recompile (refusal 1 this run; the corrective-turn budget is what ends a driver that never adapts)
+actuator-preference guard fired: refused mutating js for 'evaluate_javascript' while an actuator was on the menu (redirect 1/2)
+redundant-recompile guard: the tool menu was rebuilt after the last action -- refusing recompile (refusal 2 this run; the corrective-turn budget is what ends a driver that never adapts)
+[C26] status=completed browser=True correct=True steps=5 wall=117.9s
+--- C26 sample 3/3
+redundant-recompile guard: the tool menu was rebuilt after the last action -- refusing recompile (refusal 1 this run; the corrective-turn budget is what ends a driver that never adapts)
+actuator-preference guard fired: refused mutating js for 'evaluate_javascript' while an actuator was on the menu (redirect 1/2)
+redundant-recompile guard: the tool menu was rebuilt after the last action -- refusing recompile (refusal 2 this run; the corrective-turn budget is what ends a driver that never adapts)
+[C26] status=max_steps_reached browser=True correct=False steps=14 wall=451.2s
+{
+  "n_tasks": 1,
+  "raw_web": true,
+  "max_wall_applied": 0,
+  "runs": 3,
+  "correct": 0,
+  "legacy_28_correct": 0,
+  "genuine_pass": 0,
+  "genuine_pass_at_k": 1,
+  "unstable_classes": [
+    "C26"
+  ],
+  "legacy_28_genuine_pass": 0,
+  "dump_grep_pass": 0,
+  "dump_grep_classes": [],
+  "derive_failed_classes": {},
+  "unscored_verifier_blocked": 0,
+  "unscored_classes": [],
+  "unscored_driver_absent": 0,
+  "driver_absent_classes": [],
+  "blocked": 0,
+  "structured_first_browser_false": {},
+  "kimi_est_usd": 0.0889,
+  "gemini_est_usd": 0.0
+}

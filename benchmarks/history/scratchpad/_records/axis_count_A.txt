@@ -1,0 +1,54 @@
+Head 1: discovery exceeded the 18.0s wall-clock budget for https://books.toscrape.com; returning partial results instead of hanging
+Head 1: discovery exceeded the 18.0s wall-clock budget for https://books.toscrape.com; returning partial results instead of hanging
+Head 4: Hard ceiling hit — truncating dynamic tools from 114 to 92.
+Head 4: Hard ceiling hit — truncating dynamic tools from 114 to 92.
+RUN0 titles=2/3 steps=7 status=completed
+      answer=The first three books shown on this page are: A Light in the ..., Tipping the Velvet, and Soumission.
+Head 1: discovery exceeded the 18.0s wall-clock budget for https://books.toscrape.com; returning partial results instead of hanging
+Head 4: Hard ceiling hit — truncating dynamic tools from 114 to 92.
+Head 4: Hard ceiling hit — truncating dynamic tools from 114 to 92.
+RUN1 titles=2/3 steps=7 status=completed
+      answer=The first 3 books shown on this page are: A Light in the ..., Tipping the Velvet, Soumission.
+Playwright driver failed to start (Exception: Connection closed while reading from the driver) -- retrying once with a fresh driver instance.
+Task exception was never retrieved
+future: <Task finished name='Task-910' coro=<Connection.run.<locals>.init() done, defined at C:\Users\suraj\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\playwright\_impl\_connection.py:309> exception=Exception('Connection.init: Connection closed while reading from the driver')>
+Traceback (most recent call last):
+  File "C:\Users\suraj\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\playwright\_impl\_connection.py", line 310, in init
+    self.playwright_future.set_result(await self._root_object.initialize())
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\suraj\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\playwright\_impl\_connection.py", line 251, in initialize
+    await self._channel.send(
+    ...<5 lines>...
+    )
+  File "C:\Users\suraj\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\playwright\_impl\_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "C:\Users\suraj\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\playwright\_impl\_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+Exception: Connection.init: Connection closed while reading from the driver
+agent loop stopping: 'direct_fetch_data' was refused 3 times and the driver proposed it again -- restating the correction buys nothing
+RUN2 titles=0/3 steps=3 status=budget_exhausted
+      answer=
+SUMMARY hits=[2, 2, 0] mean=1.33
+Task exception was never retrieved
+future: <Task finished name='Task-916' coro=<Connection.run.<locals>.init() done, defined at C:\Users\suraj\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\playwright\_impl\_connection.py:309> exception=Exception('Connection.init: Connection closed while reading from the driver')>
+Traceback (most recent call last):
+  File "C:\Users\suraj\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\playwright\_impl\_connection.py", line 310, in init
+    self.playwright_future.set_result(await self._root_object.initialize())
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\suraj\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\playwright\_impl\_connection.py", line 251, in initialize
+    await self._channel.send(
+    ...<5 lines>...
+    )
+  File "C:\Users\suraj\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\playwright\_impl\_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "C:\Users\suraj\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\playwright\_impl\_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+Exception: Connection.init: Connection closed while reading from the driver

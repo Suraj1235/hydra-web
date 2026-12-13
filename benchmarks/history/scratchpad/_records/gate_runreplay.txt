@@ -1,0 +1,397 @@
+............................................----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 62182)
+............................ [  1%]
+........................................................................ [  2%]
+........................................................................ [  3%]
+........................................................................ [  4%]
+........................................................................ [  5%]
+........................................................................ [  6%]
+........................................................................ [  7%]
+........................................................................ [  8%]
+........................................................................ [  9%]
+........................................................................ [ 10%]
+........................................................................ [ 11%]
+........................................................................ [ 13%]
+........................................................................ [ 14%]
+........................................................................ [ 15%]
+........................................................................ [ 16%]
+........................................................................ [ 17%]
+........................................................................ [ 18%]
+...........................................................s............ [ 19%]
+........................................................................ [ 20%]
+........................................................................ [ 21%]
+........................................................................ [ 22%]
+........................................................................ [ 23%]
+........................................................................ [ 25%]
+........................................................................ [ 26%]
+........................................................................ [ 27%]
+........................................................................ [ 28%]
+x....................................................................... [ 29%]
+........................................................................ [ 30%]
+............................................s..s...s...s................ [ 31%]
+........................................................................ [ 32%]
+........................................................................ [ 33%]
+........................................................................ [ 34%]
+........................................................................ [ 35%]
+........................................................................ [ 36%]
+........................................................................ [ 38%]
+........................................................................ [ 39%]
+........................................................................ [ 40%]
+........................................................................ [ 41%]
+........................................................................ [ 42%]
+........................................................................ [ 43%]
+........................................................................ [ 44%]
+........................................................................ [ 45%]
+........................................................................ [ 46%]
+........................................................................ [ 47%]
+........................................................................ [ 48%]
+........................................................................ [ 50%]
+........................................................................ [ 51%]
+..............FF........................................................ [ 52%]
+........................................................................ [ 53%]
+........................................................................ [ 54%]
+.................................................................ss..... [ 55%]
+..........sss........................................................... [ 56%]
+........................................................................ [ 57%]
+........................................................................ [ 58%]
+........................................................................ [ 59%]
+........................................................................ [ 60%]
+........................................................................ [ 61%]
+........................................................................ [ 63%]
+........................................................................ [ 64%]
+........................................................................ [ 65%]
+.............................s.......................................... [ 66%]
+........................................................................ [ 67%]
+........................................................................ [ 68%]
+..................................................................s.s... [ 69%]
+........................................................................ [ 70%]
+........................................................................ [ 71%]
+........................................................................ [ 72%]
+........................................................................ [ 73%]
+........................................................................ [ 75%]
+........................................................................ [ 76%]
+........................................................................ [ 77%]
+........................................................................ [ 78%]
+..........................s............................................. [ 79%]
+........................................................................ [ 80%]
+........................................................................ [ 81%]
+........................................................................ [ 82%]
+........................................................................ [ 83%]
+........................................................................ [ 84%]
+........................................................................ [ 85%]
+........................................................................ [ 86%]
+........................................................................ [ 88%]
+........................................................................ [ 89%]
+........................................................................ [ 90%]
+........................................................................ [ 91%]
+........................................................................ [ 92%]
+........................................................................ [ 93%]
+........................................................................ [ 94%]
+........................................................................ [ 95%]
+........................................................................ [ 96%]
+........................................................................ [ 97%]
+........................................................................ [ 98%]
+.......................................................................  [100%]
+================================== FAILURES ===================================
+_____________ test_sdk_run_surfaces_the_token_usage_on_its_result _____________
+
+    @pytest.mark.asyncio
+    async def test_sdk_run_surfaces_the_token_usage_on_its_result() -> None:
+        """THE DEFECT: the numbers existed and `run()` returned a dict without
+        them."""
+        from hydra_aci.sdk import HydraSDK
+    
+        sdk = HydraSDK.__new__(HydraSDK)
+    
+        class FakeOrchestrator:
+            async def run(self, *_a, **_kw):
+                llm_policy._record_usage(1234, 56)
+                return {"status": "success", "steps": 3}
+    
+        sdk.orchestrator = FakeOrchestrator()
+        sdk._journal_run_result = lambda *_a, **_kw: None
+    
+>       result = await HydraSDK.run(sdk, "what is the capital of France")
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_a_run_reports_what_it_spent.py:107: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <hydra_aci.sdk.HydraSDK object at 0x000002685F0682D0>
+goal = 'what is the capital of France', target = None, max_steps = 10
+policy = None, wall_budget_seconds = None, attachments = None
+download_dir = None
+
+    async def run(
+        self,
+        goal: str,
+        target: Optional[str] = None,
+        max_steps: int = 10,
+        policy: Optional[PolicyCallable] = None,
+        wall_budget_seconds: Optional[float] = None,
+        attachments: Optional[Sequence[str | Path]] = None,
+        download_dir: Optional[str | Path] = None,
+    ) -> Dict[str, Any]:
+        """``wall_budget_seconds`` bounds the agent loop's own wall clock and returns
+        PARTIAL progress with a typed terminal when it is reached.
+    
+        Prefer it over wrapping this call in ``asyncio.wait_for``: an external
+        cancellation discards everything the run achieved, which is why the live
+        board reported ``steps=0, browser_launched=None`` for every timeout and why
+        the heavy tail was misread as contention. Opt-in; ``None`` keeps the run
+        unbounded exactly as before.
+        """
+        # O4: a caller who never called start() still gets the registry half of
+        # MCP discovery. Scheduling is O(1) and nothing is awaited here, so this
+        # adds no latency to the run -- the sweep lands concurrently and
+        # ``mcp_registry_ready()`` is what waits for it, bounded.
+        self._schedule_mcp_registry_discovery()
+        # Forward the budget ONLY when the caller set one, so the legacy delegation
+        # stays byte-identical (tests/runtime/test_surface_equivalence.py asserts
+        # this surface delegates without reshaping -- an always-present kwarg is
+        # reshaping, even when its value is None).
+        extra: Dict[str, Any] = {}
+        if wall_budget_seconds is not None:
+            extra["wall_budget_seconds"] = wall_budget_seconds
+        if attachments is not None or download_dir is not None:
+            from .runtime.run_contract import RunRequest
+    
+            extra["request"] = RunRequest(
+                goal=goal,
+                target=target,
+                max_steps=max_steps,
+                attachments=tuple(str(path) for path in (attachments or ())),
+                download_dir=str(download_dir) if download_dir is not None else None,
+            )
+        # OPS-38: every backend already reports its REAL prompt/completion
+        # tokens into `llm_policy`, and nothing in the shipped package read
+        # them -- so "what did this run cost?" had a true answer that never
+        # left the module. Measured as a delta around the run (never a reset,
+        # so a benchmark harness's own accounting is untouched) and disclosed
+        # as unattributable when a concurrent run makes the process-global
+        # counter ambiguous. A run reporting `total_tokens: 0` did not think,
+        # whatever else it claims -- the driverless degradation announces
+        # itself here.
+        from . import llm_policy as _llm_policy
+    
+        with _llm_policy.usage_window() as token_usage:
+            # THE AGENT LOOP NEVER ASKED WHETHER IT HAD BEEN HERE BEFORE.
+            # `_try_replay_fast_path` was consulted only by `execute()`
+            # (:987); an instrumented full `run()` against a real URL recorded
+            # REPLAY_FASTPATH_CALLS = 0. So the ~49% saving measured in
+            # `a23b72c` reached the single-capability surface only, while the
+            # agent loop -- where ~85% of wall time is driver round-trips --
+            # re-derived everything on every repeat visit.
+            #
+            # Consult before delegating, fall straight through on any miss, so
+            # a caller who never hits replay sees byte-identical behaviour.
+            # Reuses `_try_replay_fast_path` verbatim: its stored-column
+            # gating, its honest replayed/cache_hit labels, its derived-AND-
+            # guarded answer, and -- what makes this safe to extend beyond
+            # `execute()` -- its per-step policy gate, VERIFIED by execution:
+            # a `click` step returns allowed=False/consequential_replay_
+            # rejected and aborts the replay before any session opens, so a
+            # stored mutation can never be re-run.
+            #
+            # THREE THINGS THE AGENT SURFACE ADDS THAT `execute()` LACKS, all
+            # refused rather than guessed at: a file transfer is not a pure
+            # read; a caller-supplied policy means the caller wanted control;
+            # and with no target there is no domain to key the plan on, so
+            # guessing one would serve another site's plan.
+            replayed_result = None
+            if (
+>               bool(getattr(self.config, "enable_replay", True))
+                             ^^^^^^^^^^^
+                and target
+                and policy is None
+                and attachments is None
+                and download_dir is None
+            ):
+E           AttributeError: 'HydraSDK' object has no attribute 'config'
+
+hydra_aci\sdk.py:4755: AttributeError
+__________ test_two_concurrent_runs_do_not_claim_each_others_tokens ___________
+
+    @pytest.mark.asyncio
+    async def test_two_concurrent_runs_do_not_claim_each_others_tokens() -> None:
+        from hydra_aci.sdk import HydraSDK
+    
+        def _sdk(tokens: int, delay: float) -> "HydraSDK":
+            sdk = HydraSDK.__new__(HydraSDK)
+    
+            class FakeOrchestrator:
+                async def run(self, *_a, **_kw):
+                    await asyncio.sleep(delay)
+                    llm_policy._record_usage(tokens, 0)
+                    return {"status": "success"}
+    
+            sdk.orchestrator = FakeOrchestrator()
+            sdk._journal_run_result = lambda *_a, **_kw: None
+            return sdk
+    
+>       a, b = await asyncio.gather(
+            HydraSDK.run(_sdk(100, 0.02), "a"),
+            HydraSDK.run(_sdk(200, 0.01), "b"),
+        )
+
+tests\test_a_run_reports_what_it_spent.py:132: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <hydra_aci.sdk.HydraSDK object at 0x000002685C675BD0>, goal = 'a'
+target = None, max_steps = 10, policy = None, wall_budget_seconds = None
+attachments = None, download_dir = None
+
+    async def run(
+        self,
+        goal: str,
+        target: Optional[str] = None,
+        max_steps: int = 10,
+        policy: Optional[PolicyCallable] = None,
+        wall_budget_seconds: Optional[float] = None,
+        attachments: Optional[Sequence[str | Path]] = None,
+        download_dir: Optional[str | Path] = None,
+    ) -> Dict[str, Any]:
+        """``wall_budget_seconds`` bounds the agent loop's own wall clock and returns
+        PARTIAL progress with a typed terminal when it is reached.
+    
+        Prefer it over wrapping this call in ``asyncio.wait_for``: an external
+        cancellation discards everything the run achieved, which is why the live
+        board reported ``steps=0, browser_launched=None`` for every timeout and why
+        the heavy tail was misread as contention. Opt-in; ``None`` keeps the run
+        unbounded exactly as before.
+        """
+        # O4: a caller who never called start() still gets the registry half of
+        # MCP discovery. Scheduling is O(1) and nothing is awaited here, so this
+        # adds no latency to the run -- the sweep lands concurrently and
+        # ``mcp_registry_ready()`` is what waits for it, bounded.
+        self._schedule_mcp_registry_discovery()
+        # Forward the budget ONLY when the caller set one, so the legacy delegation
+        # stays byte-identical (tests/runtime/test_surface_equivalence.py asserts
+        # this surface delegates without reshaping -- an always-present kwarg is
+        # reshaping, even when its value is None).
+        extra: Dict[str, Any] = {}
+        if wall_budget_seconds is not None:
+            extra["wall_budget_seconds"] = wall_budget_seconds
+        if attachments is not None or download_dir is not None:
+            from .runtime.run_contract import RunRequest
+    
+            extra["request"] = RunRequest(
+                goal=goal,
+                target=target,
+                max_steps=max_steps,
+                attachments=tuple(str(path) for path in (attachments or ())),
+                download_dir=str(download_dir) if download_dir is not None else None,
+            )
+        # OPS-38: every backend already reports its REAL prompt/completion
+        # tokens into `llm_policy`, and nothing in the shipped package read
+        # them -- so "what did this run cost?" had a true answer that never
+        # left the module. Measured as a delta around the run (never a reset,
+        # so a benchmark harness's own accounting is untouched) and disclosed
+        # as unattributable when a concurrent run makes the process-global
+        # counter ambiguous. A run reporting `total_tokens: 0` did not think,
+        # whatever else it claims -- the driverless degradation announces
+        # itself here.
+        from . import llm_policy as _llm_policy
+    
+        with _llm_policy.usage_window() as token_usage:
+            # THE AGENT LOOP NEVER ASKED WHETHER IT HAD BEEN HERE BEFORE.
+            # `_try_replay_fast_path` was consulted only by `execute()`
+            # (:987); an instrumented full `run()` against a real URL recorded
+            # REPLAY_FASTPATH_CALLS = 0. So the ~49% saving measured in
+            # `a23b72c` reached the single-capability surface only, while the
+            # agent loop -- where ~85% of wall time is driver round-trips --
+            # re-derived everything on every repeat visit.
+            #
+            # Consult before delegating, fall straight through on any miss, so
+            # a caller who never hits replay sees byte-identical behaviour.
+            # Reuses `_try_replay_fast_path` verbatim: its stored-column
+            # gating, its honest replayed/cache_hit labels, its derived-AND-
+            # guarded answer, and -- what makes this safe to extend beyond
+            # `execute()` -- its per-step policy gate, VERIFIED by execution:
+            # a `click` step returns allowed=False/consequential_replay_
+            # rejected and aborts the replay before any session opens, so a
+            # stored mutation can never be re-run.
+            #
+            # THREE THINGS THE AGENT SURFACE ADDS THAT `execute()` LACKS, all
+            # refused rather than guessed at: a file transfer is not a pure
+            # read; a caller-supplied policy means the caller wanted control;
+            # and with no target there is no domain to key the plan on, so
+            # guessing one would serve another site's plan.
+            replayed_result = None
+            if (
+>               bool(getattr(self.config, "enable_replay", True))
+                             ^^^^^^^^^^^
+                and target
+                and policy is None
+                and attachments is None
+                and download_dir is None
+            ):
+E           AttributeError: 'HydraSDK' object has no attribute 'config'
+
+hydra_aci\sdk.py:4755: AttributeError
+============================== warnings summary ===============================
+tests/challenges/test_real_browser_integration.py::test_bare_contenteditable_is_surfaced_as_typeable_input
+tests/probe/test_challenge_stop.py::TestChallengeEventsMalformedInput::test_none_challenge_events_is_not_detected
+tests/runtime/test_a_settings_change_is_an_interaction_clause.py::test_switching_a_setting_on_is_an_interaction_clause
+tests/runtime/test_the_readback_does_not_capture_the_answer.py::test_the_newest_real_evidence_still_wins
+tests/runtime/test_warm_mount_direct_fetch_duplicate.py::test_a_cached_direct_fetch_of_another_page_is_not_served_for_this_target
+tests/security/test_mutation_policy.py::test_finalization_signals_classify_into_gated_tier[meta2-destructive]
+tests/test_mcp_auto_admission.py::test_pinning_happens_before_the_process_is_ever_launched
+tests/test_mcp_bootstrap_tools.py::test_hydra_auth_connect_drives_the_real_login_orchestrator_with_vault_credentials
+  C:\Users\suraj\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\_pytest\unraisableexception.py:67: PytestUnraisableExceptionWarning: Exception ignored in: <function _ProactorBasePipeTransport.__del__ at 0x00000268404DF380>
+  
+  Traceback (most recent call last):
+    File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.13_3.13.3824.0_x64__qbz5n2kfra8p0\Lib\asyncio\proactor_events.py", line 116, in __del__
+      _warn(f"unclosed transport {self!r}", ResourceWarning, source=self)
+                                 ^^^^^^^^
+    File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.13_3.13.3824.0_x64__qbz5n2kfra8p0\Lib\asyncio\proactor_events.py", line 80, in __repr__
+      info.append(f'fd={self._sock.fileno()}')
+                        ~~~~~~~~~~~~~~~~~^^
+    File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.13_3.13.3824.0_x64__qbz5n2kfra8p0\Lib\asyncio\windows_utils.py", line 109, in fileno
+      raise ValueError("I/O operation on closed pipe")
+  ValueError: I/O operation on closed pipe
+  
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+    warnings.warn(pytest.PytestUnraisableExceptionWarning(msg))
+
+tests/challenges/test_real_browser_integration.py::test_bare_contenteditable_is_surfaced_as_typeable_input
+tests/runtime/test_a_settings_change_is_an_interaction_clause.py::test_switching_a_setting_on_is_an_interaction_clause
+tests/runtime/test_warm_mount_direct_fetch_duplicate.py::test_a_cached_direct_fetch_of_another_page_is_not_served_for_this_target
+  C:\Users\suraj\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\LocalCache\local-packages\Python313\site-packages\_pytest\unraisableexception.py:67: PytestUnraisableExceptionWarning: Exception ignored in: <function BaseSubprocessTransport.__del__ at 0x00000268404DD800>
+  
+  Traceback (most recent call last):
+    File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.13_3.13.3824.0_x64__qbz5n2kfra8p0\Lib\asyncio\base_subprocess.py", line 135, in __del__
+      _warn(f"unclosed transport {self!r}", ResourceWarning, source=self)
+                                 ^^^^^^^^
+    File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.13_3.13.3824.0_x64__qbz5n2kfra8p0\Lib\asyncio\base_subprocess.py", line 74, in __repr__
+      info.append(f'stdin={stdin.pipe}')
+                          ^^^^^^^^^^^^
+    File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.13_3.13.3824.0_x64__qbz5n2kfra8p0\Lib\asyncio\proactor_events.py", line 80, in __repr__
+      info.append(f'fd={self._sock.fileno()}')
+                        ~~~~~~~~~~~~~~~~~^^
+    File "C:\Program Files\WindowsApps\PythonSoftwareFoundation.Python.3.13_3.13.3824.0_x64__qbz5n2kfra8p0\Lib\asyncio\windows_utils.py", line 109, in fileno
+      raise ValueError("I/O operation on closed pipe")
+  ValueError: I/O operation on closed pipe
+  
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+    warnings.warn(pytest.PytestUnraisableExceptionWarning(msg))
+
+tests/test_data_api.py::test_run_stops_when_policy_signals_done
+tests/test_mcp_server.py::test_mcp_server_navigation_enables_control_primitives
+tests/test_sdk.py::test_compile_stage_includes_sniffer_tools_in_capability_catalog
+tests/test_sdk.py::test_sdk_mock_execute
+tests/test_sdk.py::test_execute_attaches_trace_verification_verdict
+tests/test_sdk.py::test_execute_logs_verification_failure_as_event
+  D:\hydra_aci\hydra_aci\sdk.py:2451: RuntimeWarning: coroutine 'AsyncMockMixin._execute_mock_call' was never awaited
+    continue
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_a_run_reports_what_it_spent.py::test_sdk_run_surfaces_the_token_usage_on_its_result
+FAILED tests/test_a_run_reports_what_it_spent.py::test_two_concurrent_runs_do_not_claim_each_others_tokens
+2 failed, 6606 passed, 14 skipped, 1 xfailed, 17 warnings in 2198.11s (0:36:38)
+DONE

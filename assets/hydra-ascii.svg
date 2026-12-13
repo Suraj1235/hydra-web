@@ -1,0 +1,10 @@
+<svg viewBox="0 0 860 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="HYDRA ACI ascii wordmark">
+  <title>HYDRA ACI</title>
+  <rect width="860" height="210" rx="20" fill="#0B0E13"/>
+  <text x="430" y="46" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="24" fill="#E7E2D5" xml:space="preserve">██╗  ██╗██╗   ██╗██████╗ ██████╗  █████╗    █████╗  ██████╗██╗</text>
+  <text x="430" y="76" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="24" fill="#E7E2D5" xml:space="preserve">██║  ██║╚██╗ ██╔╝██╔══██╗██╔══██╗██╔══██╗  ██╔══██╗██╔════╝██║</text>
+  <text x="430" y="106" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="24" fill="#E7E2D5" xml:space="preserve">███████║ ╚████╔╝ ██║  ██║██████╔╝███████║  ███████║██║     ██║</text>
+  <text x="430" y="136" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="24" fill="#E7E2D5" xml:space="preserve">██╔══██║  ╚██╔╝  ██║  ██║██╔══██╗██╔══██║  ██╔══██║██║     ██║</text>
+  <text x="430" y="166" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="24" fill="#E7E2D5" xml:space="preserve">██║  ██║   ██║   ██████╔╝██║  ██║██║  ██║  ██║  ██║╚██████╗██║</text>
+  <text x="430" y="196" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="24" fill="#E7E2D5" xml:space="preserve">╚═╝  ╚═╝   ╚═╝   ╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═╝  ╚═╝  ╚═╝ ╚═════╝╚═╝</text>
+</svg>

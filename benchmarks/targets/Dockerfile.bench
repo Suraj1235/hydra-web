@@ -1,0 +1,57 @@
+# benchmarks/targets/Dockerfile.bench
+#
+# Shared build SPEC for the self-hosted benchmark target services
+# (static-site, api-service, auth-service, dashboard, anti-bot-service).
+#
+# STATUS: this is a buildable SPEC, not yet wired into docker-compose.yml's
+# `build:` stanzas (those remain [TODO] placeholder `image:` pulls -- see
+# docker-compose.yml). Building/running this Dockerfile is entirely
+# OWNER-GATED (requires Docker); no test in this repo requires it to build.
+# It documents exactly what "implement the real service" means so the owner
+# can flesh out each target directory without re-deriving the contract.
+#
+# Usage (once a service's Python source exists under
+# benchmarks/targets/<service-name>/):
+#
+#   docker build \
+#     -f benchmarks/targets/Dockerfile.bench \
+#     --build-arg SERVICE_MODULE=api_service.app:app \
+#     -t bench-api-service:latest \
+#     benchmarks/targets/api-service
+#
+# Each service directory is expected to provide:
+#   requirements.txt   - pinned deps (fastapi, uvicorn, pyjwt, etc. as needed)
+#   <package>/app.py   - ASGI `app` object exposing the service's routes
+#   fixtures/          - any seed data specific to that service (read-only
+#                        mount preferred over baking into the image so
+#                        BENCH_SEED reruns don't require a rebuild)
+#
+# All services MUST:
+#   - bind only to 0.0.0.0 inside the container (compose maps to
+#     127.0.0.1:<port> on the host -- never exposed beyond loopback)
+#   - be fully deterministic for a fixed BENCH_SEED (no wall-clock-dependent
+#     data in responses that scorers/verifiers depend on)
+#   - expose GET /__bench__/reset and GET /__bench__/requestlog exactly like
+#     benchmarks/refapp/server.py's nonce/request-log surface, so
+#     RequestLogVerifier / NonceEchoVerifier work identically against a
+#     Dockerized target and the in-process refapp.
+
+FROM python:3.11-slim
+
+ARG SERVICE_MODULE
+ENV SERVICE_MODULE=${SERVICE_MODULE}
+ENV BENCH_SEED=42
+ENV PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+# [TODO] Each service's build context supplies its own requirements.txt.
+COPY requirements.txt /app/requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY . /app
+
+EXPOSE 80
+
+# [TODO] SERVICE_MODULE must be an ASGI import path, e.g. "api_service.app:app".
+CMD ["sh", "-c", "uvicorn ${SERVICE_MODULE} --host 0.0.0.0 --port 80"]

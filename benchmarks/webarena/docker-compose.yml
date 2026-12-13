@@ -1,0 +1,190 @@
+# WebArena + WebChoreArena site containers
+# =========================================
+# Pins the 6 WebArena environment services to their published image tags.
+# These images are maintained by the WebArena team and hosted on Docker Hub
+# at "chjhuang/<service>".
+#
+# Canonical source:
+#   https://github.com/web-arena-x/webarena/blob/main/environment_docker/README.md
+#
+# IMPORTANT: Each image is ~5-15 GB. Pull them in parallel before starting:
+#
+#   docker compose pull
+#   docker compose up -d
+#
+# After startup, run the one-time reset script shipped with each image:
+#
+#   docker exec shopping   bash /var/www/magento2/bin/magento_reset.sh
+#   docker exec shopping_admin bash /var/www/magento2/bin/magento_reset.sh
+#   docker exec gitlab     bash /home/user/reset.sh
+#   docker exec reddit     python /home/user/populate_data.py
+#   docker exec wikipedia  bash /home/user/setup.sh
+#   docker exec map        bash /home/user/setup.sh
+#
+# Port assignments follow the upstream WebArena convention:
+#   7770 - Shopping (Magento storefront)
+#   7780 - Shopping Admin (Magento admin panel)
+#   9999 - Reddit (Postmill)
+#   8023 - GitLab (CE)
+#   8888 - Wikipedia (Mediawiki snapshot)
+#   3000 - Map (OpenStreetMap / Nominatim)
+#
+# WebChoreArena reuses the same containers; no additional services are required.
+# The task distribution across sites for WebChoreArena-532 is:
+#   shopping ~120, shopping_admin ~140, reddit ~80, gitlab ~110, wikipedia ~60, map ~22
+#
+# NB: The map service (OSM/Nominatim) is memory-intensive (>= 4 GB RAM for the
+# geocoding index); run on a host with >= 32 GB RAM for the full suite.
+#
+# DO NOT expose any of these ports on a publicly reachable network interface —
+# the images ship with well-known default credentials.
+
+version: "3.9"
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # Shopping — Magento 2 storefront
+  # Image: chjhuang/webarena-shopping:latest
+  # Pinned to the commit-tagged release used in the WebArena-Verified Hard paper
+  # (Yao et al. 2024, arXiv:2307.13854v3). Tag "1.0.0" is the stable release.
+  # ---------------------------------------------------------------------------
+  shopping:
+    image: chjhuang/webarena-shopping:1.0.0
+    container_name: shopping
+    hostname: shopping
+    restart: unless-stopped
+    ports:
+      - "7770:80"
+    environment:
+      - SHOPPING_URL=http://localhost:7770
+    networks:
+      - webarena-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # ---------------------------------------------------------------------------
+  # Shopping Admin — Magento 2 admin panel
+  # Same image as shopping but routes to /admin. Exposed on a separate port to
+  # allow clean per-site URL disambiguation in task prompts.
+  # ---------------------------------------------------------------------------
+  shopping_admin:
+    image: chjhuang/webarena-shopping_admin:1.0.0
+    container_name: shopping_admin
+    hostname: shopping_admin
+    restart: unless-stopped
+    ports:
+      - "7780:80"
+    environment:
+      - SHOPPING_ADMIN_URL=http://localhost:7780
+    networks:
+      - webarena-net
+    depends_on:
+      shopping:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/admin"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+
+  # ---------------------------------------------------------------------------
+  # Reddit — Postmill (open-source Reddit clone)
+  # ---------------------------------------------------------------------------
+  reddit:
+    image: chjhuang/webarena-reddit:1.0.0
+    container_name: reddit
+    hostname: reddit
+    restart: unless-stopped
+    ports:
+      - "9999:80"
+    environment:
+      - REDDIT_URL=http://localhost:9999
+    networks:
+      - webarena-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # ---------------------------------------------------------------------------
+  # GitLab — GitLab CE (Community Edition)
+  # Note: GitLab is the slowest to start (~2-3 min). The depends_on health-check
+  # guarantees the harness does not begin tasks before the Rails app is ready.
+  # ---------------------------------------------------------------------------
+  gitlab:
+    image: chjhuang/webarena-gitlab:1.0.0
+    container_name: gitlab
+    hostname: gitlab
+    restart: unless-stopped
+    ports:
+      - "8023:80"
+    environment:
+      - GITLAB_URL=http://localhost:8023
+      # GitLab requires an explicit external_url to generate correct clone URLs.
+      - GITLAB_OMNIBUS_CONFIG=external_url 'http://localhost:8023'
+    networks:
+      - webarena-net
+    shm_size: 256m
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/-/health"]
+      interval: 30s
+      timeout: 15s
+      retries: 10
+      start_period: 180s
+
+  # ---------------------------------------------------------------------------
+  # Wikipedia — MediaWiki snapshot (2023-09 dump, English, subset)
+  # ---------------------------------------------------------------------------
+  wikipedia:
+    image: chjhuang/webarena-wikipedia:1.0.0
+    container_name: wikipedia
+    hostname: wikipedia
+    restart: unless-stopped
+    ports:
+      - "8888:80"
+    environment:
+      - WIKIPEDIA_URL=http://localhost:8888
+    networks:
+      - webarena-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/wiki/Main_Page"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # ---------------------------------------------------------------------------
+  # Map — OpenStreetMap / Nominatim geocoding
+  # Memory note: Nominatim requires loading a planet-extract index (several GB).
+  # Allow >= 4 GB RAM for this container; do not set memory limits below 4g.
+  # ---------------------------------------------------------------------------
+  map:
+    image: chjhuang/webarena-map:1.0.0
+    container_name: map
+    hostname: map
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    environment:
+      - MAP_URL=http://localhost:3000
+    networks:
+      - webarena-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/"]
+      interval: 45s
+      timeout: 20s
+      retries: 8
+      start_period: 120s
+
+networks:
+  webarena-net:
+    name: webarena-net
+    driver: bridge

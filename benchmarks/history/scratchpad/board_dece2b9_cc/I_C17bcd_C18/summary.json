@@ -1,0 +1,20 @@
+{
+  "n_tasks": 4,
+  "max_wall_applied": 0,
+  "raw_web": false,
+  "correct": 1,
+  "legacy_28_correct": 1,
+  "genuine_pass": 1,
+  "legacy_28_genuine_pass": 1,
+  "dump_grep_pass": 0,
+  "dump_grep_classes": [],
+  "derive_failed_classes": {},
+  "unscored_verifier_blocked": 0,
+  "unscored_classes": [],
+  "unscored_driver_absent": 0,
+  "driver_absent_classes": [],
+  "blocked": 1,
+  "structured_first_browser_false": {},
+  "kimi_est_usd": 0.0547,
+  "gemini_est_usd": 0.0
+}

@@ -1,0 +1,180 @@
+{
+  "schema_version": "1.0",
+  "suite_run_id": "49383840-bcf4-4962-9f67-df8e405a5764",
+  "generated_at": "2026-06-29T05:22:18.791894Z",
+  "mode": "dry_run",
+  "dry_run": true,
+  "competitive_evidence": false,
+  "usability_comparison": {
+    "candidate_adapter": "hydra",
+    "baseline_adapter": "browser_use",
+    "competitive_evidence": false,
+    "candidate_ai_usable_rate": 1.0,
+    "baseline_ai_usable_rate": 1.0,
+    "lift_percentage_points": 0.0,
+    "relative_lift": 1.0,
+    "notes": "dry_run_or_non_live_summary",
+    "candidate_eligible_tasks": 5,
+    "baseline_eligible_tasks": 5
+  },
+  "runs": [
+    {
+      "run_id": "ffc99154-dcaf-46c7-acb5-5eb71fc839cf",
+      "timestamp_iso": "2026-06-29T05:22:18.783142Z",
+      "adapter": "hydra",
+      "mode": "dry_run",
+      "competitive_evidence": false,
+      "pass_count": 5,
+      "skip_count": 0,
+      "fail_count": 0,
+      "total_wall_seconds": 0.0,
+      "total_est_tokens": 0,
+      "web_usability": {
+        "eligible_tasks": 5,
+        "ai_usable_tasks": 5,
+        "ai_usable_rate": 1.0,
+        "no_browser_usable_tasks": 5,
+        "no_browser_usable_rate": 1.0,
+        "browser_required_success_tasks": 0,
+        "browser_required_success_rate": 0.0,
+        "unknown_browser_success_tasks": 0
+      },
+      "tasks": [
+        {
+          "task_id": "T1",
+          "task_title": "list_products",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 0,
+          "browser_launched": false,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "dry-run: scorer result=True"
+        },
+        {
+          "task_id": "T2",
+          "task_title": "extract_price",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 0,
+          "browser_launched": false,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "dry-run: scorer result=True"
+        },
+        {
+          "task_id": "T3",
+          "task_title": "crawl_site",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 0,
+          "browser_launched": false,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "dry-run: scorer result=True"
+        },
+        {
+          "task_id": "T4",
+          "task_title": "fill_contact",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 0,
+          "browser_launched": false,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "dry-run: scorer result=True"
+        },
+        {
+          "task_id": "T5",
+          "task_title": "replay_repeat",
+          "adapter": "hydra",
+          "success": true,
+          "steps": 0,
+          "browser_launched": false,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "dry-run: scorer result=True"
+        }
+      ]
+    },
+    {
+      "run_id": "f9a537d5-74ea-413e-b492-b762ae1e2b4f",
+      "timestamp_iso": "2026-06-29T05:22:18.787789Z",
+      "adapter": "browser_use",
+      "mode": "dry_run",
+      "competitive_evidence": false,
+      "pass_count": 5,
+      "skip_count": 0,
+      "fail_count": 0,
+      "total_wall_seconds": 0.0,
+      "total_est_tokens": 0,
+      "web_usability": {
+        "eligible_tasks": 5,
+        "ai_usable_tasks": 5,
+        "ai_usable_rate": 1.0,
+        "no_browser_usable_tasks": 5,
+        "no_browser_usable_rate": 1.0,
+        "browser_required_success_tasks": 0,
+        "browser_required_success_rate": 0.0,
+        "unknown_browser_success_tasks": 0
+      },
+      "tasks": [
+        {
+          "task_id": "T1",
+          "task_title": "list_products",
+          "adapter": "browser_use",
+          "success": true,
+          "steps": 0,
+          "browser_launched": false,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "dry-run: scorer result=True"
+        },
+        {
+          "task_id": "T2",
+          "task_title": "extract_price",
+          "adapter": "browser_use",
+          "success": true,
+          "steps": 0,
+          "browser_launched": false,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "dry-run: scorer result=True"
+        },
+        {
+          "task_id": "T3",
+          "task_title": "crawl_site",
+          "adapter": "browser_use",
+          "success": true,
+          "steps": 0,
+          "browser_launched": false,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "dry-run: scorer result=True"
+        },
+        {
+          "task_id": "T4",
+          "task_title": "fill_contact",
+          "adapter": "browser_use",
+          "success": true,
+          "steps": 0,
+          "browser_launched": false,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "dry-run: scorer result=True"
+        },
+        {
+          "task_id": "T5",
+          "task_title": "replay_repeat",
+          "adapter": "browser_use",
+          "success": true,
+          "steps": 0,
+          "browser_launched": false,
+          "wall_clock_seconds": 0.0,
+          "est_tokens": 0,
+          "notes": "dry-run: scorer result=True"
+        }
+      ]
+    }
+  ]
+}

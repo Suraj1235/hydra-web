@@ -1,0 +1,120 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "BenchmarkResultRecord",
+  "description": "Schema for a single benchmark attempt record written to results.json. See docs/benchmarks/methodology.md §5.4 for the authoritative specification.",
+  "type": "object",
+  "required": [
+    "run_id",
+    "timestamp_iso",
+    "system",
+    "system_version",
+    "task_id",
+    "attempt",
+    "status",
+    "latency_s",
+    "steps",
+    "input_tokens",
+    "output_tokens",
+    "evaluator_pass"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "run_id": {
+      "type": "string",
+      "description": "UUID for the full benchmark run batch. All records from one invocation of runner.py share the same run_id."
+    },
+    "timestamp_iso": {
+      "type": "string",
+      "format": "date-time",
+      "description": "UTC start time of this attempt in ISO 8601 format."
+    },
+    "system": {
+      "type": "string",
+      "enum": ["hydra", "browser_use", "playwright", "playwright_stealth", "crawl4ai", "scrapling", "firecrawl", "lightpanda", "skyvern", "lavague", "agentql", "stagehand"],
+      "description": "Identifier for the system under test."
+    },
+    "system_version": {
+      "type": "string",
+      "description": "Pinned version string or git SHA recorded at adapter initialisation time."
+    },
+    "task_id": {
+      "type": "string",
+      "description": "Canonical task identifier matching tasks/tasks.yaml. e.g. task_01_static_extraction."
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Attempt index within the N-run set (1-indexed)."
+    },
+    "status": {
+      "type": "string",
+      "enum": ["success", "failure", "timeout", "error"],
+      "description": "Terminal status of this attempt. 'error' indicates a harness-level crash distinct from a task failure."
+    },
+    "error_message": {
+      "type": ["string", "null"],
+      "description": "Human-readable error description. Populated on failure/error/timeout; null otherwise."
+    },
+    "latency_s": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Wall-clock seconds elapsed from task dispatch to terminal state. Fixed at 120 if status is 'timeout'."
+    },
+    "steps": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Discrete agent actions (tool calls, browser interactions, HTTP requests) taken before reaching terminal state."
+    },
+    "input_tokens": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Total LLM input tokens consumed. 0 if the system does not expose usage data."
+    },
+    "output_tokens": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Total LLM output tokens consumed. 0 if the system does not expose usage data."
+    },
+    "evaluator_pass": {
+      "type": "boolean",
+      "description": "True if the automated evaluator judges the output as correct per the task's success definition."
+    },
+    "action_log": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "A single step record. Shape is adapter-defined but should include at minimum 'step_index' (int) and 'action_type' (string)."
+      },
+      "description": "Structured per-step action records emitted by the adapter. May be empty if the adapter does not support structured logging."
+    },
+    "hydra_metadata": {
+      "type": ["object", "null"],
+      "description": "Hydra-specific metrics. Populated only when system='hydra'; null for all other systems.",
+      "additionalProperties": false,
+      "properties": {
+        "compile_time_s": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Wall-clock seconds from hydra_aci.compile(url) call to first typed tool availability."
+        },
+        "cache_hit": {
+          "type": "boolean",
+          "description": "True if the fingerprint cache was used to skip discovery on this attempt."
+        },
+        "cache_miss_reason": {
+          "type": ["string", "null"],
+          "description": "Human-readable reason for cache miss (e.g. 'no_profile', 'drift_detected'). Null on cache hit."
+        },
+        "drift_detected": {
+          "type": "boolean",
+          "description": "True if the fingerprint cache detected layout drift and was invalidated."
+        },
+        "tools_compiled": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Number of typed tools produced by the compiler for this target URL."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,57 @@
+<svg viewBox="0 0 1400 460" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="HYDRA ACI: eight tentacle arms radiating like a terminal spinner">
+  <title>HYDRA ACI</title>
+  <defs>
+    <path id="arm" d="M-13 -34 C-20 -94 -7 -143 33 -178 C44 -187 57 -180 50 -168 C23 -141 15 -97 10 -36 C3 -31 -7 -31 -13 -34 Z"/>
+    <style>
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+      .arm { fill: #E7E2D5; }
+      @media (prefers-reduced-motion: no-preference) {
+        #bar { opacity: 0; animation: fadeIn .5s ease .05s forwards; }
+        .arm { opacity: 0; animation: fadeIn .4s ease both, wave 1.6s linear infinite; }
+        .a1 { animation-delay: .15s, 1.35s; }
+        .a2 { animation-delay: .21s, 1.55s; }
+        .a3 { animation-delay: .27s, 1.75s; }
+        .a4 { animation-delay: .33s, 1.95s; }
+        .a5 { animation-delay: .39s, 2.15s; }
+        .a6 { animation-delay: .45s, 2.35s; }
+        .a7 { animation-delay: .51s, 2.55s; }
+        .a8 { animation-delay: .57s, 2.75s; }
+        .rotor { animation: drift 150s linear infinite; transform-box: fill-box; transform-origin: center; }
+        #hub { opacity: 0; animation: fadeIn .5s ease .7s forwards; }
+        #dot { animation: pulse 2.4s ease-in-out 1.4s infinite; }
+      }
+      @keyframes fadeIn { to { opacity: 1; } }
+      @keyframes wave { 0%, 40%, 100% { opacity: 1; } 15% { opacity: .5; } }
+      @keyframes drift { to { transform: rotate(360deg); } }
+      @keyframes pulse { 50% { opacity: .45; } }
+    </style>
+  </defs>
+
+  <rect width="1400" height="460" rx="44" fill="#0B0E13"/>
+  <rect x="26" y="24" width="1348" height="412" rx="36" fill="none" stroke="#E7E2D5" stroke-opacity=".09"/>
+
+  <g id="bar">
+    <circle cx="66" cy="56" r="7" fill="#BE3D52"/>
+    <circle cx="94" cy="56" r="7" fill="#9AA4AE" fill-opacity=".55"/>
+    <circle cx="122" cy="56" r="7" fill="#5B9EC9"/>
+    <text class="mono" x="700" y="61" text-anchor="middle" font-size="14" font-weight="600" letter-spacing="2" fill="#7D8590">hydra aci &#8212; web capability compiler</text>
+    <path d="M46 84 H1354" stroke="#E7E2D5" stroke-opacity=".07"/>
+  </g>
+
+  <g transform="translate(700 262) scale(.86)">
+    <g class="rotor">
+      <use href="#arm" class="arm a1"/>
+      <use href="#arm" class="arm a2" transform="rotate(45)"/>
+      <use href="#arm" class="arm a3" transform="rotate(90)"/>
+      <use href="#arm" class="arm a4" transform="rotate(135)"/>
+      <use href="#arm" class="arm a5" transform="rotate(180)"/>
+      <use href="#arm" class="arm a6" transform="rotate(225)"/>
+      <use href="#arm" class="arm a7" transform="rotate(270)"/>
+      <use href="#arm" class="arm a8" transform="rotate(315)"/>
+    </g>
+    <g id="hub">
+      <circle r="27" fill="none" stroke="#E7E2D5" stroke-width="9"/>
+      <circle id="dot" r="9" fill="#BE3D52"/>
+    </g>
+  </g>
+</svg>

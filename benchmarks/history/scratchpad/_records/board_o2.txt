@@ -1,0 +1,159 @@
+driver: OK
+series: RAW-WEB (default; navigation left undone)
+=== C1 (api) === target=https://github.com/python/cpython
+[C1] status=completed browser=False method=None correct=False kind=unscored_verifier_blocked steps=4 wall=71.3s tok={'prompt_tokens': 10, 'completion_tokens': 725}
+=== C2 (api) === target=https://news.ycombinator.com
+Head 1: discovery exceeded the 18.0s wall-clock budget for https://news.ycombinator.com; returning partial results instead of hanging
+[C2] status=completed browser=False method=None correct=True kind=answered steps=7 wall=106.2s tok={'prompt_tokens': 18, 'completion_tokens': 2887}
+=== C3 (feed) === target=https://github.com/torvalds/linux
+[C3] status=completed browser=False method=None correct=True kind=answered steps=1 wall=23.3s tok={'prompt_tokens': 4, 'completion_tokens': 108}
+=== C4 (goal) === target=None
+Head 1: discovery exceeded the 18.0s wall-clock budget for https://python.org; returning partial results instead of hanging
+[C4] status=completed browser=False method=None correct=True kind=answered steps=1 wall=39.7s tok={'prompt_tokens': 4, 'completion_tokens': 138}
+=== C5 (goal) === target=None
+[C5] status=completed browser=False method=None correct=True kind=answered steps=1 wall=17.1s tok={'prompt_tokens': 4, 'completion_tokens': 126}
+=== C6 (synth) === target=https://www.python.org/
+Head 1: discovery exceeded the 18.0s wall-clock budget for https://www.python.org; returning partial results instead of hanging
+[C6] status=completed browser=False method=None correct=True kind=answered steps=6 wall=105.1s tok={'prompt_tokens': 14, 'completion_tokens': 1934}
+=== C7 (docs) === target=https://developer.mozilla.org
+Head 1: discovery exceeded the 18.0s wall-clock budget for https://developer.mozilla.org; returning partial results instead of hanging
+[C7] status=max_steps_reached browser=False method=None correct=True kind=answered steps=8 wall=111.4s tok={'prompt_tokens': 18, 'completion_tokens': 2450}
+=== C8 (know) === target=https://en.wikipedia.org
+Head 1: discovery exceeded the 18.0s wall-clock budget for https://en.wikipedia.org; returning partial results instead of hanging
+[C8] status=max_steps_reached browser=False method=None correct=True kind=answered steps=8 wall=105.5s tok={'prompt_tokens': 18, 'completion_tokens': 2759}
+=== C9 (filter) === target=https://books.toscrape.com
+Head 4: Hard ceiling hit — truncating dynamic tools from 114 to 92.
+Head 4: Hard ceiling hit — truncating dynamic tools from 102 to 92.
+Head 4: Hard ceiling hit — truncating dynamic tools from 96 to 92.
+Head 4: Hard ceiling hit — truncating dynamic tools from 96 to 92.
+[C9] status=completed browser=True method=None correct=True kind=answered steps=4 wall=148.8s tok={'prompt_tokens': 10, 'completion_tokens': 930}
+=== C10 (travel) === target=https://www.kayak.com/flights
+Head 4: Hard ceiling hit — truncating dynamic tools from 130 to 92.
+Head 4: Hard ceiling hit — truncating dynamic tools from 189 to 92.
+Head 4: Hard ceiling hit — truncating dynamic tools from 195 to 92.
+redundant-recompile guard: the tool menu was rebuilt after the last action -- refusing recompile (refusal 1 this run; the corrective-turn budget is what ends a driver that never adapts)
+actuator-preference guard fired: refused mutating js for 'evaluate_javascript' while an actuator was on the menu (redirect 1/2)
+redundant-recompile guard: the tool menu was rebuilt after the last action -- refusing recompile (refusal 2 this run; the corrective-turn budget is what ends a driver that never adapts)
+Head 4: Hard ceiling hit — truncating dynamic tools from 189 to 92.
+[C10] status=completed browser=True method=None correct=True kind=answered steps=6 wall=281.5s tok={'prompt_tokens': 24, 'completion_tokens': 6120}
+=== C11 (ticket) === target=https://www.ticketmaster.com
+Head 4: Hard ceiling hit — truncating dynamic tools from 103 to 92.
+read-substitution guard fired: 3 consecutive reads on an action goal (note 1/2)
+Head 4: Hard ceiling hit — truncating dynamic tools from 96 to 92.
+Head 5: Strict selector 'text=Undefined Disney Worlds Collide Concert Tour' failed. Triggering Scrapling-style adaptive locator...
+Head 4: Hard ceiling hit — truncating dynamic tools from 96 to 92.
+[C11] status=completed browser=True method=None correct=False kind=fail steps=15 wall=477.7s tok={'prompt_tokens': 34, 'completion_tokens': 5411}
+=== C12 (forum) === target=https://stackoverflow.com/questions/11227809
+Head 5: could not verify the connected peer for https://stackoverflow.com/questions/11227809 (browser response omitted the connected peer address) -- continuing, because an undetermined peer is not a forbidden one. A peer that IS reported and is non-public still fails.
+[C12] status=completed browser=True method=None correct=True kind=answered steps=1 wall=39.5s tok={'prompt_tokens': 4, 'completion_tokens': 655}
+=== C13 (forum) === target=https://news.ycombinator.com
+Head 4: Hard ceiling hit — truncating dynamic tools from 231 to 92.
+Head 4: Hard ceiling hit — truncating dynamic tools from 1601 to 92.
+Head 4: Hard ceiling hit — truncating dynamic tools from 1601 to 92.
+[C13] status=completed browser=True method=None correct=True kind=answered steps=3 wall=87.2s tok={'prompt_tokens': 8, 'completion_tokens': 1610}
+=== C14 (dev) === target=https://github.com/python/cpython
+[C14] status=failed browser=False method=None correct=True kind=answered steps=9 wall=98.3s tok={'prompt_tokens': 20, 'completion_tokens': 2172}
+=== C15 (wiki) === target=https://en.wikipedia.org/wiki/Wikipedia:Sandbox
+Head 4: Hard ceiling hit — truncating dynamic tools from 104 to 92.
+type: the write did not land -- the field still holds 333 character(s) and does not contain the requested value (hidden, readonly, disabled or detached control)
+actuator-preference guard fired: refused mutating js for 'evaluate_javascript' while an actuator was on the menu (redirect 1/2)
+Head 4: Hard ceiling hit — truncating dynamic tools from 104 to 92.
+type: the write did not land -- the field still holds 333 character(s) and does not contain the requested value (hidden, readonly, disabled or detached control)
+Head 5: Strict selector 'button[aria-label*="Show preview"], button[name*="Show preview"], button[id*="Show preview"], [role="button"][aria-label*="Show preview"], [aria-expanded][aria-label*="Show preview"]' failed. Triggering Scrapling-style adaptive locator...
+Head 5: Strict selector 'button[aria-label*="Show preview"], button[name*="Show preview"], button[id*="Show preview"], [role="button"][aria-label*="Show preview"], [aria-expanded][aria-label*="Show preview"]' failed. Triggering Scrapling-style adaptive locator...
+Head 5: Strict selector 'button[aria-label*="Show preview"], button[name*="Show preview"], button[id*="Show preview"], [role="button"][aria-label*="Show preview"], [aria-expanded][aria-label*="Show preview"]' failed. Triggering Scrapling-style adaptive locator...
+[C15] status=max_steps_reached browser=True method=None correct=True kind=answered steps=14 wall=290.8s tok={'prompt_tokens': 40, 'completion_tokens': 4357}
+=== C16 (map) === target=https://www.openstreetmap.org
+Head 1: discovery exceeded the 18.0s wall-clock budget for https://www.openstreetmap.org; returning partial results instead of hanging
+[C16] status=max_steps_reached browser=True method=None correct=True kind=answered steps=10 wall=238.9s tok={'prompt_tokens': 26, 'completion_tokens': 5275}
+=== C17a (form) === target=https://www.kff.org
+[C17a] status=completed browser=True method=None correct=True kind=answered steps=9 wall=191.7s tok={'prompt_tokens': 20, 'completion_tokens': 1355}
+=== C17b (signup) === target=https://github.com/signup
+[C17b] status=failed browser=True method=None correct=False kind=fail steps=0 wall=50.4s tok={'prompt_tokens': 2, 'completion_tokens': 33}
+=== C17c (settings) === target=https://www.mojeek.com
+redundant-recompile guard: the tool menu was rebuilt after the last action -- refusing recompile (refusal 1 this run; the corrective-turn budget is what ends a driver that never adapts)
+actuator-preference guard fired: refused mutating js for 'evaluate_javascript' while an actuator was on the menu (redirect 1/2)
+redundant-recompile guard: the tool menu was rebuilt after the last action -- refusing recompile (refusal 2 this run; the corrective-turn budget is what ends a driver that never adapts)
+Head 5: Strict selector 'button[aria-label*="Save"], button[name*="Save"], button[id*="Save"], [role="button"][aria-label*="Save"], [aria-expanded][aria-label*="Save"]' failed. Triggering Scrapling-style adaptive locator...
+[C17c] status=completed browser=True method=None correct=True kind=answered steps=10 wall=197.0s tok={'prompt_tokens': 28, 'completion_tokens': 2850}
+=== C17d (news) === target=https://www.theguardian.com/email-newsletters
+Head 4: Hard ceiling hit — truncating dynamic tools from 110 to 92.
+Head 4: Hard ceiling hit — truncating dynamic tools from 110 to 92.
+redundant-recompile guard: the tool menu was rebuilt after the last action -- refusing recompile (refusal 1 this run; the corrective-turn budget is what ends a driver that never adapts)
+Head 4: Hard ceiling hit — truncating dynamic tools from 111 to 92.
+redundant-recompile guard: the tool menu was rebuilt after the last action -- refusing recompile (refusal 2 this run; the corrective-turn budget is what ends a driver that never adapts)
+actuator-preference guard fired: refused mutating js for 'evaluate_javascript' while an actuator was on the menu (redirect 1/2)
+read-substitution guard fired: 3 consecutive reads on an action goal (note 1/2)
+Head 4: Hard ceiling hit — truncating dynamic tools from 111 to 92.
+redundant-recompile guard: the tool menu was rebuilt after the last action -- refusing recompile (refusal 3 this run; the corrective-turn budget is what ends a driver that never adapts)
+[C17d] status=completed browser=True method=None correct=True kind=answered steps=7 wall=234.6s tok={'prompt_tokens': 30, 'completion_tokens': 5519}
+=== C18 (multi) === target=https://www.wine.com/list/wine/7155
+[C18] status=failed browser=True method=None correct=False kind=fail steps=0 wall=45.7s tok={'prompt_tokens': 2, 'completion_tokens': 456}
+=== C19 (horizon) === target=https://books.toscrape.com
+Head 4: Hard ceiling hit — truncating dynamic tools from 114 to 92.
+Head 4: Hard ceiling hit — truncating dynamic tools from 114 to 92.
+Head 4: Hard ceiling hit — truncating dynamic tools from 115 to 92.
+Head 4: Hard ceiling hit — truncating dynamic tools from 115 to 92.
+Head 5: Strict selector 'text=The Bachelor Girl's Guide to Murder (Herringford and Watts Mysteries #1)' failed. Triggering Scrapling-style adaptive locator...
+Head 4: Hard ceiling hit — truncating dynamic tools from 115 to 92.
+Head 4: Hard ceiling hit — truncating dynamic tools from 111 to 92.
+Head 4: Hard ceiling hit — truncating dynamic tools from 111 to 92.
+[C19] status=completed browser=True method=None correct=True kind=answered steps=12 wall=223.0s tok={'prompt_tokens': 28, 'completion_tokens': 3764}
+=== C20 (js) === target=https://quotes.toscrape.com/js
+[C20] status=completed browser=True method=None correct=True kind=answered steps=1 wall=26.1s tok={'prompt_tokens': 4, 'completion_tokens': 199}
+=== C21 (reason) === target=https://www.wolframalpha.com
+Head 1: discovery exceeded the 18.0s wall-clock budget for https://www.wolframalpha.com; returning partial results instead of hanging
+[C21] status=completed browser=True method=None correct=True kind=answered steps=4 wall=92.2s tok={'prompt_tokens': 10, 'completion_tokens': 600}
+[C22] gemini answer='YES, the page shows a black vintage film camera, such as the folding camera in image 27.' correct=True tok={'prompt_tokens': 314, 'completion_tokens': 22}
+=== C23 (interact) === target=https://www.linkedin.com/jobs
+Head 4: Hard ceiling hit — truncating dynamic tools from 174 to 92.
+[C23] status=completed browser=True method=None correct=True kind=answered steps=3 wall=80.7s tok={'prompt_tokens': 8, 'completion_tokens': 573}
+=== C24 (confirm) === target=https://www.saucedemo.com
+redundant-recompile guard: the tool menu was rebuilt after the last action -- refusing recompile (refusal 1 this run; the corrective-turn budget is what ends a driver that never adapts)
+redundant-recompile guard: the tool menu was rebuilt after the last action -- refusing recompile (refusal 2 this run; the corrective-turn budget is what ends a driver that never adapts)
+actuator-preference guard fired: refused mutating js for 'evaluate_javascript' while an actuator was on the menu (redirect 1/2)
+[C24] status=completed browser=True method=None correct=True kind=answered steps=19 wall=320.0s tok={'prompt_tokens': 48, 'completion_tokens': 3295}
+=== C25 (dynamic) === target=https://www.eventbrite.com
+Head 4: Hard ceiling hit — truncating dynamic tools from 238 to 92.
+Head 5: background peer-verification check failed (downgraded, not fatal): DNS resolution failed: 
+Head 5: background peer-verification check failed (downgraded, not fatal): DNS resolution failed: 
+Head 4: Hard ceiling hit — truncating dynamic tools from 238 to 92.
+Head 5: Strict selector 'button[aria-label*="Continuar"], button[name*="Continuar"], button[id*="Continuar"], [role="button"][aria-label*="Continuar"], [aria-expanded][aria-label*="Continuar"]' failed. Triggering Scrapling-style adaptive locator...
+Head 5: Strict selector 'button[aria-label*="Continuar"], button[name*="Continuar"], button[id*="Continuar"], [role="button"][aria-label*="Continuar"], [aria-expanded][aria-label*="Continuar"]' failed. Triggering Scrapling-style adaptive locator...
+[C25] status=completed browser=True method=None correct=True kind=answered steps=13 wall=372.9s tok={'prompt_tokens': 34, 'completion_tokens': 6888}
+=== C26 (file-import-export) === target=https://www.ilovepdf.com/compress_pdf
+redundant-recompile guard: the tool menu was rebuilt after the last action -- refusing recompile (refusal 1 this run; the corrective-turn budget is what ends a driver that never adapts)
+actuator-preference guard fired: refused mutating js for 'evaluate_javascript' while an actuator was on the menu (redirect 1/2)
+redundant-recompile guard: the tool menu was rebuilt after the last action -- refusing recompile (refusal 2 this run; the corrective-turn budget is what ends a driver that never adapts)
+[C26] status=max_steps_reached browser=True correct=False steps=14 wall=408.6s
+{
+  "n_tasks": 29,
+  "raw_web": true,
+  "max_wall_applied": 0,
+  "runs": 1,
+  "correct": 24,
+  "legacy_28_correct": 24,
+  "genuine_pass": 24,
+  "genuine_pass_at_k": 24,
+  "unstable_classes": [],
+  "legacy_28_genuine_pass": 24,
+  "dump_grep_pass": 0,
+  "dump_grep_classes": [],
+  "derive_failed_classes": {
+    "C11": "inner-llm reported the answer absent on both attempts (up to a 24KB window)"
+  },
+  "unscored_verifier_blocked": 1,
+  "unscored_classes": [
+    "C1"
+  ],
+  "unscored_driver_absent": 0,
+  "driver_absent_classes": [],
+  "blocked": 0,
+  "structured_first_browser_false": {
+    "C1": false,
+    "C2": false,
+    "C3": false
+  },
+  "kimi_est_usd": 1.4127,
+  "gemini_est_usd": 0.0017
+}

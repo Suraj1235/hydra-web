@@ -1,0 +1,131 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# PyInstaller
+#  Usually these files are written by a python script from a template
+#  before PyInstaller builds the exe, so as to inject date/other infos into it.
+*.manifest
+*.spec
+
+# Installer logs
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pytest_cache/
+cover/
+
+# Environments
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Project Hydra specifics
+hydra_archive.db
+playwright_browsers/
+tmp/
+scratch/
+.studio/
+context_checkpoint.md
+test_hydra_archive.db
+
+# Local go-to-market drafts and launch materials.
+# Keep these on the local machine only; do not publish them to GitHub.
+gtm/
+
+# Internal build/roadmap plans. Root-anchored so public plans under docs/ stay visible.
+/plan.md
+/plan.*.md
+/plan-*.md
+/plan_*.md
+/PLAN.md
+/PLAN.*.md
+/PLAN-*.md
+/PLAN_*.md
+/HYDRA_MASTER_FIX_PLAN.md
+/HYDRA_MASTER_FIX_PLAN.*.md
+/HYDRA_MASTER_FIX_PLAN-*.md
+/HYDRA_MASTER_FIX_PLAN_*.md
+
+# Local credentials and private operator material.
+/credential.json
+/credential-*.json
+/credential.*.json
+/credentials.json
+/credentials-*.json
+/credentials.*.json
+/token.json
+/token-*.json
+/token.*.json
+/tokens.json
+/tokens-*.json
+/tokens.*.json
+/private/
+*.pem
+*.key
+
+# Test-generated SQLite databases.
+# Explicitly name the known test artifact and cover the general pattern
+# used by test fixtures; this does NOT affect hydra_archive.db which is
+# already listed above as a project-level ignore (untracked working file).
+test_hydra_cases_archive.db
+*_archive.db
+
+# Benchmark run artifacts.
+# Keep the top-level pointer files (benchmarks/results/latest.json,
+# REPORT.md) and any evidence package that has been deliberately committed;
+# ignore the per-run UUID subdirectories produced by local/dry-run churn.
+# Already-tracked evidence packages are unaffected (git ignores this rule
+# for tracked paths), so committed benchmark evidence stays in the repo.
+benchmarks/results/*/
+
+# Claude Code local state (workflow worktrees, etc.)
+.claude/
+
+# WebVoyager vendored data (third-party; redistribution not cleared)
+benchmarks/webvoyager/vendor/
+benchmarks/webvoyager/runs/
