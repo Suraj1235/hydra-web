@@ -523,6 +523,11 @@ RUNTIME_JS: Final = r"""
     const link = closest(el, 'a[href], area[href]');
     const newTarget = link ? attr(link, 'target') : (el.form && attr(el, 'formtarget') || (el.form && attr(el.form, 'target')));
     if (newTarget && !/^_(self|parent|top)$/i.test(newTarget)) s.newTab = true;
+    const submitter = t === 'button' ? (el.type || 'submit') === 'submit'
+      : t === 'input' && /^(submit|image)$/.test(inputType(el));
+    if (submitter && el.form && (el.form.noValidate || has(el, 'formnovalidate') || !matches(el.form, ':invalid'))) {
+      s.submits = true;
+    }
     const value = valueOf(el);
     if (value !== null && value !== undefined) s.value = cut(String(value), 2000);
     const next = t === 'input' ? nextG.call(el) : null;

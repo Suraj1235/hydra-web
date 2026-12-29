@@ -28,6 +28,7 @@ TYPE_PER_KEY_MAX: Final = 200  # longer text is inserted in one input event
 ACT_GRACE_S: Final = 0.05  # let the act's requests and navigation start
 NAVIGATION_START_S: Final = 0.3
 POPUP_WAIT_S: Final = 3.0  # a link that says it opens a new tab
+SUBMIT_WAIT_S: Final = 2.0  # a submit button's form to be held or answered
 UPLOAD_MAX_BYTES: Final = 100 * constants.MIB
 
 # Settle (§14.2). The composite only times weak steps; check() stays unsure for them.

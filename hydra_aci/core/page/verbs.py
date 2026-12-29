@@ -256,11 +256,16 @@ async def _click(page: HydraPage, step: HumanStep, handle: str | None, value: An
     await page.remember_before()
     x, y = await point_for(page, frame, ref)
     popups, dialogs, downloads = len(page.popups), len(page.dialogs), len(page.download_names)
+    holds, sent = page.capture.hold_count, page.capture.last_seq
     await click_at(page, x, y)
     await asyncio.sleep(config.ACT_GRACE_S)
     if state.get("newTab"):  # the new tab may take a moment to exist
         await _wait_for(lambda: len(page.popups) > popups or len(page.download_names) > downloads,
                         config.POPUP_WAIT_S)
+    elif state.get("submits"):  # a slow machine sends the form later; a held one must be in the report
+        await _wait_for(lambda: page.capture.hold_count > holds or len(page.dialogs) > dialogs or any(
+            r.status is not None and r.resource_type in ("document", "fetch", "xhr")
+            for r in page.capture.since(sent)), config.SUBMIT_WAIT_S)
     notes = []
     if len(page.popups) > popups:
         notes.append(await _new_tab(page, page.popups[-1], intended=bool(state.get("newTab"))))

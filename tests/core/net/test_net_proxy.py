@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import socket
 from collections.abc import AsyncIterator, Callable
 from urllib.parse import urlsplit
 
@@ -18,6 +19,25 @@ from hydra_aci.core.safety import CommitGate
 from hydra_aci.core.schema import IdentityMode
 
 pytestmark = pytest.mark.asyncio
+
+
+async def test_closing_does_not_wait_for_a_browser_that_stopped_reading(serve: Callable[..., LocalServer]) -> None:
+    """A browser can abandon a response half-read; shutting the proxy down must not hang on it."""
+
+    site = serve({"/big": Reply(body=bytes(32_000_000))})
+    proxy = PinningProxy(AddressGuard(AllowList.of(f"127.0.0.1:{site.port}")))
+    await proxy.start()
+    loop = asyncio.get_running_loop()
+    with socket.socket() as browser:
+        browser.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)
+        browser.setblocking(False)
+        await loop.sock_connect(browser, ("127.0.0.1", int(proxy.url.rsplit(":", 1)[1])))
+        request = f"GET http://127.0.0.1:{site.port}/big HTTP/1.1\r\nHost: 127.0.0.1:{site.port}\r\n\r\n"
+        await loop.sock_sendall(browser, request.encode())
+        assert await loop.sock_recv(browser, 100)  # the answer started; the rest stays unread
+        await asyncio.sleep(0.5)
+        async with asyncio.timeout(10):
+            await proxy.close()
 
 
 async def _ask(proxy: PinningProxy, raw: bytes) -> bytes:

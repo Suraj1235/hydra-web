@@ -101,7 +101,8 @@ async def test_a_secret_typed_in_a_goal_reaches_neither_the_model_nor_the_store(
     _, url = library(server)
     plan = 'r1 = call getBook(book_id="dune")\ndone answer="{r1.available} copies"'
     model = FakeModelProvider(plans=[plan, plan])
-    goal = (f"Sign in with password: s3cr3t!xy (PIN 9042) and tell me how many copies of Dune are "
+    # An 8-digit PIN: four digits turn up by chance in the random digests the model is sent.
+    goal = (f"Sign in with password: s3cr3t!xy (PIN 90421735) and tell me how many copies of Dune are "
             f"available at the city library ({url})?")
 
     async with api.Hydra(model, store_path=tmp_path / "store.db",
@@ -111,7 +112,7 @@ async def test_a_secret_typed_in_a_goal_reaches_neither_the_model_nor_the_store(
     sent = repr(model.calls)
     stored = b"".join(p.read_bytes() for p in tmp_path.rglob("*") if p.is_file())
     assert model.calls and "secret:goal_" in sent
-    for secret in ("s3cr3t!xy", "9042"):
+    for secret in ("s3cr3t!xy", "90421735"):
         assert secret not in sent
         assert secret.encode() not in stored
 

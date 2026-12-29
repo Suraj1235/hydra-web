@@ -17,6 +17,7 @@ import asyncio
 import contextlib
 import logging
 import re
+import weakref
 from collections import deque
 from dataclasses import dataclass
 
@@ -63,6 +64,7 @@ class PinningProxy:
         self._limit = asyncio.Semaphore(max_connections)
         self._server: asyncio.Server | None = None
         self._tasks: set[asyncio.Task[None]] = set()
+        self._writers: weakref.WeakSet[asyncio.StreamWriter] = weakref.WeakSet()  # both sides
         self._port = 0
 
     @property
@@ -83,6 +85,9 @@ class PinningProxy:
         self._server.close()
         for task in list(self._tasks):
             task.cancel()
+        # Abort, not close: buffered bytes for a peer that stopped reading would never drain.
+        for writer in list(self._writers):
+            writer.transport.abort()
         await asyncio.gather(*self._tasks, return_exceptions=True)
         await self._server.wait_closed()
         release_person_only_port(self._port)
@@ -96,9 +101,13 @@ class PinningProxy:
         await self.close()
 
     async def _accept(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        if self._server is None or not self._server.is_serving():  # accepted as the proxy closed
+            writer.transport.abort()
+            return
         task = asyncio.current_task()
         assert task is not None
         self._tasks.add(task)
+        self._writers.add(writer)
         try:
             async with self._limit:
                 await self._serve(reader, writer)
@@ -171,7 +180,9 @@ class PinningProxy:
         for address in addresses[:3]:
             try:
                 async with asyncio.timeout(CONNECT_S):
-                    return await asyncio.open_connection(address, port)
+                    reader, writer = await asyncio.open_connection(address, port)
+                self._writers.add(writer)
+                return reader, writer
             except (OSError, TimeoutError) as error:
                 last = error
         raise OSError(f"cannot connect to {host}:{port}: {last}")
