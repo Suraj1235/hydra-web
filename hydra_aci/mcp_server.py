@@ -37,6 +37,9 @@ Architecture
 * **Cancellation**: ``notifications/cancelled`` is handled by the shared engine
   so long-running requests can be cancelled by request id without embedding
   cancellation logic in each transport.
+* **Approval**: a financial or destructive pause is answered by the person on a
+  loopback page (:mod:`hydra_aci.person_approval`), never by a tool call. The
+  page link goes to their browser, terminal or this process's stderr.
 * **Progress**: request-scoped ``params._meta.progressToken`` values are
   surfaced as ``notifications/progress`` by the shared engine and printed as
   soon as they are yielded, before the final response when the tool is still
@@ -61,6 +64,7 @@ import logging
 from typing import Optional, Any, Dict
 
 from hydra_aci.mcp_engine import RealtimeMCPEngine
+from hydra_aci.person_approval import PersonApprovalGate, deliver_to_browser
 
 # Configure logging to write to stderr so it doesn't corrupt stdout JSONRPC
 logging.basicConfig(level=logging.INFO, stream=sys.stderr)
@@ -68,7 +72,8 @@ logger = logging.getLogger("hydra_aci.mcp_server")
 
 class StdioMCPServer:
     def __init__(self):
-        self.engine = RealtimeMCPEngine()
+        # The calling client reads this process's output: the approval link is never printed.
+        self.engine = RealtimeMCPEngine(approval_gate=PersonApprovalGate(deliver=deliver_to_browser))
         # Compatibility attributes for tests and callers that constructed the
         # old stdio server directly.  The engine owns the real state.
         self.sdk = self.engine.sdk

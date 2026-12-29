@@ -1,0 +1,3 @@
+{
+  "read-library-dune": "r1 = call getBook(book_id=\"dune\")\ndone answer=\"{r1.available} copies available\""
+}

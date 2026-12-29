@@ -1,0 +1,829 @@
+{
+ "today": "2026-12-29",
+ "cases": [
+  {
+   "lang": "en",
+   "goal": "Find flights from Seattle to Tokyo on January 12 for one adult",
+   "inputs": {
+    "origin": "Seattle",
+    "destination": "Tokyo",
+    "date": "2027-01-12",
+    "adults": 1
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Book the cheapest nonstop flight from Zurich to London Heathrow on 20 January 2027 for Nora Keller, nora.keller@example.test",
+   "inputs": {
+    "origin": "Zurich",
+    "destination": "London Heathrow",
+    "date": "2027-01-20",
+    "sort": "price",
+    "nonstop": true,
+    "max_stops": 0,
+    "person_name": "Nora Keller",
+    "email": "nora.keller@example.test"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Find a hotel in Lisbon from 12 to 15 March 2027 for 2 adults and 1 child",
+   "inputs": {
+    "location": "Lisbon",
+    "start_date": "2027-03-12",
+    "end_date": "2027-03-15",
+    "adults": 2,
+    "children": 1
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Book a room for 3 nights starting this Friday",
+   "inputs": {
+    "start_date": "2027-01-01",
+    "nights": 3,
+    "end_date": "2027-01-04"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Reserve a table for 4 at Bistro Lumen on 15 January 2027 at 19:00 under the name Nora Keller, phone +41 79 555 01 42",
+   "inputs": {
+    "covers": 4,
+    "date": "2027-01-15",
+    "time": "19:00",
+    "person_name": "Nora Keller",
+    "phone": "+41 79 555 01 42"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "I am leaving this Friday and coming back the Friday after",
+   "inputs": {
+    "depart_on": "2027-01-01",
+    "return_on": "2027-01-08"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Check the weather in Paris tomorrow",
+   "inputs": {
+    "location": "Paris",
+    "date": "2026-12-30"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "What did I spend last month?",
+   "inputs": {
+    "start_date": "2026-11-01",
+    "end_date": "2026-11-30"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Show my orders from the last 30 days",
+   "inputs": {
+    "start_date": "2026-11-29",
+    "end_date": "2026-12-29"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Remind me in 3 days",
+   "inputs": {
+    "date": "2027-01-01"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Schedule it for the day after tomorrow at 7 pm",
+   "inputs": {
+    "date": "2026-12-31",
+    "time": "19:00"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "headphones under $200, show the top 3",
+   "inputs": {
+    "max_price": 200,
+    "currency": "USD",
+    "limit": 3
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Convert 250 US dollars to Swiss francs",
+   "inputs": {
+    "amount": 250,
+    "currency": "USD",
+    "to_currency": "CHF"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Find laptops between $800 and $1,200",
+   "inputs": {
+    "min_price": 800,
+    "max_price": 1200,
+    "currency": "USD"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Get me a gift card worth fifty dollars",
+   "inputs": {
+    "amount": 50,
+    "currency": "USD",
+    "quantity": 1
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Add two of product SKU-4411 to my cart",
+   "inputs": {
+    "quantity": 2,
+    "product_id": "SKU-4411"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Where is my order #48213?",
+   "inputs": {
+    "order_id": "48213"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Track parcel 1Z999AA10123456784",
+   "inputs": {
+    "tracking_number": "1Z999AA10123456784"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Email the report to alex@example.com",
+   "inputs": {
+    "recipient": "alex@example.com"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Call me on 079 555 01 99",
+   "inputs": {
+    "phone": "079 555 01 99"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Update my address to Seestrasse 5, 8002 Zurich",
+   "inputs": {
+    "address": "Seestrasse 5, 8002 Zurich",
+    "postal_code": "8002",
+    "city": "Zurich"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Book the 07:30 spin class on Thursday 14 January 2027. My name is Nora Keller.",
+   "inputs": {
+    "time": "07:30",
+    "date": "2027-01-14",
+    "person_name": "Nora Keller"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Cheapest jazz evening in Basel in March 2027 with at least 2 seats",
+   "inputs": {
+    "sort": "price",
+    "location": "Basel",
+    "start_date": "2027-03-01",
+    "end_date": "2027-03-31",
+    "seats": 2
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Add up my data usage over 2026 in GB",
+   "inputs": {
+    "start_date": "2026-01-01",
+    "end_date": "2026-12-31"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "What was my Citylink bill for November 2026?",
+   "inputs": {
+    "start_date": "2026-11-01",
+    "end_date": "2026-11-30"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Book the Alpine room on 18 January 2027 from 14:00 for 2 hours",
+   "inputs": {
+    "date": "2027-01-18",
+    "time": "14:00",
+    "hours": 2,
+    "end_time": "16:00"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Order two Trail Water Bottles and one Pocket Camp Stove with express delivery",
+   "inputs": {
+    "items": [
+     {
+      "name": "Trail Water Bottles",
+      "quantity": 2
+     },
+     {
+      "name": "Pocket Camp Stove",
+      "quantity": 1
+     }
+    ]
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Put two Trail Water Bottles in my Northwind cart",
+   "inputs": {
+    "items": [
+     {
+      "name": "Trail Water Bottles",
+      "quantity": 2
+     }
+    ],
+    "quantity": 2
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Create a note titled 'Packing list' with these lines: passport, charger, rain jacket.",
+   "inputs": {
+    "title": "Packing list",
+    "lines": [
+     "passport",
+     "charger",
+     "rain jacket"
+    ]
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Plan a holiday for a family of four",
+   "inputs": {
+    "covers": 4
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Dinner for me and my wife tonight at 8",
+   "inputs": {
+    "covers": 2,
+    "date": "2026-12-29",
+    "time": "20:00"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Get tickets for me and 2 friends",
+   "inputs": {
+    "covers": 3
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Find a train on 14.02.2027 from Basel to Bern",
+   "inputs": {
+    "date": "2027-02-14",
+    "origin": "Basel",
+    "destination": "Bern"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "flights from london to paris tomorrow",
+   "inputs": {
+    "origin": "london",
+    "destination": "paris",
+    "date": "2026-12-30"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Fly ZRH to LHR on 3/4/2027",
+   "inputs": {
+    "origin": "ZRH",
+    "destination": "LHR",
+    "date": "2027-03-04"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Renew the library loan that is due first",
+   "inputs": {
+    "sort": "date"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Buy iPhone 15 Pro 256GB",
+   "inputs": {}
+  },
+  {
+   "lang": "en",
+   "goal": "Is version 2.0 of Quillbase out?",
+   "inputs": {}
+  },
+  {
+   "lang": "en",
+   "goal": "Show the Formula 1 race results",
+   "inputs": {}
+  },
+  {
+   "lang": "en",
+   "goal": "Once a week, check the exchange rates",
+   "inputs": {}
+  },
+  {
+   "lang": "en",
+   "goal": "Show me the two cheapest hotels in Rome",
+   "inputs": {
+    "limit": 2,
+    "sort": "price",
+    "location": "Rome"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Show departures after 6pm",
+   "inputs": {
+    "time_after": "18:00"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "I need to arrive before 10am on Monday",
+   "inputs": {
+    "time_before": "10:00",
+    "date": "2027-01-04"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Book a court between 2 and 4 pm on Saturday",
+   "inputs": {
+    "time_after": "14:00",
+    "time_before": "16:00",
+    "date": "2027-01-02"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Pay CHF 1'200.50 to the landlord",
+   "inputs": {
+    "amount": 1200.5,
+    "currency": "CHF"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Show my loans due next week",
+   "inputs": {
+    "start_date": "2027-01-04",
+    "end_date": "2027-01-10"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Set up a meeting on the 1st of next month",
+   "inputs": {
+    "date": "2027-01-01"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Any concerts this weekend in Geneva?",
+   "inputs": {
+    "start_date": "2027-01-02",
+    "end_date": "2027-01-03",
+    "location": "Geneva"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Refund me the 45 euros",
+   "inputs": {
+    "amount": 45,
+    "currency": "EUR"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Find a sofa with a budget of 2 lakh rupees",
+   "inputs": {
+    "max_price": 200000,
+    "currency": "INR"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Find 3 bedroom apartments under 1500",
+   "inputs": {
+    "bedrooms": 3,
+    "max_price": 1500
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Rent a car at Geneva Airport from Monday to Wednesday",
+   "inputs": {
+    "location": "Geneva Airport",
+    "start_date": "2027-01-04",
+    "end_date": "2027-01-06"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Buy one Aurora Ceramic Mug from Northwind Goods (http://127.0.0.2:8000/)",
+   "inputs": {
+    "quantity": 1,
+    "items": [
+     {
+      "name": "Aurora Ceramic Mug",
+      "quantity": 1
+     }
+    ],
+    "url": "http://127.0.0.2:8000/"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Order two bottles of 1 L olive oil from Daily Pantry",
+   "inputs": {
+    "quantity": 2
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Add three 1 L cartons of oat milk to the cart",
+   "inputs": {
+    "quantity": 3
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "List my Citylink bills for 2026",
+   "inputs": {
+    "start_date": "2026-01-01",
+    "end_date": "2026-12-31"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Open issue #12 in the repo octo/hello",
+   "inputs": {
+    "number": 12,
+    "repo": "octo/hello"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "What is 2 + 2?",
+   "inputs": {}
+  },
+  {
+   "lang": "en",
+   "goal": "Show me the sun and moon phases",
+   "inputs": {}
+  },
+  {
+   "lang": "en",
+   "goal": "Search for 'noise cancelling headphones' on Amazon",
+   "inputs": {
+    "text": "noise cancelling headphones"
+   }
+  },
+  {
+   "lang": "es",
+   "goal": "Busca vuelos de Madrid a Buenos Aires para dos adultos el próximo viernes",
+   "inputs": {
+    "origin": "Madrid",
+    "destination": "Buenos Aires",
+    "adults": 2,
+    "date": "2027-01-01"
+   }
+  },
+  {
+   "lang": "es",
+   "goal": "Reserva una mesa para 4 personas mañana a las 20:30",
+   "inputs": {
+    "covers": 4,
+    "date": "2026-12-30",
+    "time": "20:30"
+   }
+  },
+  {
+   "lang": "es",
+   "goal": "Hotel en Sevilla del 12 al 15 de marzo",
+   "inputs": {
+    "location": "Sevilla",
+    "start_date": "2027-03-12",
+    "end_date": "2027-03-15"
+   }
+  },
+  {
+   "lang": "es",
+   "goal": "Quiero el vuelo más barato de Bogotá a Lima dentro de 10 días",
+   "inputs": {
+    "origin": "Bogotá",
+    "destination": "Lima",
+    "sort": "price",
+    "date": "2027-01-08"
+   }
+  },
+  {
+   "lang": "es",
+   "goal": "Envía el informe a ana@example.com, a nombre de Ana García",
+   "inputs": {
+    "recipient": "ana@example.com",
+    "person_name": "Ana García"
+   }
+  },
+  {
+   "lang": "es",
+   "goal": "Cenar a las 8 de la tarde pasado mañana",
+   "inputs": {
+    "date": "2026-12-31",
+    "time": "20:00"
+   }
+  },
+  {
+   "lang": "fr",
+   "goal": "Trouve un vol Paris-Tokyo le 1er février pour une personne",
+   "inputs": {
+    "origin": "Paris",
+    "destination": "Tokyo",
+    "date": "2027-02-01",
+    "covers": 1
+   }
+  },
+  {
+   "lang": "fr",
+   "goal": "Réserve une table pour deux après-demain à 20h",
+   "inputs": {
+    "covers": 2,
+    "date": "2026-12-31",
+    "time": "20:00"
+   }
+  },
+  {
+   "lang": "fr",
+   "goal": "Train de Lyon à Marseille du 3 au 7 mai",
+   "inputs": {
+    "origin": "Lyon",
+    "destination": "Marseille",
+    "start_date": "2027-05-03",
+    "end_date": "2027-05-07"
+   }
+  },
+  {
+   "lang": "fr",
+   "goal": "Montre des vélos à moins de 50 euros, livraison dans 3 jours",
+   "inputs": {
+    "max_price": 50,
+    "currency": "EUR",
+    "date": "2027-01-01"
+   }
+  },
+  {
+   "lang": "de",
+   "goal": "Flug von Berlin nach München am 5. März für 2 Erwachsene",
+   "inputs": {
+    "origin": "Berlin",
+    "destination": "München",
+    "date": "2027-03-05",
+    "adults": 2
+   }
+  },
+  {
+   "lang": "de",
+   "goal": "Reserviere einen Tisch für übermorgen um halb acht abends",
+   "inputs": {
+    "date": "2026-12-31",
+    "time": "19:30"
+   }
+  },
+  {
+   "lang": "de",
+   "goal": "Hotel in Hamburg vom 3. bis 7. Mai, höchstens 120 € pro Nacht",
+   "inputs": {
+    "location": "Hamburg",
+    "start_date": "2027-05-03",
+    "end_date": "2027-05-07",
+    "max_price": 120,
+    "currency": "EUR"
+   }
+  },
+  {
+   "lang": "de",
+   "goal": "Ein Zug nächsten Montag um 9 Uhr",
+   "inputs": {
+    "date": "2027-01-04",
+    "time": "09:00"
+   }
+  },
+  {
+   "lang": "it",
+   "goal": "Cerca un volo da Roma a Milano domani per due persone",
+   "inputs": {
+    "origin": "Roma",
+    "destination": "Milano",
+    "date": "2026-12-30",
+    "covers": 2
+   }
+  },
+  {
+   "lang": "it",
+   "goal": "Prenota per due venerdì prossimo alle 21",
+   "inputs": {
+    "covers": 2,
+    "date": "2027-01-01",
+    "time": "21:00"
+   }
+  },
+  {
+   "lang": "pt",
+   "goal": "Voo de São Paulo para Lisboa em 5 de março para três adultos",
+   "inputs": {
+    "origin": "São Paulo",
+    "destination": "Lisboa",
+    "date": "2027-03-05",
+    "adults": 3
+   }
+  },
+  {
+   "lang": "pt",
+   "goal": "Amanhã às 15h, orçamento de R$ 300",
+   "inputs": {
+    "date": "2026-12-30",
+    "time": "15:00",
+    "max_price": 300,
+    "currency": "BRL"
+   }
+  },
+  {
+   "lang": "nl",
+   "goal": "Trein van Utrecht naar Amsterdam overmorgen",
+   "inputs": {
+    "origin": "Utrecht",
+    "destination": "Amsterdam",
+    "date": "2026-12-31"
+   }
+  },
+  {
+   "lang": "hi",
+   "goal": "मुझे कल के लिए दिल्ली से मुंबई की सबसे सस्ती फ्लाइट दिखाओ",
+   "inputs": {
+    "origin": "दिल्ली",
+    "destination": "मुंबई",
+    "sort": "price",
+    "date": "2026-12-30"
+   }
+  },
+  {
+   "lang": "hi",
+   "goal": "5 मार्च को 2 वयस्क के लिए होटल खोजो",
+   "inputs": {
+    "date": "2027-03-05",
+    "adults": 2
+   }
+  },
+  {
+   "lang": "hi",
+   "goal": "आज शाम 7 बजे 4 लोगों के लिए टेबल बुक करो",
+   "inputs": {
+    "date": "2026-12-29",
+    "time": "19:00",
+    "covers": 4
+   }
+  },
+  {
+   "lang": "hi",
+   "goal": "₹5,000 से कम के जूते दिखाओ",
+   "inputs": {
+    "max_price": 5000,
+    "currency": "INR"
+   }
+  },
+  {
+   "lang": "hi",
+   "goal": "पिछले महीने का बिल दिखाओ",
+   "inputs": {
+    "start_date": "2026-11-01",
+    "end_date": "2026-11-30"
+   }
+  },
+  {
+   "lang": "hi",
+   "goal": "अगले हफ्ते दो लोगों के लिए पुणे में कमरा",
+   "inputs": {
+    "location": "पुणे",
+    "start_date": "2027-01-04",
+    "end_date": "2027-01-10",
+    "covers": 2
+   }
+  },
+  {
+   "lang": "ja",
+   "goal": "東京から大阪まで明日2人で",
+   "inputs": {
+    "origin": "東京",
+    "destination": "大阪",
+    "date": "2026-12-30",
+    "covers": 2
+   }
+  },
+  {
+   "lang": "ja",
+   "goal": "来週の金曜日の午後7時に4名で予約して",
+   "inputs": {
+    "date": "2027-01-08",
+    "time": "19:00",
+    "covers": 4
+   }
+  },
+  {
+   "lang": "ja",
+   "goal": "5万円以下のホテルを探して",
+   "inputs": {
+    "max_price": 50000,
+    "currency": "JPY"
+   }
+  },
+  {
+   "lang": "ja",
+   "goal": "3月5日から3泊で京都のホテル",
+   "inputs": {
+    "start_date": "2027-03-05",
+    "nights": 3,
+    "end_date": "2027-03-08",
+    "location": "京都"
+   }
+  },
+  {
+   "lang": "zh",
+   "goal": "从北京到上海明天的航班",
+   "inputs": {
+    "origin": "北京",
+    "destination": "上海",
+    "date": "2026-12-30"
+   }
+  },
+  {
+   "lang": "zh",
+   "goal": "预订下周五晚上8点半的两人桌",
+   "inputs": {
+    "date": "2027-01-08",
+    "time": "20:30",
+    "covers": 2
+   }
+  },
+  {
+   "lang": "zh",
+   "goal": "三天后去深圳的机票",
+   "inputs": {
+    "destination": "深圳",
+    "date": "2027-01-01"
+   }
+  },
+  {
+   "lang": "zh",
+   "goal": "帮我找价格低于500元的耳机",
+   "inputs": {
+    "max_price": 500,
+    "currency": "CNY"
+   }
+  },
+  {
+   "lang": "ko",
+   "goal": "내일 서울에서 부산까지 가는 기차",
+   "inputs": {
+    "origin": "서울",
+    "destination": "부산",
+    "date": "2026-12-30"
+   }
+  },
+  {
+   "lang": "ko",
+   "goal": "3월 5일 2명 예약",
+   "inputs": {
+    "date": "2027-03-05",
+    "covers": 2
+   }
+  }
+ ]
+}

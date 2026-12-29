@@ -2,10 +2,19 @@
 
 This module is intentionally a transport shim over
 ``hydra_aci.mcp_engine.RealtimeMCPEngine``.  It handles HTTP framing, per-client
-``Mcp-Session-Id`` routing, a server-owned async loop runner, basic Origin
-validation for local use, and response encoding; each engine remains the owner
-of its MCP lifecycle, Hydra session, tools, request progress, in-flight
-cancellation, and list-change notifications.
+``Mcp-Session-Id`` routing, a server-owned async loop runner, request admission,
+and response encoding; each engine remains the owner of its MCP lifecycle, Hydra
+session, tools, request progress, in-flight cancellation, and list-change
+notifications.
+
+Admission (DNS rebinding and local web pages are the threats):
+
+* ``Host`` must be exactly one of the server's own names with its port
+  (127.0.0.1, localhost, [::1], the bound address) or an ``--allow-host`` value.
+* ``Origin``, when sent, must be exactly one of those names over http, or an
+  ``--allow-origin`` value.
+* With a bearer token configured, every request needs it, loopback included.
+  Only a CORS preflight, which browsers never send credentials with, is exempt.
 """
 
 from __future__ import annotations
@@ -13,7 +22,6 @@ from __future__ import annotations
 import argparse
 import asyncio
 import hmac
-import ipaddress
 import json
 import logging
 import os
@@ -36,11 +44,8 @@ MCP_PROTOCOL_VERSION_HEADER = "MCP-Protocol-Version"
 MAX_REQUEST_BYTES = 4 * 1024 * 1024
 
 # Config-driven bearer/shared-secret gate for authenticated Streamable HTTP.
-# When unset (the default), behavior is unchanged from Origin-allowlist-only
-# dev mode. When set, callers must either present a matching
-# ``Authorization: Bearer <token>`` header, or be a genuine loopback caller
-# (so local dev tooling that never sends an Authorization header keeps
-# working by default).
+# When unset (the default) only the Host and Origin checks apply. When set,
+# every caller must present ``Authorization: Bearer <token>``.
 MCP_HTTP_TOKEN_ENV_VAR = "HYDRA_MCP_HTTP_TOKEN"
 
 
@@ -172,13 +177,18 @@ class HydraMCPHTTPServer(ThreadingHTTPServer):
         path: str = DEFAULT_MCP_HTTP_PATH,
         allowed_origins: Optional[Iterable[str]] = None,
         http_token: Optional[str] = None,
+        allowed_hosts: Optional[Iterable[str]] = None,
     ) -> None:
         if engine is not None and engine_factory is not None:
             raise ValueError("Pass either engine or engine_factory, not both.")
 
         super().__init__(server_address, handler_class)
         self.endpoint_path = _normalize_path(path)
-        self.allowed_origins = {origin.rstrip("/") for origin in (allowed_origins or [])}
+        own_hosts = _own_hosts(str(server_address[0]), self.server_port)
+        self.allowed_hosts = own_hosts | {host.lower() for host in (allowed_hosts or [])}
+        self.allowed_origins = {f"http://{host}" for host in own_hosts} | {
+            origin.rstrip("/").lower() for origin in (allowed_origins or [])
+        }
         # Explicit constructor arg takes precedence; otherwise read the
         # ``HYDRA_MCP_HTTP_TOKEN`` env var fresh on every request check (see
         # ``MCPHTTPHandler._request_authenticated``) so it can be toggled at
@@ -289,6 +299,9 @@ class MCPHTTPHandler(BaseHTTPRequestHandler):
         if not self._is_endpoint_path():
             self._reject_early(HTTPStatus.NOT_FOUND)
             return
+        if not self._host_allowed():
+            self._reject_early(HTTPStatus.FORBIDDEN, "Host is not allowed")
+            return
         if not self._origin_allowed():
             self._reject_early(HTTPStatus.FORBIDDEN, "Origin is not allowed")
             return
@@ -347,15 +360,22 @@ class MCPHTTPHandler(BaseHTTPRequestHandler):
         if not self._is_endpoint_path():
             self.send_error(HTTPStatus.NOT_FOUND)
             return
+        if not self._host_allowed():
+            self.send_error(HTTPStatus.FORBIDDEN, "Host is not allowed")
+            return
         if not self._origin_allowed():
             self.send_error(HTTPStatus.FORBIDDEN, "Origin is not allowed")
+            return
+        preflight = self.headers.get("Origin") and self.headers.get("Access-Control-Request-Method")
+        if not preflight and not self._request_authenticated():
+            self.send_error(HTTPStatus.UNAUTHORIZED, "Authentication required")
             return
         self.send_response(HTTPStatus.NO_CONTENT)
         self.send_header("Allow", "POST, OPTIONS, DELETE")
         self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS, DELETE")
         self.send_header(
             "Access-Control-Allow-Headers",
-            "content-type, accept, mcp-session-id, mcp-protocol-version, last-event-id",
+            "authorization, content-type, accept, mcp-session-id, mcp-protocol-version, last-event-id",
         )
         self._write_origin_headers()
         self.end_headers()
@@ -363,6 +383,9 @@ class MCPHTTPHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         if not self._is_endpoint_path():
             self.send_error(HTTPStatus.NOT_FOUND)
+            return
+        if not self._host_allowed():
+            self.send_error(HTTPStatus.FORBIDDEN, "Host is not allowed")
             return
         if not self._origin_allowed():
             self.send_error(HTTPStatus.FORBIDDEN, "Origin is not allowed")
@@ -411,6 +434,9 @@ class MCPHTTPHandler(BaseHTTPRequestHandler):
     def do_DELETE(self) -> None:
         if not self._is_endpoint_path():
             self.send_error(HTTPStatus.NOT_FOUND)
+            return
+        if not self._host_allowed():
+            self.send_error(HTTPStatus.FORBIDDEN, "Host is not allowed")
             return
         if not self._origin_allowed():
             self.send_error(HTTPStatus.FORBIDDEN, "Origin is not allowed")
@@ -587,44 +613,36 @@ class MCPHTTPHandler(BaseHTTPRequestHandler):
     def _write_origin_headers(self) -> None:
         origin = self.headers.get("Origin")
         if origin and self._origin_allowed():
-            self.send_header("Access-Control-Allow-Origin", origin.rstrip("/"))
+            self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Vary", "Origin")
 
+    def _host_allowed(self) -> bool:
+        hosts = self.headers.get_all("Host") or []
+        return len(hosts) == 1 and hosts[0].strip().lower() in self.server.allowed_hosts
+
     def _origin_allowed(self) -> bool:
-        return _origin_allowed(
-            self.headers.get("Origin"),
-            allowed_origins=self.server.allowed_origins,
-        )
+        origins = self.headers.get_all("Origin") or []
+        if not origins:
+            return True  # not a browser; the Host and token checks still apply
+        return len(origins) == 1 and origins[0].strip().lower() in self.server.allowed_origins
 
     def _request_authenticated(self) -> bool:
         """Authenticated Streamable HTTP gate.
 
-        When no bearer token is configured (the default), behavior is
-        unchanged: every request is authenticated, exactly as before this
-        gate existed. When ``HYDRA_MCP_HTTP_TOKEN`` (or the server's
-        ``http_token`` constructor arg) is set:
-
-        - A request that presents an ``Authorization`` header must match
-          ``Bearer <token>`` exactly, or it is rejected -- this holds even
-          for loopback callers, so a caller that actively asserts a bad
-          credential is never let in on the strength of its address alone.
-        - A request with no ``Authorization`` header at all is allowed only
-          if it is a genuine loopback caller (127.0.0.1/::1/localhost),
-          preserving loopback dev-mode by default. Non-loopback callers with
-          no credential are rejected.
+        Without a configured token every request passes. With one
+        (``HYDRA_MCP_HTTP_TOKEN`` or the ``http_token`` argument) every request
+        must send ``Authorization: Bearer <token>``; a loopback address proves
+        nothing, since any local process and any rebound web page has one.
         """
         token = self._configured_http_token()
         if not token:
             return True
-
         headers = getattr(self, "headers", None)
         auth_header = headers.get("Authorization") if headers is not None else None
-        if auth_header:
-            return hmac.compare_digest(auth_header, f"Bearer {token}")
-
-        client_address = getattr(self, "client_address", None)
-        host = client_address[0] if client_address else None
-        return _is_loopback_host(host)
+        # Header bytes arrive latin-1 decoded; compare the raw bytes.
+        return bool(auth_header) and hmac.compare_digest(
+            str(auth_header).encode("latin-1", "replace"), f"Bearer {token}".encode("utf-8")
+        )
 
     def _configured_http_token(self) -> Optional[str]:
         server = getattr(self, "server", None)
@@ -645,6 +663,7 @@ def create_mcp_http_server(
     path: str = DEFAULT_MCP_HTTP_PATH,
     allowed_origins: Optional[Iterable[str]] = None,
     http_token: Optional[str] = None,
+    allowed_hosts: Optional[Iterable[str]] = None,
 ) -> HydraMCPHTTPServer:
     """Create a Hydra MCP HTTP server without starting ``serve_forever``."""
 
@@ -656,6 +675,7 @@ def create_mcp_http_server(
         path=path,
         allowed_origins=allowed_origins,
         http_token=http_token,
+        allowed_hosts=allowed_hosts,
     )
 
 
@@ -671,6 +691,15 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         help="Additional exact browser Origin allowed to call this local server. Repeatable.",
     )
     parser.add_argument(
+        "--allow-host",
+        action="append",
+        default=[],
+        help=(
+            "Additional exact Host header value (name:port) to accept, e.g. when "
+            "clients reach the server by another name. Repeatable."
+        ),
+    )
+    parser.add_argument(
         "--authorize",
         action="store_true",
         help="Grant Hydra advanced-capability authorization at server startup.",
@@ -679,10 +708,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         "--http-token",
         default=None,
         help=(
-            "Bearer token required from non-loopback callers (or any caller "
-            "that presents an Authorization header). Defaults to the "
-            f"{MCP_HTTP_TOKEN_ENV_VAR} env var; unset means dev-mode "
-            "(no authentication) for loopback callers."
+            "Bearer token every request must present. Defaults to the "
+            f"{MCP_HTTP_TOKEN_ENV_VAR} env var; unset means no authentication."
         ),
     )
     args = parser.parse_args(argv)
@@ -695,6 +722,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         path=args.path,
         allowed_origins=args.allow_origin,
         http_token=args.http_token,
+        allowed_hosts=args.allow_host,
     )
     logger.info("Starting Hydra MCP HTTP server at http://%s:%s%s", args.host, server.server_port, server.endpoint_path)
     try:
@@ -745,27 +773,15 @@ def _accepts(accept_header: Optional[str], media_type: str) -> bool:
     return "*/*" in accepted or top_level in accepted or media_type.lower() in accepted
 
 
-def _origin_allowed(origin: Optional[str], *, allowed_origins: Iterable[str]) -> bool:
-    if not origin:
-        return True
-    normalized = origin.rstrip("/")
-    if normalized in allowed_origins:
-        return True
-
-    parsed = urlparse(normalized)
-    host = (parsed.hostname or "").lower()
-    return parsed.scheme in {"http", "https"} and host in {"127.0.0.1", "localhost", "::1"}
-
-
-def _is_loopback_host(host: Optional[str]) -> bool:
-    if not host:
-        return False
-    if host.lower() == "localhost":
-        return True
-    try:
-        return ipaddress.ip_address(host).is_loopback
-    except ValueError:
-        return False
+def _own_hosts(bind_host: str, port: int) -> set[str]:
+    """The exact ``Host`` values that name this server."""
+    names = {"127.0.0.1", "localhost", "[::1]"}
+    if bind_host and bind_host not in {"0.0.0.0", "::"}:
+        names.add(f"[{bind_host}]" if ":" in bind_host else bind_host.lower())
+    hosts = {f"{name}:{port}" for name in names}
+    if port == 80:
+        hosts |= names
+    return hosts
 
 
 def _is_client_response(payload: Any) -> bool:

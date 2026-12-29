@@ -1,0 +1,94 @@
+{
+ "cases": [
+  {
+   "goal": "Where can I get the cheapest flight to Madrid?",
+   "known": false,
+   "stale": null,
+   "expected": "research"
+  },
+  {
+   "goal": "Compare hotel prices on harbourhouse.example and stays.example",
+   "known": true,
+   "stale": null,
+   "expected": "research"
+  },
+  {
+   "goal": "What is the status of my Northwind order?",
+   "known": true,
+   "stale": null,
+   "expected": "probe"
+  },
+  {
+   "goal": "How much data have I used this month?",
+   "known": true,
+   "stale": null,
+   "expected": "probe"
+  },
+  {
+   "goal": "List all my loans at the library",
+   "known": true,
+   "stale": null,
+   "expected": "procedure"
+  },
+  {
+   "goal": "Cancel my order at Northwind",
+   "known": true,
+   "stale": null,
+   "expected": "procedure"
+  },
+  {
+   "goal": "Apply for a library card",
+   "known": true,
+   "stale": null,
+   "expected": "negotiate"
+  },
+  {
+   "goal": "Register for the marathon on flexstudio.example",
+   "known": true,
+   "stale": null,
+   "expected": "negotiate"
+  },
+  {
+   "goal": "Record this as a command for next time",
+   "known": true,
+   "stale": null,
+   "expected": "build"
+  },
+  {
+   "goal": "Show me the news from the Gazette",
+   "known": true,
+   "stale": null,
+   "expected": "procedure"
+  },
+  {
+   "goal": "Find a recipe for lasagne on cooksite.example",
+   "known": false,
+   "stale": null,
+   "expected": "explore"
+  },
+  {
+   "goal": "Cuánto cuesta el vuelo a Roma en SkyHop?",
+   "known": true,
+   "stale": null,
+   "expected": "probe"
+  },
+  {
+   "goal": "Wie viele Bücher habe ich ausgeliehen?",
+   "known": true,
+   "stale": null,
+   "expected": "probe"
+  },
+  {
+   "goal": "明天天气怎么样？",
+   "known": true,
+   "stale": null,
+   "expected": "probe"
+  },
+  {
+   "goal": "Buy the jacket on outdoorshop.example",
+   "known": false,
+   "stale": null,
+   "expected": "explore"
+  }
+ ]
+}

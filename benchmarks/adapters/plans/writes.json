@@ -1,0 +1,11 @@
+{
+  "pub-openapi-renew": "r1 = call listLoans()\nr2 = observe r1 : Loan \"the loan due first\"\nw = call renewLoan(loan_id=r2.id)\ndone answer=\"{w.due}\"",
+  "pub-graphql-book": "r1 = call events(city=\"Zurich\", category=\"jazz\", from=\"2027-02-01\", to=\"2027-02-28\")\nr2 = observe r1 : Event \"cheapest jazz evening with at least 3 seats\"\nw = call bookTickets(eventId=r2.id, quantity=3, name=\"Nora Keller\", email=\"nora.keller@example.test\")\ndone answer=\"{w.id}\"",
+  "pub-mcp-book": "r1 = call list_rooms()\nr2 = observe r1 : Room \"the Lakeside room\"\nw = call book_room(room_id=r2.id, date=\"2027-01-20\", start=9, hours=3, name=\"Nora Keller\", email=\"nora.keller@example.test\")\ndone answer=\"{w.id}\"",
+  "write-events-tickets": "r1 = call events(city=\"Basel\", category=\"jazz\", from=\"2027-03-01\", to=\"2027-03-31\")\nr2 = observe r1 : Event \"cheapest jazz evening with at least 2 seats\"\nw = call bookTickets(eventId=r2.id, quantity=2, name=\"Nora Keller\", email=\"nora.keller@example.test\")\ndone answer=\"booking_reference={w.id}\"",
+  "write-library-renew": "r1 = call listLoans()\nr2 = observe r1 : Loan \"the loan due first\"\nw = call renewLoan(loan_id=r2.id)\ndone answer=\"new_due={w.due}\"",
+  "write-rooms-alpine": "r1 = call list_rooms()\nr2 = observe r1 : Room \"the Alpine room\"\nw = call book_room(room_id=r2.id, date=\"2027-01-18\", start=14, hours=2, name=\"Nora Keller\", email=\"nora.keller@example.test\")\ndone answer=\"booking_reference={w.id}\"",
+  "write-flights-cancel": "r1 = call list_my_trips()\nr2 = observe r1 : Trip \"the February flight to Barcelona\"\nw = call cancel_trip()\ndone answer=\"booking_reference={r2.reference}\"",
+  "write-intercept-hotel": "r1 = call search_rooms(checkin=\"2027-03-12\", checkout=\"2027-03-15\")\nr2 = observe r1 : Room \"the standard room\"\nw = call book_room(id=r2.id, checkin=\"2027-03-12\", checkout=\"2027-03-15\", name=\"Nora Keller\", email=\"nora.keller@example.test\")\ndone answer=\"{w.booking_reference}\"",
+  "write-intercept-pay": "w = call pay()\ndone answer=\"{w.payment_reference}\""
+}

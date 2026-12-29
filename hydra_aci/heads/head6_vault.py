@@ -19,6 +19,17 @@ When a durable key is present the vault encrypts both secrets and session
 cookies (AES-256-GCM) before writing them to disk.  The raw on-disk file
 therefore never contains plaintext secret values or plaintext cookie strings.
 
+Scope binding
+-------------
+Each secret is encrypted with its name and scope (domain, path, tool, session,
+placement, header, expiry) as associated data.  The scope is stored in clear
+text, but editing it -- or moving a ciphertext to another name -- makes the
+secret fail to decrypt, so the edit cannot release it to another host.  The
+file is written atomically with mode 0600.  Files written before this binding
+are upgraded in place the first time they load; older Hydra versions cannot
+read an upgraded file.  Edits made to an old file before its upgrade cannot be
+detected.
+
 Key identity / versioning
 --------------------------
 A non-secret HMAC-SHA256 tag derived from the key is stored as ``key_id`` in
@@ -50,6 +61,7 @@ so operators know to re-save with encryption enabled.
 """
 
 import base64
+import contextlib
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 import hashlib
@@ -58,11 +70,13 @@ import json
 import os
 import logging
 import secrets
+import tempfile
 from http import cookiejar as _cookiejar
 from types import MappingProxyType
 from typing import Any, Awaitable, Callable, Dict, List, Mapping, Optional, Union
 from urllib.parse import urlparse
 from urllib.request import Request as _UrlRequest
+from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 # Optional keyring import — graceful degradation when not installed.
@@ -96,6 +110,10 @@ class VaultKeyMismatchError(Exception):
 
 class SecretScopeError(PermissionError):
     """Raised when a scoped secret is requested outside its allowed scope."""
+
+
+class SecretIntegrityError(SecretScopeError):
+    """The stored name or scope no longer matches what the secret was sealed with."""
 
 
 class SecretExpiredError(SecretScopeError):
@@ -221,7 +239,11 @@ class RequestSigner:
                 continue
             if not self._vault.is_secret_allowed(key_name, **kwargs):
                 continue
-            value = self._vault.get_secret(key_name, **kwargs)
+            try:
+                value = self._vault.get_secret(key_name, **kwargs)
+            except SecretIntegrityError as exc:
+                logger.warning("Head 6: %s", exc)
+                continue
             items.append(
                 {
                     "key_name": key_name,
@@ -320,6 +342,42 @@ class RequestSigner:
         return _redact(value)
 
 
+#: Marks a ciphertext sealed with associated data. Base64 never contains ':', so
+#: entries written before the binding are still recognised -- and stripping the
+#: marker from a bound entry only makes it fail authentication.
+_BOUND_PREFIX = "v2:"
+_COOKIE_AAD = b'{"hydra_vault":2,"cookies":true}'
+
+
+def _secret_aad(key_name: str, metadata: Any) -> bytes:
+    """What a secret is sealed to: its name and its whole scope."""
+    return json.dumps(
+        {"hydra_vault": 2, "name": key_name, "scope": metadata or {}},
+        sort_keys=True,
+        separators=(",", ":"),
+        default=str,
+    ).encode("utf-8")
+
+
+def _write_private_json(path: str, document: Dict[str, Any]) -> None:
+    """Replace *path* atomically with *document*, readable by its owner only."""
+    target = os.path.realpath(path)  # keep a symlinked vault a symlink
+    directory = os.path.dirname(target)
+    os.makedirs(directory, exist_ok=True)
+    descriptor, temporary = tempfile.mkstemp(prefix=".vault-", suffix=".tmp", dir=directory)
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+            if hasattr(os, "fchmod"):
+                os.fchmod(handle.fileno(), 0o600)
+            json.dump(document, handle)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, target)
+    finally:
+        with contextlib.suppress(OSError):
+            os.unlink(temporary)
+
+
 def _derive_key_id(key: bytes) -> str:
     """Return a non-secret HMAC-SHA256 tag for ``key``.
 
@@ -361,6 +419,12 @@ def _derive_key_from_passphrase(
         p=_SCRYPT_P,
         dklen=_SCRYPT_DKLEN,
     )
+
+
+# Public names for the primitives ``core.safety.vault`` reuses.
+derive_key_from_passphrase = _derive_key_from_passphrase
+derive_key_id = _derive_key_id
+write_private_json = _write_private_json
 
 
 class SecurityVault:
@@ -612,20 +676,24 @@ class SecurityVault:
     # Internal helpers
     # ------------------------------------------------------------------
 
+    def _seal(self, plaintext: bytes, aad: bytes) -> str:
+        nonce = os.urandom(12)
+        ciphertext = self.aesgcm.encrypt(nonce, plaintext, aad)
+        return _BOUND_PREFIX + base64.b64encode(nonce + ciphertext).decode("utf-8")
+
+    def _unseal(self, payload: str, aad: bytes) -> bytes:
+        """Decrypt a bound payload, or one written before binding existed."""
+        bound = payload.startswith(_BOUND_PREFIX)
+        raw = base64.b64decode(payload[len(_BOUND_PREFIX):] if bound else payload)
+        return self.aesgcm.decrypt(raw[:12], raw[12:], aad if bound else None)
+
     def _encrypt_blob(self, data: Any) -> str:
         """Serialize *data* to JSON, encrypt it, and return a base64 string."""
-        plaintext = json.dumps(data).encode("utf-8")
-        nonce = os.urandom(12)
-        ciphertext = self.aesgcm.encrypt(nonce, plaintext, None)
-        return base64.b64encode(nonce + ciphertext).decode("utf-8")
+        return self._seal(json.dumps(data).encode("utf-8"), _COOKIE_AAD)
 
     def _decrypt_blob(self, encoded: str) -> Any:
         """Decode and decrypt a blob produced by :meth:`_encrypt_blob`."""
-        raw = base64.b64decode(encoded)
-        nonce = raw[:12]
-        ciphertext = raw[12:]
-        plaintext = self.aesgcm.decrypt(nonce, ciphertext, None)
-        return json.loads(plaintext.decode("utf-8"))
+        return json.loads(self._unseal(encoded, _COOKIE_AAD).decode("utf-8"))
 
     # ------------------------------------------------------------------
     # Disk I/O
@@ -654,12 +722,15 @@ class SecurityVault:
                     metadata = data.get("secret_metadata", {})
                     self.secret_metadata = metadata if isinstance(metadata, dict) else {}
                     raw_cookies = data.get("cookies")
+                    cookies_ok = True
                     if raw_cookies is not None:
-                        self._load_cookies_field(raw_cookies)
+                        cookies_ok = self._load_cookies_field(raw_cookies)
                 else:
                     # Very old format: bare dict of secrets, no metadata.
                     self.store = data
                     self.secret_metadata = {}
+                    raw_cookies, cookies_ok = None, True
+                self._bind_old_entries(raw_cookies, cookies_ok)
             except VaultKeyMismatchError:
                 raise
             except Exception as e:
@@ -669,14 +740,39 @@ class SecurityVault:
                     e,
                 )
 
-    def _load_cookies_field(self, raw_cookies: Any) -> None:
+    def _bind_old_entries(self, raw_cookies: Any, cookies_ok: bool) -> None:
+        """Bind entries written without associated data to their scope and save.
+
+        Only when every entry decrypts: rewriting after a failure (a wrong key
+        on a file with no key_id) would stamp the wrong key onto the file.
+        """
+        old = [
+            name for name, payload in self.store.items()
+            if isinstance(payload, str) and not payload.startswith(_BOUND_PREFIX)
+        ]
+        old_cookies = isinstance(raw_cookies, str) and not raw_cookies.startswith(_BOUND_PREFIX)
+        if not (old or old_cookies) or not cookies_ok:
+            return
+        failed = False
+        for name in old:
+            aad = _secret_aad(name, self.secret_metadata.get(name))
+            try:
+                self.store[name] = self._seal(self._unseal(self.store[name], aad), aad)
+            except Exception as exc:  # noqa: BLE001 - leave the entry as it was
+                logger.warning("Head 6: cannot upgrade secret %r (%s).", name, type(exc).__name__)
+                failed = True
+        if not failed:
+            self._save_to_disk()
+            logger.info("Head 6: bound stored secrets to their scope in %s", self.storage_path)
+
+    def _load_cookies_field(self, raw_cookies: Any) -> bool:
         """Decode the cookies field from disk, handling both encrypted (new) and
-        plaintext (legacy) formats."""
+        plaintext (legacy) formats. False when the field could not be read."""
         if isinstance(raw_cookies, str):
             # New format: encrypted blob (base64-encoded nonce+ciphertext).
             try:
                 self.session_cookies = self._decrypt_blob(raw_cookies)
-                return
+                return True
             except Exception as exc:
                 logger.warning(
                     "Head 6: Failed to decrypt cookie blob (%s); attempting "
@@ -693,31 +789,26 @@ class SecurityVault:
                 "Cookies will be encrypted on next save."
             )
             self.session_cookies = raw_cookies
-        else:
-            logger.warning(
-                "Head 6: Unrecognised cookie field format (%s); ignoring.",
-                type(raw_cookies).__name__,
-            )
+            return True
+        logger.warning(
+            "Head 6: Unrecognised cookie field format (%s); ignoring.",
+            type(raw_cookies).__name__,
+        )
+        return False
 
     def _save_to_disk(self):
         if self.storage_path:
             try:
-                os.makedirs(
-                    os.path.dirname(os.path.abspath(self.storage_path)),
-                    exist_ok=True,
+                _write_private_json(
+                    self.storage_path,
+                    {
+                        "secrets": self.store,
+                        "secret_metadata": self.secret_metadata,
+                        "cookies": self._encrypt_blob(self.session_cookies),
+                        "key_id": self._key_id,
+                        "key_version": self._key_version,
+                    },
                 )
-                encrypted_cookies = self._encrypt_blob(self.session_cookies)
-                with open(self.storage_path, "w") as f:
-                    json.dump(
-                        {
-                            "secrets": self.store,
-                            "secret_metadata": self.secret_metadata,
-                            "cookies": encrypted_cookies,
-                            "key_id": self._key_id,
-                            "key_version": self._key_version,
-                        },
-                        f,
-                    )
             except Exception as e:
                 logger.error(
                     "Head 6: Failed to save vault to %s: %s",
@@ -754,31 +845,26 @@ class SecurityVault:
             )
 
         new_aesgcm = AESGCM(new_key)
-        new_store: Dict[str, str] = {}
-
-        # Re-encrypt each secret under the new key.
-        for secret_name, old_payload_b64 in self.store.items():
+        plaintexts: Dict[str, bytes] = {}
+        for secret_name, payload in self.store.items():
+            aad = _secret_aad(secret_name, self.secret_metadata.get(secret_name))
             try:
-                old_raw = base64.b64decode(old_payload_b64)
-                old_nonce = old_raw[:12]
-                old_ct = old_raw[12:]
-                plaintext = self.aesgcm.decrypt(old_nonce, old_ct, None)
+                plaintexts[secret_name] = self._unseal(payload, aad)
             except Exception as exc:
                 raise RuntimeError(
                     f"rotate_key: failed to decrypt existing secret {secret_name!r}: "
                     f"{exc}"
                 ) from exc
 
-            new_nonce = os.urandom(12)
-            new_ct = new_aesgcm.encrypt(new_nonce, plaintext, None)
-            new_store[secret_name] = base64.b64encode(new_nonce + new_ct).decode("utf-8")
-
-        # Swap in the new key material.
+        # Swap in the new key material, then re-seal each secret under it.
         self.key = new_key
         self.aesgcm = new_aesgcm
         self._key_id = _derive_key_id(new_key)
         self._key_version += 1
-        self.store = new_store
+        self.store = {
+            name: self._seal(value, _secret_aad(name, self.secret_metadata.get(name)))
+            for name, value in plaintexts.items()
+        }
 
         # Persist immediately if we have a storage path.
         self._save_to_disk()
@@ -1133,11 +1219,6 @@ class SecurityVault:
     ):
         """Encrypts and stores a secret in the vault."""
         logger.info("Head 6: Storing and encrypting secret for '%s'", key_name)
-        nonce = os.urandom(12)
-        encrypted = self.aesgcm.encrypt(nonce, secret_value.encode("utf-8"), None)
-        # Store as base64-encoded string: nonce + ciphertext
-        payload = base64.b64encode(nonce + encrypted).decode("utf-8")
-        self.store[key_name] = payload
         metadata = self._build_secret_metadata(
             scope=scope,
             domain=domain,
@@ -1147,6 +1228,9 @@ class SecurityVault:
             expires_at=expires_at,
             ttl_seconds=ttl_seconds,
             now=now,
+        )
+        self.store[key_name] = self._seal(
+            secret_value.encode("utf-8"), _secret_aad(key_name, metadata)
         )
         if metadata:
             self.secret_metadata[key_name] = metadata
@@ -1178,11 +1262,16 @@ class SecurityVault:
             now=now,
         )
 
-        payload_bytes = base64.b64decode(self.store[key_name])
-        nonce = payload_bytes[:12]
-        ciphertext = payload_bytes[12:]
-
-        decrypted = self.aesgcm.decrypt(nonce, ciphertext, None)
+        try:
+            decrypted = self._unseal(
+                self.store[key_name],
+                _secret_aad(key_name, self.secret_metadata.get(key_name)),
+            )
+        except InvalidTag as exc:
+            raise SecretIntegrityError(
+                f"Secret {key_name!r} does not match its stored name and scope; "
+                "the vault file was changed outside Hydra. Store the secret again."
+            ) from exc
         return decrypted.decode("utf-8")
 
     async def use_secret_async(

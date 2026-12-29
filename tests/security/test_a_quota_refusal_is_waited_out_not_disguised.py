@@ -7,13 +7,10 @@ an exhausted quota with 401/403 instead of 429, carrying `Retry-After` or
 including /robots.txt. But that knowledge was wired into ONE consumer -- the
 robots.txt fetch's interpretation -- and the general request path never saw it.
 
-So on the general path a quota 403 fell into `_refusal_invites_a_browser` and
-Hydra asked again as Chrome. Same IP, same exhausted quota, second refusal
-guaranteed: an identity swap is the wrong answer to a signal that already told
-us exactly how to succeed. The 429 branch already carried that reasoning in a
-comment ("asking again immediately under a browser identity is the wrong
-answer to the right signal") -- it just could not recognise a rate limit that
-did not say 429.
+So on the general path a quota 403 was answered by asking again as Chrome (an
+escalation Hydra has since removed altogether). Same IP, same exhausted quota,
+second refusal guaranteed: the signal already said exactly how to succeed -- wait
+-- but the general path could not recognise a rate limit that did not say 429.
 
 BOUNDED, because nobody is watching: at most 3 waits and at most 30 seconds of
 total back-pressure per request, after which the refusal is returned as the
@@ -24,7 +21,7 @@ from __future__ import annotations
 import pytest
 
 from hydra_aci.egress import (
-    BROWSER_ESCALATION_USER_AGENT,
+    DEFAULT_USER_AGENT,
     EgressPolicy,
     looks_like_rate_limit,
 )
@@ -93,9 +90,7 @@ def test_the_predicate_is_shared_not_re_implemented() -> None:
 
 @pytest.mark.asyncio
 async def test_a_quota_403_is_waited_out_instead_of_re_asked_as_a_browser() -> None:
-    """THE DEFECT. Today this 403 escalates the User-Agent: a second request,
-    the same exhausted quota, and a disguise recorded against a run that never
-    needed one."""
+    """A quota 403 is waited out and re-asked under the same honest identity."""
     client = QuotaClient(refusals=1)
     policy = EgressPolicy(resolver=public_resolver)
     slept: list[float] = []
@@ -110,7 +105,7 @@ async def test_a_quota_403_is_waited_out_instead_of_re_asked_as_a_browser() -> N
     assert response.status_code == 200
     assert slept == [1.0], "the host said Retry-After: 1 and nothing waited"
     assert escalated is False, "a quota limit is not an identity problem"
-    assert BROWSER_ESCALATION_USER_AGENT not in client.user_agents
+    assert client.user_agents == [DEFAULT_USER_AGENT] * 2
 
 
 @pytest.mark.asyncio
@@ -132,9 +127,8 @@ async def test_a_plain_429_still_works_exactly_as_before() -> None:
 
 
 @pytest.mark.asyncio
-async def test_a_plain_403_with_no_quota_signal_still_escalates() -> None:
-    """The measured Treasury/SEC wall IS an identity problem, and the UA
-    escalation is the right answer to it. Narrowing must not disarm that."""
+async def test_a_plain_403_with_no_quota_signal_is_the_answer() -> None:
+    """A WAF refusal is not answered by pretending to be someone else."""
 
     class WallClient:
         def __init__(self) -> None:
@@ -142,10 +136,7 @@ async def test_a_plain_403_with_no_quota_signal_still_escalates() -> None:
 
         async def request(self, _m: str, _u: str, **kwargs: object) -> FakeResponse:
             headers = dict(kwargs.get("headers") or {})  # type: ignore[arg-type]
-            agent = _sent_user_agent(headers)
-            self.user_agents.append(agent)
-            if "Chrome" in agent and "compatible" not in agent:
-                return FakeResponse(200)
+            self.user_agents.append(_sent_user_agent(headers))
             return FakeResponse(403)  # no Retry-After, no X-RateLimit-Remaining
 
     client = WallClient()
@@ -155,9 +146,9 @@ async def test_a_plain_403_with_no_quota_signal_still_escalates() -> None:
         client, "GET", "https://example.com/api", headers={}, sleep=_no_sleep
     )
 
-    assert response.status_code == 200
-    assert escalated is True
-    assert client.user_agents[-1] == BROWSER_ESCALATION_USER_AGENT
+    assert response.status_code == 403
+    assert escalated is False
+    assert client.user_agents == [DEFAULT_USER_AGENT]
 
 
 @pytest.mark.asyncio
@@ -177,11 +168,8 @@ async def test_the_back_pressure_is_bounded_by_attempts() -> None:
 
     assert response.status_code == 403
     assert len(slept) == 3, slept
-    # One original + three bounded waits, and then -- and only then -- the
-    # pre-existing identity escalation as the last resort it always was.
-    assert len(client.user_agents) == 5, client.user_agents
-    assert client.user_agents[:4] != [BROWSER_ESCALATION_USER_AGENT] * 4
-    assert client.user_agents[4] == BROWSER_ESCALATION_USER_AGENT
+    # One original + three bounded waits, every one under the honest identity.
+    assert client.user_agents == [DEFAULT_USER_AGENT] * 4, client.user_agents
 
 
 @pytest.mark.asyncio

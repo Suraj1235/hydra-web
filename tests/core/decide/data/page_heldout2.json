@@ -1,0 +1,157 @@
+{
+ "cases": [
+  {
+   "title": "Attention Required! | Cloudflare",
+   "text": "Please complete the security check to access the site.",
+   "elements": [],
+   "state": "loaded",
+   "expected": "wall"
+  },
+  {
+   "title": "Access Denied",
+   "text": "You don't have permission to access this resource.",
+   "elements": [],
+   "state": "loaded",
+   "expected": "wall"
+  },
+  {
+   "title": "Robot Check",
+   "text": "Enter the characters you see below to prove you're not a robot.",
+   "elements": [],
+   "state": "loaded",
+   "expected": "wall"
+  },
+  {
+   "title": "Log in to MyBank",
+   "text": "Enter your details",
+   "elements": [
+    [
+     "textbox",
+     "Username",
+     {}
+    ],
+    [
+     "textbox",
+     "Password",
+     {
+      "type": "password"
+     }
+    ]
+   ],
+   "state": "loaded",
+   "expected": "login"
+  },
+  {
+   "title": "Anmelden",
+   "text": "Bitte melden Sie sich an",
+   "elements": [
+    [
+     "textbox",
+     "E-Mail",
+     {}
+    ],
+    [
+     "textbox",
+     "Passwort",
+     {
+      "type": "password"
+     }
+    ]
+   ],
+   "state": "loaded",
+   "expected": "login"
+  },
+  {
+   "title": "Change password",
+   "text": "Choose a new password",
+   "elements": [
+    [
+     "textbox",
+     "Current password",
+     {
+      "type": "password"
+     }
+    ],
+    [
+     "textbox",
+     "New password",
+     {
+      "type": "password",
+      "autocomplete": "new-password"
+     }
+    ]
+   ],
+   "state": "loaded",
+   "expected": "loaded"
+  },
+  {
+   "title": "Kitchen knives - Shop",
+   "text": "Chef knife 500 g steel. Price CHF 503. Chef knife 500 g steel. Price CHF 503. Chef knife 500 g steel. Price CHF 503. ",
+   "elements": [],
+   "state": "loaded",
+   "expected": "loaded"
+  },
+  {
+   "title": "Page not found",
+   "text": "The page you were looking for doesn't exist.",
+   "elements": [],
+   "state": "loaded",
+   "expected": "error"
+  },
+  {
+   "title": "503 Service Unavailable",
+   "text": "Please try again later.",
+   "elements": [],
+   "state": "loaded",
+   "expected": "error"
+  },
+  {
+   "title": "Search results",
+   "text": "0 results found for your query.",
+   "elements": [],
+   "state": "loaded",
+   "expected": "loaded"
+  },
+  {
+   "title": "Booking confirmed",
+   "text": "Your reservation is confirmed. Reference QX7.",
+   "elements": [],
+   "state": "loaded",
+   "expected": "done"
+  },
+  {
+   "title": "Payment",
+   "text": "Payment received. Thank you for your payment.",
+   "elements": [],
+   "state": "loaded",
+   "expected": "done"
+  },
+  {
+   "title": "Home",
+   "text": "Welcome",
+   "elements": [
+    [
+     "alertdialog",
+     "Session expiring",
+     {}
+    ]
+   ],
+   "state": "loaded",
+   "expected": "overlay"
+  },
+  {
+   "title": "How to fix error 500 in nginx",
+   "text": "An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... An internal server error 500 happens when... ",
+   "elements": [],
+   "state": "loaded",
+   "expected": "loaded"
+  },
+  {
+   "title": "Just a moment",
+   "text": "Loading your dashboard",
+   "elements": [],
+   "state": "loaded",
+   "expected": "wall"
+  }
+ ]
+}

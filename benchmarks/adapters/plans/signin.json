@@ -1,0 +1,3 @@
+{
+  "extract-library-loans": "r1 = call listLoans()\ndone answer=\"{r1.loans}\""
+}

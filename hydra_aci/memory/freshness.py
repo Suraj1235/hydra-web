@@ -36,7 +36,7 @@ from __future__ import annotations
 import dataclasses
 import time
 from enum import Enum
-from typing import Any, Dict, Optional, Protocol
+from typing import Any, Callable, Dict, Optional, Protocol
 
 
 # ---------------------------------------------------------------------------
@@ -198,15 +198,15 @@ class _HttpProbe(Protocol):
 
 
 class HttpxConditionalProbe:
-    """Concrete :class:`_HttpProbe` transport adapter using ``httpx``.
+    """Concrete :class:`_HttpProbe` transport adapter.
 
-    ``httpx`` is already a project dependency, lazily imported the same way
-    ``action_executor.py``/``compliance.py``/``egress.py`` do — no new
-    dependency is introduced. Issues a cheap ``HEAD`` request with
-    ``If-None-Match``/``If-Modified-Since`` conditional headers when
-    validators are available; a broken/unreachable transport propagates as
-    an exception, which ``FreshnessChecker.check_liveness`` already catches
-    and reports as ``reason="probe_failed"`` (fail closed).
+    Issues a cheap ``HEAD`` request with ``If-None-Match``/``If-Modified-Since``
+    conditional headers when validators are available, through
+    :class:`~hydra_aci.egress.EgressPolicy`: cached URLs come from pages, so the
+    target and every redirect hop are address-checked and pinned like any other
+    fetch. A blocked, broken or unreachable target raises, which
+    ``FreshnessChecker.check_liveness`` already catches and reports as
+    ``reason="probe_failed"`` (fail closed).
 
     This is the Task 12 Wave 3 real-network wiring: constructing a
     ``FreshnessChecker(http_probe=HttpxConditionalProbe())`` gives
@@ -214,8 +214,16 @@ class HttpxConditionalProbe:
     instead of only the test-double transports used in unit tests.
     """
 
-    def __init__(self, timeout: float = 5.0) -> None:
+    def __init__(
+        self,
+        timeout: float = 5.0,
+        egress_policy_source: Optional[Callable[[], Any]] = None,
+    ) -> None:
+        """*egress_policy_source* returns the policy to use (read per probe, so
+        a policy set on the SDK after construction is honoured); without one, or
+        when it returns ``None``, a default ``EgressPolicy()`` applies."""
         self._timeout = timeout
+        self._egress_policy_source = egress_policy_source
 
     async def conditional_get(
         self,
@@ -224,19 +232,23 @@ class HttpxConditionalProbe:
         etag: Optional[str] = None,
         last_modified: Optional[str] = None,
     ) -> Dict[str, Any]:
-        import httpx
+        from ..egress import EgressPolicy
 
         headers: Dict[str, str] = {}
         if etag:
             headers["If-None-Match"] = etag
         if last_modified:
             headers["If-Modified-Since"] = last_modified
-        async with httpx.AsyncClient(timeout=self._timeout) as client:
-            response = await client.head(url, headers=headers, follow_redirects=True)
+        source = self._egress_policy_source
+        policy = (source() if source is not None else None) or EgressPolicy()
+        response = await policy.fetch(
+            "HEAD", url, headers=headers, max_bytes=0, timeout=self._timeout
+        )
+        found = {str(name).lower(): value for name, value in response.headers.items()}
         return {
             "status": response.status_code,
-            "etag": response.headers.get("etag"),
-            "last_modified": response.headers.get("last-modified"),
+            "etag": found.get("etag"),
+            "last_modified": found.get("last-modified"),
         }
 
 

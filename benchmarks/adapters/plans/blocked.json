@@ -1,0 +1,3 @@
+{
+  "wall-regional-blocked": "r1 = call list-articles()\ndone answer=\"{r1}\""
+}

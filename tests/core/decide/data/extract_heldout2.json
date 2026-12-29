@@ -1,0 +1,241 @@
+{
+ "today": "2027-02-10",
+ "cases": [
+  {
+   "lang": "en",
+   "goal": "Fly me from Berlin to Athens on Monday, just me",
+   "inputs": {
+    "origin": "Berlin",
+    "destination": "Athens",
+    "date": "2027-02-15",
+    "covers": 1
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Hotel near Zurich Airport for 2 nights from 3 March",
+   "inputs": {
+    "location": "Zurich Airport",
+    "nights": 2,
+    "start_date": "2027-03-03",
+    "end_date": "2027-03-05"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Any table for five on Friday at half past seven in the evening?",
+   "inputs": {
+    "covers": 5,
+    "date": "2027-02-12",
+    "time": "19:30"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Please transfer 1,500 euros to my savings",
+   "inputs": {
+    "amount": 1500,
+    "currency": "EUR"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Show orders over $100 from the past 2 weeks",
+   "inputs": {
+    "min_price": 100,
+    "currency": "USD",
+    "start_date": "2027-01-27",
+    "end_date": "2027-02-10"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Cancel reservation ABX992 for tomorrow",
+   "inputs": {
+    "booking_reference": "ABX992",
+    "date": "2027-02-11"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Text +1 (415) 555-0199 that I'm running late",
+   "inputs": {
+    "phone": "+1 (415) 555-0199"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Get six eggs and two litres of milk",
+   "inputs": {}
+  },
+  {
+   "lang": "en",
+   "goal": "Pay the 89.90 CHF invoice number INV-2207",
+   "inputs": {
+    "amount": 89.9,
+    "currency": "CHF",
+    "invoice_id": "INV-2207"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Rename the note to 'Trip ideas'",
+   "inputs": {
+    "text": "Trip ideas"
+   }
+  },
+  {
+   "lang": "es",
+   "goal": "Quiero ir de Valencia a Bilbao el viernes por la mañana",
+   "inputs": {
+    "origin": "Valencia",
+    "destination": "Bilbao",
+    "date": "2027-02-12"
+   }
+  },
+  {
+   "lang": "es",
+   "goal": "Reserva para 2 personas el 14 de febrero a las 21 h",
+   "inputs": {
+    "covers": 2,
+    "date": "2027-02-14",
+    "time": "21:00"
+   }
+  },
+  {
+   "lang": "fr",
+   "goal": "Cherche un appartement à Lyon à moins de 1200 euros",
+   "inputs": {
+    "location": "Lyon",
+    "max_price": 1200,
+    "currency": "EUR"
+   }
+  },
+  {
+   "lang": "fr",
+   "goal": "Vol de Marseille à Alger le 20 mars pour deux adultes",
+   "inputs": {
+    "origin": "Marseille",
+    "destination": "Alger",
+    "date": "2027-03-20",
+    "adults": 2
+   }
+  },
+  {
+   "lang": "de",
+   "goal": "Such mir ein Hotel in Köln vom 5. bis 7. April",
+   "inputs": {
+    "location": "Köln",
+    "start_date": "2027-04-05",
+    "end_date": "2027-04-07"
+   }
+  },
+  {
+   "lang": "de",
+   "goal": "Überweise 200 Euro an Thomas",
+   "inputs": {
+    "amount": 200,
+    "currency": "EUR"
+   }
+  },
+  {
+   "lang": "de",
+   "goal": "Fahrkarte von Hamburg nach Bremen übermorgen um 14:30 Uhr",
+   "inputs": {
+    "origin": "Hamburg",
+    "destination": "Bremen",
+    "date": "2027-02-12",
+    "time": "14:30"
+   }
+  },
+  {
+   "lang": "it",
+   "goal": "Cerco un hotel a Firenze per il 3 aprile, massimo 150 euro",
+   "inputs": {
+    "location": "Firenze",
+    "date": "2027-04-03",
+    "max_price": 150,
+    "currency": "EUR"
+   }
+  },
+  {
+   "lang": "it",
+   "goal": "Due biglietti per Venezia sabato",
+   "inputs": {
+    "quantity": 2,
+    "date": "2027-02-13"
+   }
+  },
+  {
+   "lang": "pt",
+   "goal": "Agendar consulta na terça às 9h30",
+   "inputs": {
+    "date": "2027-02-16",
+    "time": "09:30"
+   }
+  },
+  {
+   "lang": "nl",
+   "goal": "Trein naar Rotterdam morgen om 17:00",
+   "inputs": {
+    "destination": "Rotterdam",
+    "date": "2027-02-11",
+    "time": "17:00"
+   }
+  },
+  {
+   "lang": "hi",
+   "goal": "अगले हफ्ते गोवा के लिए 2 टिकट",
+   "inputs": {
+    "quantity": 2,
+    "start_date": "2027-02-15",
+    "end_date": "2027-02-21"
+   }
+  },
+  {
+   "lang": "hi",
+   "goal": "कल सुबह 6 बजे टैक्सी बुक करो",
+   "inputs": {
+    "date": "2027-02-11",
+    "time": "06:00"
+   }
+  },
+  {
+   "lang": "ja",
+   "goal": "3月20日の午後3時に4人で予約",
+   "inputs": {
+    "date": "2027-03-20",
+    "time": "15:00",
+    "covers": 4
+   }
+  },
+  {
+   "lang": "zh",
+   "goal": "明天下午两点从南京到杭州的高铁",
+   "inputs": {
+    "origin": "南京",
+    "destination": "杭州",
+    "date": "2027-02-11",
+    "time": "14:00"
+   }
+  },
+  {
+   "lang": "zh",
+   "goal": "帮我给王芳转500元",
+   "inputs": {
+    "amount": 500,
+    "currency": "CNY"
+   }
+  },
+  {
+   "lang": "ko",
+   "goal": "2월 20일 부산에서 서울까지 3명",
+   "inputs": {
+    "origin": "부산",
+    "destination": "서울",
+    "date": "2027-02-20",
+    "covers": 3
+   }
+  }
+ ]
+}

@@ -68,9 +68,16 @@ supported client versions during `initialize`, and echoes the active version in
 clients can also call `GET /mcp` with
 `Accept: text/event-stream` and `Last-Event-ID: catalog:<revision>` to replay
 newer catalog notifications from the live session. Unknown session ids return
-`404`. The server rejects remote browser Origins by default. Use repeated
-`--allow-origin <origin>` flags when a trusted local MCP client sends an Origin
-header that is not loopback.
+`404`. The `Host` header must name the server exactly (`127.0.0.1`, `localhost`
+or `[::1]` with its port); use `--allow-host <name:port>` for other names. A
+browser `Origin` is accepted only if it is one of those names over http on the
+same port, or listed with a repeated `--allow-origin <origin>` flag. With
+`HYDRA_MCP_HTTP_TOKEN` (or `--http-token`) set, every request needs
+`Authorization: Bearer <token>`, loopback included.
+
+Over either transport, a financial or destructive pause can only be approved by
+you, on the approval page Hydra opens (or prints) for you; the agent cannot
+approve it. See [the security model](../security-model.md).
 For request-scoped progress, send POST requests with only
 `Accept: text/event-stream` and include `params._meta.progressToken`; Hydra
 streams `notifications/progress` before the final tool result when the engine

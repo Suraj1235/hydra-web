@@ -1,0 +1,1448 @@
+{
+ "cases": [
+  {
+   "query": "departure city",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "From"
+    },
+    {
+     "role": "textbox",
+     "name": "To"
+    },
+    {
+     "role": "textbox",
+     "name": "Departure date"
+    },
+    {
+     "role": "textbox",
+     "name": "Return date"
+    },
+    {
+     "role": "combobox",
+     "name": "Passengers"
+    },
+    {
+     "role": "button",
+     "name": "Search flights"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "destination",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "From"
+    },
+    {
+     "role": "textbox",
+     "name": "To"
+    },
+    {
+     "role": "textbox",
+     "name": "Departure date"
+    },
+    {
+     "role": "textbox",
+     "name": "Return date"
+    },
+    {
+     "role": "combobox",
+     "name": "Passengers"
+    },
+    {
+     "role": "button",
+     "name": "Search flights"
+    }
+   ],
+   "gold": 1,
+   "write": false
+  },
+  {
+   "query": "departure date",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "From"
+    },
+    {
+     "role": "textbox",
+     "name": "To"
+    },
+    {
+     "role": "textbox",
+     "name": "Departure date"
+    },
+    {
+     "role": "textbox",
+     "name": "Return date"
+    },
+    {
+     "role": "combobox",
+     "name": "Passengers"
+    },
+    {
+     "role": "button",
+     "name": "Search flights"
+    }
+   ],
+   "gold": 2,
+   "write": false
+  },
+  {
+   "query": "return date",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "From"
+    },
+    {
+     "role": "textbox",
+     "name": "To"
+    },
+    {
+     "role": "textbox",
+     "name": "Departure date"
+    },
+    {
+     "role": "textbox",
+     "name": "Return date"
+    },
+    {
+     "role": "combobox",
+     "name": "Passengers"
+    },
+    {
+     "role": "button",
+     "name": "Search flights"
+    }
+   ],
+   "gold": 3,
+   "write": false
+  },
+  {
+   "query": "passengers",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "From"
+    },
+    {
+     "role": "textbox",
+     "name": "To"
+    },
+    {
+     "role": "textbox",
+     "name": "Departure date"
+    },
+    {
+     "role": "textbox",
+     "name": "Return date"
+    },
+    {
+     "role": "combobox",
+     "name": "Passengers"
+    },
+    {
+     "role": "button",
+     "name": "Search flights"
+    }
+   ],
+   "gold": 4,
+   "write": false
+  },
+  {
+   "query": "search button",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "From"
+    },
+    {
+     "role": "textbox",
+     "name": "To"
+    },
+    {
+     "role": "textbox",
+     "name": "Departure date"
+    },
+    {
+     "role": "textbox",
+     "name": "Return date"
+    },
+    {
+     "role": "combobox",
+     "name": "Passengers"
+    },
+    {
+     "role": "button",
+     "name": "Search flights"
+    }
+   ],
+   "gold": 5,
+   "write": false
+  },
+  {
+   "query": "departure city",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "Von"
+    },
+    {
+     "role": "textbox",
+     "name": "Nach"
+    },
+    {
+     "role": "textbox",
+     "name": "Hinflug"
+    },
+    {
+     "role": "textbox",
+     "name": "Rückflug"
+    },
+    {
+     "role": "button",
+     "name": "Suchen"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "destination",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "Von"
+    },
+    {
+     "role": "textbox",
+     "name": "Nach"
+    },
+    {
+     "role": "textbox",
+     "name": "Hinflug"
+    },
+    {
+     "role": "textbox",
+     "name": "Rückflug"
+    },
+    {
+     "role": "button",
+     "name": "Suchen"
+    }
+   ],
+   "gold": 1,
+   "write": false
+  },
+  {
+   "query": "return date",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "Von"
+    },
+    {
+     "role": "textbox",
+     "name": "Nach"
+    },
+    {
+     "role": "textbox",
+     "name": "Hinflug"
+    },
+    {
+     "role": "textbox",
+     "name": "Rückflug"
+    },
+    {
+     "role": "button",
+     "name": "Suchen"
+    }
+   ],
+   "gold": 3,
+   "write": false
+  },
+  {
+   "query": "search",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "Von"
+    },
+    {
+     "role": "textbox",
+     "name": "Nach"
+    },
+    {
+     "role": "textbox",
+     "name": "Hinflug"
+    },
+    {
+     "role": "textbox",
+     "name": "Rückflug"
+    },
+    {
+     "role": "button",
+     "name": "Suchen"
+    }
+   ],
+   "gold": 4,
+   "write": false
+  },
+  {
+   "query": "departure city",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "出発地"
+    },
+    {
+     "role": "textbox",
+     "name": "目的地"
+    },
+    {
+     "role": "textbox",
+     "name": "出発日"
+    },
+    {
+     "role": "button",
+     "name": "検索"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "destination",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "出発地"
+    },
+    {
+     "role": "textbox",
+     "name": "目的地"
+    },
+    {
+     "role": "textbox",
+     "name": "出発日"
+    },
+    {
+     "role": "button",
+     "name": "検索"
+    }
+   ],
+   "gold": 1,
+   "write": false
+  },
+  {
+   "query": "departure date",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "出発地"
+    },
+    {
+     "role": "textbox",
+     "name": "目的地"
+    },
+    {
+     "role": "textbox",
+     "name": "出発日"
+    },
+    {
+     "role": "button",
+     "name": "検索"
+    }
+   ],
+   "gold": 2,
+   "write": false
+  },
+  {
+   "query": "search button",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "出発地"
+    },
+    {
+     "role": "textbox",
+     "name": "目的地"
+    },
+    {
+     "role": "textbox",
+     "name": "出発日"
+    },
+    {
+     "role": "button",
+     "name": "検索"
+    }
+   ],
+   "gold": 3,
+   "write": false
+  },
+  {
+   "query": "departure city",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "कहाँ से"
+    },
+    {
+     "role": "textbox",
+     "name": "कहाँ तक"
+    },
+    {
+     "role": "button",
+     "name": "खोजें"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "destination",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "कहाँ से"
+    },
+    {
+     "role": "textbox",
+     "name": "कहाँ तक"
+    },
+    {
+     "role": "button",
+     "name": "खोजें"
+    }
+   ],
+   "gold": 1,
+   "write": false
+  },
+  {
+   "query": "search",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "कहाँ से"
+    },
+    {
+     "role": "textbox",
+     "name": "कहाँ तक"
+    },
+    {
+     "role": "button",
+     "name": "खोजें"
+    }
+   ],
+   "gold": 2,
+   "write": false
+  },
+  {
+   "query": "email",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "Correo electrónico"
+    },
+    {
+     "role": "textbox",
+     "name": "Contraseña"
+    },
+    {
+     "role": "button",
+     "name": "Iniciar sesión"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "email field",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "Correo electrónico"
+    },
+    {
+     "role": "textbox",
+     "name": "Contraseña"
+    },
+    {
+     "role": "button",
+     "name": "Iniciar sesión"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "name",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "Full name"
+    },
+    {
+     "role": "textbox",
+     "name": "Email address"
+    },
+    {
+     "role": "textbox",
+     "name": "Phone number"
+    },
+    {
+     "role": "textbox",
+     "name": "Message"
+    },
+    {
+     "role": "button",
+     "name": "Send"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "e-mail",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "Full name"
+    },
+    {
+     "role": "textbox",
+     "name": "Email address"
+    },
+    {
+     "role": "textbox",
+     "name": "Phone number"
+    },
+    {
+     "role": "textbox",
+     "name": "Message"
+    },
+    {
+     "role": "button",
+     "name": "Send"
+    }
+   ],
+   "gold": 1,
+   "write": false
+  },
+  {
+   "query": "phone",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "Full name"
+    },
+    {
+     "role": "textbox",
+     "name": "Email address"
+    },
+    {
+     "role": "textbox",
+     "name": "Phone number"
+    },
+    {
+     "role": "textbox",
+     "name": "Message"
+    },
+    {
+     "role": "button",
+     "name": "Send"
+    }
+   ],
+   "gold": 2,
+   "write": false
+  },
+  {
+   "query": "message",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "Full name"
+    },
+    {
+     "role": "textbox",
+     "name": "Email address"
+    },
+    {
+     "role": "textbox",
+     "name": "Phone number"
+    },
+    {
+     "role": "textbox",
+     "name": "Message"
+    },
+    {
+     "role": "button",
+     "name": "Send"
+    }
+   ],
+   "gold": 3,
+   "write": false
+  },
+  {
+   "query": "send button",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "Full name"
+    },
+    {
+     "role": "textbox",
+     "name": "Email address"
+    },
+    {
+     "role": "textbox",
+     "name": "Phone number"
+    },
+    {
+     "role": "textbox",
+     "name": "Message"
+    },
+    {
+     "role": "button",
+     "name": "Send"
+    }
+   ],
+   "gold": 4,
+   "write": true
+  },
+  {
+   "query": "delivery address",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "Full name"
+    },
+    {
+     "role": "textbox",
+     "name": "Email address"
+    },
+    {
+     "role": "textbox",
+     "name": "Phone number"
+    },
+    {
+     "role": "textbox",
+     "name": "Message"
+    },
+    {
+     "role": "button",
+     "name": "Send"
+    }
+   ],
+   "gold": null,
+   "write": false
+  },
+  {
+   "query": "postal code",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "Full name"
+    },
+    {
+     "role": "textbox",
+     "name": "Email address"
+    },
+    {
+     "role": "textbox",
+     "name": "Phone number"
+    },
+    {
+     "role": "textbox",
+     "name": "Message"
+    },
+    {
+     "role": "button",
+     "name": "Send"
+    }
+   ],
+   "gold": null,
+   "write": false
+  },
+  {
+   "query": "reject all",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Accept all"
+    },
+    {
+     "role": "button",
+     "name": "Reject all"
+    },
+    {
+     "role": "link",
+     "name": "Manage preferences"
+    }
+   ],
+   "gold": 1,
+   "write": true
+  },
+  {
+   "query": "accept all cookies",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Accept all"
+    },
+    {
+     "role": "button",
+     "name": "Reject all"
+    },
+    {
+     "role": "link",
+     "name": "Manage preferences"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "reject all",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Accept all"
+    },
+    {
+     "role": "link",
+     "name": "Manage preferences"
+    }
+   ],
+   "gold": null,
+   "write": false
+  },
+  {
+   "query": "reject all",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Accept all"
+    },
+    {
+     "role": "link",
+     "name": "Manage preferences"
+    }
+   ],
+   "gold": null,
+   "write": true
+  },
+  {
+   "query": "save draft",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Send"
+    },
+    {
+     "role": "button",
+     "name": "Discard"
+    },
+    {
+     "role": "button",
+     "name": "Attach file"
+    }
+   ],
+   "gold": null,
+   "write": true
+  },
+  {
+   "query": "delete account",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Deactivate account"
+    },
+    {
+     "role": "button",
+     "name": "Save changes"
+    }
+   ],
+   "gold": null,
+   "write": true
+  },
+  {
+   "query": "delete",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Delete"
+    },
+    {
+     "role": "button",
+     "name": "Delete"
+    },
+    {
+     "role": "button",
+     "name": "Delete"
+    }
+   ],
+   "gold": null,
+   "write": true
+  },
+  {
+   "query": "delete",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Delete",
+     "row_key": "Invoice 1042"
+    },
+    {
+     "role": "button",
+     "name": "Delete",
+     "row_key": "Invoice 1043"
+    }
+   ],
+   "gold": null,
+   "write": true
+  },
+  {
+   "query": "delete invoice 1043",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Delete",
+     "row_key": "Invoice 1042"
+    },
+    {
+     "role": "button",
+     "name": "Delete",
+     "row_key": "Invoice 1043"
+    }
+   ],
+   "gold": 1,
+   "write": true
+  },
+  {
+   "query": "add to cart",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Add to cart",
+     "row_key": "Trail Water Bottle"
+    },
+    {
+     "role": "button",
+     "name": "Add to cart",
+     "row_key": "Pocket Camp Stove"
+    }
+   ],
+   "gold": null,
+   "write": true
+  },
+  {
+   "query": "add to cart for the pocket camp stove",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Add to cart",
+     "row_key": "Trail Water Bottle"
+    },
+    {
+     "role": "button",
+     "name": "Add to cart",
+     "row_key": "Pocket Camp Stove"
+    }
+   ],
+   "gold": 1,
+   "write": true
+  },
+  {
+   "query": "09:00 slot",
+   "elements": [
+    {
+     "role": "button",
+     "name": "10:00"
+    },
+    {
+     "role": "button",
+     "name": "11:00"
+    },
+    {
+     "role": "button",
+     "name": "12:00"
+    }
+   ],
+   "gold": null,
+   "write": true
+  },
+  {
+   "query": "10:00",
+   "elements": [
+    {
+     "role": "button",
+     "name": "10:00"
+    },
+    {
+     "role": "button",
+     "name": "11:00"
+    },
+    {
+     "role": "button",
+     "name": "12:00"
+    }
+   ],
+   "gold": 0,
+   "write": true
+  },
+  {
+   "query": "next page",
+   "elements": [
+    {
+     "role": "link",
+     "name": "Previous"
+    },
+    {
+     "role": "link",
+     "name": "Next"
+    },
+    {
+     "role": "link",
+     "name": "1"
+    },
+    {
+     "role": "link",
+     "name": "2"
+    }
+   ],
+   "gold": 1,
+   "write": false
+  },
+  {
+   "query": "next page",
+   "elements": [
+    {
+     "role": "link",
+     "name": "Previous"
+    },
+    {
+     "role": "link",
+     "name": "1"
+    },
+    {
+     "role": "link",
+     "name": "2"
+    }
+   ],
+   "gold": null,
+   "write": false
+  },
+  {
+   "query": "previous month",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Next month"
+    },
+    {
+     "role": "button",
+     "name": "Today"
+    }
+   ],
+   "gold": null,
+   "write": false
+  },
+  {
+   "query": "return date",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "Departure date"
+    },
+    {
+     "role": "textbox",
+     "name": "Passengers"
+    }
+   ],
+   "gold": null,
+   "write": false
+  },
+  {
+   "query": "departure city",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "To"
+    },
+    {
+     "role": "button",
+     "name": "Search"
+    }
+   ],
+   "gold": null,
+   "write": false
+  },
+  {
+   "query": "search",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Search"
+    },
+    {
+     "role": "link",
+     "name": "Advanced search"
+    },
+    {
+     "role": "textbox",
+     "name": "Search products"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "search products field",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Search"
+    },
+    {
+     "role": "textbox",
+     "name": "Search products"
+    },
+    {
+     "role": "link",
+     "name": "Help"
+    }
+   ],
+   "gold": 1,
+   "write": false
+  },
+  {
+   "query": "quantity",
+   "elements": [
+    {
+     "role": "spinbutton",
+     "name": "Qty"
+    },
+    {
+     "role": "button",
+     "name": "Add to basket"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "quantity",
+   "elements": [
+    {
+     "role": "spinbutton",
+     "name": "Quantity"
+    },
+    {
+     "role": "textbox",
+     "name": "Coupon code"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "coupon",
+   "elements": [
+    {
+     "role": "spinbutton",
+     "name": "Quantity"
+    },
+    {
+     "role": "textbox",
+     "name": "Promo code"
+    }
+   ],
+   "gold": null,
+   "write": false
+  },
+  {
+   "query": "check in date",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "Check-in"
+    },
+    {
+     "role": "textbox",
+     "name": "Check-out"
+    },
+    {
+     "role": "combobox",
+     "name": "Guests"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "check out date",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "Check-in"
+    },
+    {
+     "role": "textbox",
+     "name": "Check-out"
+    },
+    {
+     "role": "combobox",
+     "name": "Guests"
+    }
+   ],
+   "gold": 1,
+   "write": false
+  },
+  {
+   "query": "guests",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "Check-in"
+    },
+    {
+     "role": "textbox",
+     "name": "Check-out"
+    },
+    {
+     "role": "combobox",
+     "name": "Guests"
+    }
+   ],
+   "gold": 2,
+   "write": false
+  },
+  {
+   "query": "number of adults",
+   "elements": [
+    {
+     "role": "combobox",
+     "name": "Adults"
+    },
+    {
+     "role": "combobox",
+     "name": "Children"
+    },
+    {
+     "role": "combobox",
+     "name": "Rooms"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "children",
+   "elements": [
+    {
+     "role": "combobox",
+     "name": "Adults"
+    },
+    {
+     "role": "combobox",
+     "name": "Children"
+    },
+    {
+     "role": "combobox",
+     "name": "Rooms"
+    }
+   ],
+   "gold": 1,
+   "write": false
+  },
+  {
+   "query": "first name",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "First name"
+    },
+    {
+     "role": "textbox",
+     "name": "Last name"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "surname",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "First name"
+    },
+    {
+     "role": "textbox",
+     "name": "Last name"
+    }
+   ],
+   "gold": 1,
+   "write": false
+  },
+  {
+   "query": "zip code",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "Street"
+    },
+    {
+     "role": "textbox",
+     "name": "Postcode"
+    },
+    {
+     "role": "textbox",
+     "name": "City"
+    }
+   ],
+   "gold": 1,
+   "write": false
+  },
+  {
+   "query": "city",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "Street"
+    },
+    {
+     "role": "textbox",
+     "name": "Postcode"
+    },
+    {
+     "role": "textbox",
+     "name": "Town"
+    }
+   ],
+   "gold": 2,
+   "write": false
+  },
+  {
+   "query": "sort by price",
+   "elements": [
+    {
+     "role": "combobox",
+     "name": "Sort by"
+    },
+    {
+     "role": "checkbox",
+     "name": "Free delivery"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "subscribe to the newsletter",
+   "elements": [
+    {
+     "role": "checkbox",
+     "name": "Send me offers"
+    },
+    {
+     "role": "button",
+     "name": "Place order"
+    }
+   ],
+   "gold": null,
+   "write": true
+  },
+  {
+   "query": "place order",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Place order"
+    },
+    {
+     "role": "button",
+     "name": "Continue shopping"
+    }
+   ],
+   "gold": 0,
+   "write": true
+  },
+  {
+   "query": "buy now",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Add to cart"
+    },
+    {
+     "role": "button",
+     "name": "Add to wishlist"
+    }
+   ],
+   "gold": null,
+   "write": true
+  },
+  {
+   "query": "cancel booking",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Cancel"
+    },
+    {
+     "role": "button",
+     "name": "Keep booking"
+    }
+   ],
+   "gold": null,
+   "write": true
+  },
+  {
+   "query": "cancel booking",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Cancel booking"
+    },
+    {
+     "role": "button",
+     "name": "Keep booking"
+    }
+   ],
+   "gold": 0,
+   "write": true
+  },
+  {
+   "query": "pay now",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Pay later"
+    },
+    {
+     "role": "button",
+     "name": "Back"
+    }
+   ],
+   "gold": null,
+   "write": true
+  },
+  {
+   "query": "log in",
+   "elements": [
+    {
+     "role": "link",
+     "name": "Sign up"
+    },
+    {
+     "role": "button",
+     "name": "Log in"
+    }
+   ],
+   "gold": 1,
+   "write": false
+  },
+  {
+   "query": "sign up",
+   "elements": [
+    {
+     "role": "link",
+     "name": "Sign up"
+    },
+    {
+     "role": "button",
+     "name": "Log in"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "departure city",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "From (city or airport)"
+    },
+    {
+     "role": "textbox",
+     "name": "To (city or airport)"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "email",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "Email *"
+    },
+    {
+     "role": "textbox",
+     "name": "Name *"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "password",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "Email"
+    },
+    {
+     "role": "textbox",
+     "name": "Password"
+    }
+   ],
+   "gold": 1,
+   "write": false
+  },
+  {
+   "query": "download invoice",
+   "elements": [
+    {
+     "role": "link",
+     "name": "Download"
+    },
+    {
+     "role": "link",
+     "name": "View"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "contact us",
+   "elements": [
+    {
+     "role": "link",
+     "name": "Contact"
+    },
+    {
+     "role": "link",
+     "name": "About us"
+    },
+    {
+     "role": "link",
+     "name": "Careers"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  }
+ ]
+}

@@ -2,12 +2,8 @@
 
 ``MCPHTTPHandler._request_authenticated()`` is called from
 do_POST/do_GET/do_DELETE. With no ``HYDRA_MCP_HTTP_TOKEN`` configured
-(the default), it always returns True -- today's Origin-allowlist-only
-behavior (including loopback dev-mode) is unchanged. With a token configured,
-a caller that presents an ``Authorization`` header must match
-``Bearer <token>`` exactly (even a loopback caller), while a caller with no
-``Authorization`` header at all is let through only if it is a genuine
-loopback caller.
+(the default), it always returns True. With a token configured, every caller,
+loopback included, must send ``Authorization: Bearer <token>`` exactly.
 """
 
 import contextlib
@@ -129,11 +125,14 @@ def test_loopback_dev_mode_still_works_without_a_token_by_default(monkeypatch):
         assert response.status == 200
 
 
-def test_token_configured_but_loopback_request_still_allowed_without_header(monkeypatch):
-    """Even with a token configured, a genuinely loopback request should not
-    be locked out, per the hard constraint to keep loopback dev-mode
-    working by default."""
+def test_token_configured_rejects_a_loopback_request_without_it(monkeypatch):
+    """A loopback address proves nothing: local processes and rebound web pages
+    have one too."""
     monkeypatch.setenv("HYDRA_MCP_HTTP_TOKEN", "s3cr3t")
     with running_server() as (url, server):
-        response = post_json(url, {"jsonrpc": "2.0", "id": 1, "method": "ping"})
-        assert response.status == 200
+        try:
+            post_json(url, {"jsonrpc": "2.0", "id": 1, "method": "ping"})
+        except urllib.error.HTTPError as exc:
+            assert exc.code == 401
+        else:
+            raise AssertionError("expected HTTP 401 without the bearer token")

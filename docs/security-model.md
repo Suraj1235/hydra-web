@@ -113,6 +113,62 @@ canonicalized arguments (`side_effects.py:50-52`), so an approval for one
 call's exact arguments does not cover a different call to the same
 capability, and expires on its own rather than persisting indefinitely.
 
+## Person-only approval over MCP
+
+A financial or destructive pause raised through an MCP server cannot be approved
+by a tool call. `hydra_aci/person_approval.py` serves one page per pause on
+`127.0.0.1`, addressed by a one-time code, and renders it from the stored call
+(method, URL, query, body, button, page URL and a screenshot when a browser page
+is open). Hydra shows the link only to the person: it opens their desktop browser
+(`HYDRA_APPROVAL_BROWSER=0` turns that off), otherwise writes it to the terminal
+running Hydra, otherwise to stderr. No tool result, notification or resource
+contains it.
+
+- `hydra_approve` with `approve=true` continues only after the person approved on
+  that page; `approve=false` cancels; for an MFA pause `mfa_code` still works.
+- An approval covers one pause and a digest of its call, is used once, and lapses
+  after 5 minutes.
+- While a session awaits the person, its page tools and preview input are refused.
+- Hydra's own tools cannot use the approval page: egress refuses its port whatever
+  the grants, and page tools refuse to act on it.
+- `HYDRA_APPROVAL_PORT` fixes the port, e.g. for SSH forwarding on a headless box.
+
+The Python `HydraSDK.resume(approve=True)` and the CLI prompt (and `--yes`) are
+unchanged: they are the person's own code and terminal. Limit: software running
+as the same user (an agent with a shell, or control of the desktop) can do what
+the person can do. If Hydra drives your own browser over CDP, open the link in a
+different browser.
+
+## Redirects, shared addresses and identity
+
+- Requests stay pinned to the validated IP, yet hosts sharing that IP share
+  nothing: cookies are filed under the logical hostname and every connection
+  carries one exchange (`Connection: close`).
+- A redirect to another origin keeps only `Accept`, `Accept-Charset`,
+  `Accept-Encoding`, `Accept-Language`, `Cache-Control`, `Content-Type`,
+  `Pragma` and `User-Agent`. Credentials, cookies, other headers, auth and query
+  parameters are dropped.
+- A refusal is returned as it is. Hydra never re-sends under a browser
+  User-Agent; rate limits are still waited out.
+- Path parameters that are empty, `.`, `..`, or contain slashes or control
+  characters are refused before a request is built.
+- The read-time freshness probe goes through the same policy.
+
+## Vault file
+
+Each secret is sealed (AES-GCM associated data) to its name and scope, so editing
+the file cannot release it to another host. The file is replaced atomically with
+mode 0600. Older files are upgraded on first load; older Hydra versions cannot
+read an upgraded file, and edits made before the upgrade cannot be detected.
+
+## HTTP MCP server admission
+
+`Host` must be exactly one of the server's names with its port (or an
+`--allow-host` value); `Origin`, when sent, exactly one of those names over http
+(or an `--allow-origin` value). With `HYDRA_MCP_HTTP_TOKEN` / `--http-token`
+set, every request needs `Authorization: Bearer <token>`, loopback included;
+only CORS preflights are exempt.
+
 ## Secret-canary audit
 
 `hydra_aci/audit/redaction.py` provides a standalone scanner:

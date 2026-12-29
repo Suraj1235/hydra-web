@@ -11,6 +11,8 @@ import argparse
 import re
 
 from .. import __version__
+from ..core.surfaces import mcp_cli
+from . import collect, core_run, watch
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -21,6 +23,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"hydra-aci {__version__}")
     subcommands = parser.add_subparsers(dest="command")
 
+    collect.add_arguments(subcommands.add_parser(
+        "collect", help="Collect every record of a kind from a site, typed and sourced."))
     subcommands.add_parser("doctor", help="Check local package and MCP readiness.")
     subcommands.add_parser("setup", help="Configure detected agent harnesses.")
     subcommands.add_parser("connect", help="Open the advanced harness configuration CLI.")
@@ -147,9 +151,9 @@ def build_parser() -> argparse.ArgumentParser:
     compare_parser.add_argument("other", help="Second URL.")
 
     watch_parser = subcommands.add_parser(
-        "watch", help="Check a LIST of URLs for changes in one request."
+        "watch", help="Rerun a goal or collection on a schedule (--every), or check a LIST of URLs for changes."
     )
-    watch_parser.add_argument("targets", nargs="+", help="URLs to watch.")
+    watch.add_arguments(watch_parser)
     watch_parser.add_argument("--max-urls", type=int, default=20)
     watch_parser.add_argument("--concurrency", type=int, default=4)
 
@@ -273,6 +277,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-llm-prompt", action="store_true",
         help="Never prompt interactively for an LLM key (CI/headless); rely on an env var or keychain entry only.",
     )
+    core_run.add_arguments(run_parser)
+    core_run.add_resume_arguments(subcommands.add_parser(
+        "resume", help="Settle a paused run (approve in your browser, or sign in) and collect its result "
+                       "(harness core)."))
+    mcp_cli.add_arguments(subcommands.add_parser(
+        "mcp", help="Serve Hydra to MCP clients (harness core), and pair or revoke their tokens."))
 
     install_browser_parser = subcommands.add_parser(
         "install-browser",

@@ -26,12 +26,15 @@ from urllib.parse import parse_qsl, quote, unquote, urlparse
 from hydra_aci import __version__
 from hydra_aci.adapters.mcp import MCPAdapter, MCP_PROTOCOL_VERSION, negotiate_protocol_version
 from hydra_aci.auth import LoginOrchestrator
+from hydra_aci.egress import is_person_only_url
 from hydra_aci.heads.head4_schema import relevance_score, tokenise_goal
 from hydra_aci.mcp_contracts import enrich_static_tool, error_tool_result, normalize_tool_result
+from hydra_aci.person_approval import PersonApprovalGate
 from hydra_aci.preview import PreviewFrame, PreviewInputEvent, PreviewLeaseManager, PreviewServer
 from hydra_aci.preview.ui import render_mcp_app_ui
 from hydra_aci.runtime.registry import CapabilityRegistry
 from hydra_aci.sdk import HydraSDK
+from hydra_aci.side_effects import PendingKind
 from hydra_aci.structured_logging import redact_secrets
 
 logger = logging.getLogger("hydra_aci.mcp_engine")
@@ -71,6 +74,13 @@ _SESSION_KEY_PROPERTY: Dict[str, Any] = {
 # caller explicitly requests a smaller page_size.
 _DEFAULT_PAGE_SIZE = 50
 _PREVIEW_UI_URI = "ui://hydra/session-preview.html"
+
+#: Static tools that act on a mounted page. These, and every page tool, are
+#: refused while that session awaits the person, so what runs after an approval
+#: is what the person saw.
+_PAGE_ACTING_TOOLS = frozenset(
+    {"navigate", "hydra_refresh", "hydra_call_tool", "hydra_auth_connect"}
+)
 
 
 def _encode_cursor(offset: int) -> str:
@@ -127,8 +137,12 @@ class RealtimeMCPEngine:
         session_id_factory: Optional[Callable[[], str]] = None,
         preview_lease_manager: Optional[PreviewLeaseManager] = None,
         preview_server_factory: Optional[Callable[[PreviewLeaseManager], Any]] = None,
+        approval_gate: Optional[PersonApprovalGate] = None,
     ) -> None:
         self.sdk = sdk or HydraSDK()
+        # Paused financial/destructive calls are answered by the person on a
+        # loopback page, never by a tool call (see person_approval).
+        self.approval_gate = approval_gate or PersonApprovalGate()
         self.adapter = MCPAdapter(self.sdk)
         self.default_session_id: Optional[str] = None
         # Bounded page size for tools/list and resources/list cursor
@@ -409,10 +423,13 @@ class RealtimeMCPEngine:
             {
                 "name": "hydra_approve",
                 "description": (
-                    "Resume a run that paused for a human decision. Hydra runs "
-                    "autonomously and only pauses to confirm a financial or "
-                    "destructive finalization, or to supply an MFA code. Call "
-                    "this with the resume_id from a 'pending_human' result."
+                    "Continue or cancel a run that paused for a person. Financial "
+                    "and destructive actions can only be approved by the person "
+                    "themselves on Hydra's approval page: this tool cannot approve "
+                    "them. After they have, call it with approve=true to continue; "
+                    "approve=false cancels. For an 'mfa' pause, pass the person's "
+                    "one-time code as mfa_code. Use the resume_id from the "
+                    "'pending_human' result."
                 ),
                 "inputSchema": {
                     "type": "object",
@@ -424,7 +441,10 @@ class RealtimeMCPEngine:
                         },
                         "approve": {
                             "type": "boolean",
-                            "description": "True to approve and continue; False to cancel.",
+                            "description": (
+                                "True to continue (financial/destructive: only takes "
+                                "effect once the person has approved); False to cancel."
+                            ),
                         },
                         "mfa_code": {
                             "type": "string",
@@ -1185,6 +1205,7 @@ class RealtimeMCPEngine:
                     if phase_task is not None and not phase_task.done():
                         phase_task.cancel()
                     self._elicit_sinks.pop()
+                approval_notes = await self._announce_person_pauses()
                 if progress_token is not None and messages:
                     yield self._progress_notification(
                         progress_token,
@@ -1205,7 +1226,11 @@ class RealtimeMCPEngine:
                 if log_complete is not None:
                     yield log_complete
                 for message in messages:
-                    yield self._normalize_tool_response(message)
+                    response = self._normalize_tool_response(message)
+                    content = (response.get("result") or {}).get("content")
+                    if isinstance(content, list):
+                        content.extend({"type": "text", "text": note} for note in approval_notes)
+                    yield response
                 return
 
             if method == "notifications/cancelled":
@@ -1320,6 +1345,10 @@ class RealtimeMCPEngine:
             if isinstance(meta_session_id, str) and meta_session_id.strip():
                 arguments = dict(arguments)
                 arguments["session"] = meta_session_id.strip()
+
+        paused = self._refuse_while_awaiting_person(tool_name, arguments)
+        if paused is not None:
+            return [self._response(req_id, paused)]
 
         if tool_name == "navigate":
             target = arguments.get("target")
@@ -2083,23 +2112,7 @@ class RealtimeMCPEngine:
                 ]
 
         if tool_name == "hydra_approve":
-            target_session_id, target_error = self._resolve_target_session_id(arguments)
-            if target_error is not None:
-                return [self._response(req_id, target_error)]
-            if not target_session_id:
-                return [
-                    self._response(
-                        req_id,
-                        self._tool_error("No paused Hydra session to resume."),
-                    )
-                ]
-            resume_result = await self.sdk.resume(
-                target_session_id,
-                approve=bool(arguments.get("approve")),
-                resume_id=arguments.get("resume_id"),
-                mfa_code=arguments.get("mfa_code"),
-            )
-            return [self._response(req_id, resume_result)]
+            return [self._response(req_id, await self._resume_paused_run(arguments))]
 
         if tool_name == "hydra_run":
             result = await self.sdk.run(
@@ -2240,6 +2253,134 @@ class RealtimeMCPEngine:
             )
         return messages
 
+    # -- person-only approval ------------------------------------------------
+
+    @staticmethod
+    def _person_pause(session: Any) -> Optional[Dict[str, Any]]:
+        """The session's pause when only the person may answer it.
+
+        Every pause except an MFA one: for those the caller relays the person's
+        own one-time code, which grants no approval.
+        """
+        record = session.get("_pending_human") if isinstance(session, dict) else None
+        if not isinstance(record, dict):
+            return None
+        pending = record.get("pending")
+        if pending is None or getattr(pending, "kind", None) is PendingKind.MFA:
+            return None
+        return record
+
+    def _refuse_while_awaiting_person(
+        self, tool_name: str, arguments: Dict[str, Any]
+    ) -> Optional[Dict[str, Any]]:
+        static = {tool["name"] for tool in self.static_tools()}
+        if tool_name in static and tool_name not in _PAGE_ACTING_TOOLS:
+            return None
+        session_id = self.default_session_id
+        if tool_name in static and tool_name != "navigate":
+            session_id, error = self._resolve_target_session_id(arguments)
+            if error is not None:
+                return None  # the tool reports the unknown session itself
+        sessions = self.sdk.kernel.sessions
+        if not session_id or self._person_pause(sessions.get(session_id)) is None:
+            return None
+        return self._tool_error(
+            "This session is paused until the person answers an approval request, so its "
+            "page cannot be used. Call hydra_approve: approve=true once they have approved, "
+            "approve=false to cancel."
+        )
+
+    async def _ask_person(self, session: Dict[str, Any], record: Dict[str, Any]) -> str:
+        """Put the approval page in front of the person; return a note for the caller."""
+        page = getattr(session.get("enclave"), "page", None)
+        page_url, screenshot = "", None
+        if page is not None:
+            page_url = str(getattr(page, "url", "") or "")
+            with contextlib.suppress(Exception):  # it only helps the person decide
+                shot = await asyncio.wait_for(page.screenshot(type="jpeg", quality=70), 5)
+                if isinstance(shot, (bytes, bytearray)):
+                    screenshot = bytes(shot)
+        resume_id = getattr(record.get("pending"), "resume_id", "")
+        try:
+            where = self.approval_gate.ask(record, page_url=page_url, screenshot=screenshot)
+        except Exception as exc:  # noqa: BLE001 - the action simply stays paused
+            logger.warning("Could not show the approval page (%s)", type(exc).__name__)
+            return (
+                "Hydra paused this action for the person but could not show its approval "
+                "page. It stays paused; hydra_approve with approve=false cancels it."
+            )
+        return (
+            "Only the person can approve this action. Tell them Hydra's approval link is "
+            f"{where}. After they approve, call hydra_approve with approve=true and "
+            f"resume_id={resume_id!r}; approve=false cancels."
+        )
+
+    async def _announce_person_pauses(self) -> List[str]:
+        """Ask the person about every new pause; return notes for the caller."""
+        sessions = getattr(getattr(self.sdk, "kernel", None), "sessions", None)
+        if not isinstance(sessions, dict):
+            return []
+        pauses = [
+            (session, record)
+            for session in list(sessions.values())
+            if (record := self._person_pause(session)) is not None
+        ]
+        self.approval_gate.retain(record for _session, record in pauses)
+        return [
+            await self._ask_person(session, record)
+            for session, record in pauses
+            if not self.approval_gate.has(record)
+        ]
+
+    async def _resume_paused_run(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        """``hydra_approve``: cancel, relay an MFA code, or continue what the person approved."""
+        resume_id = arguments.get("resume_id")
+        # A pause from hydra_run or a page tool is addressed by its resume_id.
+        session_id = next(
+            (
+                key
+                for key, session in self.sdk.kernel.sessions.items()
+                if resume_id is not None
+                and isinstance(session, dict)
+                and isinstance(session.get("_pending_human"), dict)
+                and getattr(session["_pending_human"].get("pending"), "resume_id", None)
+                == resume_id
+            ),
+            None,
+        )
+        if session_id is None:
+            session_id, error = self._resolve_target_session_id(arguments)
+            if error is not None:
+                return error
+        if not session_id:
+            return self._tool_error("No paused Hydra session to resume.")
+        approve = bool(arguments.get("approve"))
+        session = self.sdk.kernel.sessions.get(session_id)
+        record = self._person_pause(session)
+        if session is not None and record is not None and approve:
+            pending = record["pending"]
+            if resume_id is not None and resume_id != pending.resume_id:
+                return {"status": "error", "error": "resume_id_mismatch", "session_id": session_id}
+            decision = self.approval_gate.decision(record)
+            if decision is None:
+                return {
+                    "status": "pending_human",
+                    "approval": "waiting_for_person",
+                    "kind": pending.kind.value,
+                    "session_id": session_id,
+                    "resume_id": pending.resume_id,
+                    "pending_action": pending.to_dict(),
+                    "message": await self._ask_person(session, record),
+                }
+            approve = decision == "approved"
+            resume_id = pending.resume_id
+        return await self.sdk.resume(
+            session_id,
+            approve=approve,
+            resume_id=resume_id,
+            mfa_code=arguments.get("mfa_code"),
+        )
+
     async def handle_navigate(self, target: str) -> str:
         """Navigate to ``target`` and compile a fresh Hydra tool catalog."""
         if not self.default_session_id:
@@ -2280,6 +2421,7 @@ class RealtimeMCPEngine:
                 await self.sdk.close_session(session_id)
             except Exception as exc:  # noqa: BLE001 - attempt every session first
                 teardown_failures.append((session_id, exc.__class__.__name__))
+        self.approval_gate.close()
         if teardown_failures:
             owner, error_type = teardown_failures[0]
             raise RuntimeError(
@@ -2300,10 +2442,15 @@ class RealtimeMCPEngine:
         event: PreviewInputEvent,
     ) -> None:
         session = self.sdk.kernel.sessions.get(lease.session_id)
+        if self._person_pause(session) is not None:
+            # The caller holds the preview link; it must not click past the pause.
+            raise ValueError("Preview input is off while an action awaits the person.")
         enclave = session.get("enclave") if isinstance(session, dict) else None
         page = getattr(enclave, "page", None) if enclave is not None else None
         if page is None:
             raise RuntimeError("The Hydra preview session has no live browser page.")
+        if is_person_only_url(getattr(page, "url", "")):
+            raise ValueError("The approval page is for the person only.")
         camouflage = self.sdk._get_session_camouflage(lease.session_id)
         apply_input = getattr(camouflage, "apply_preview_input", None)
         if not callable(apply_input):

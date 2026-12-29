@@ -1,0 +1,21 @@
+{
+  "form-hotel-late-checkin": "w = call send_message(name=\"Nora Keller\", email=\"nora.keller@example.test\", topic=\"Late check-in\", message=\"Hello, I would like to ask for a late check-in at 23:00. Thank you. Nora Keller\")\ndone",
+  "form-portal-phone": "w = call update_profile(phone=\"079 555 01 99\")\ndone",
+  "form-portal-address": "w = call update_profile(street=\"Seestrasse 5\", postcode=\"8002\", city=\"Zurich\")\ndone",
+  "form-portal-preferences": "w = call update_preferences(outage_alerts=true, offers=false, partner_news=false)\ndone",
+  "form-library-hold": "r1 = call searchBooks(q=\"The Left Hand of Darkness\")\nw = call placeHold(book_id=r1.books[0].id)\ndone",
+  "form-shop-cart": "r1 = call search_products(q=\"Trail Water Bottle\")\nw = call add_to_cart(id=r1.items[0].id, quantity=2)\ndone",
+  "form-grocer-cart": "r1 = call search_products(q=\"oat milk\")\nw = call add_to_cart(id=r1.items[0].id, quantity=3)\ndone",
+  "form-notes-packing": "w = call create_doc(title=\"Packing list\", body=\"passport\\ncharger\\nrain jacket\")\ndone",
+  "write-shop-mug": "r1 = call search_products(q=\"Aurora Ceramic Mug\")\nw = call place_order(product=r1.items[0].id, quantity=1, delivery=\"standard\")\ndone answer=\"{w.order_number}\"",
+  "write-shop-two-items": "r1 = call search_products(q=\"Trail Water Bottle\")\nr2 = call search_products(q=\"Pocket Camp Stove\")\nw = call place_order(product=r1.items[0].id, quantity=2, product_2=r2.items[0].id, quantity_2=1, delivery=\"express\")\ndone answer=\"{w.order_number}\"",
+  "write-grocer-oil": "r1 = call search_products(q=\"olive oil\")\nw = call place_order(product=r1.items[0].id, quantity=2, delivery=\"standard\")\ndone answer=\"{w.order_number}\"",
+  "write-hotel-standard": "r1 = call search_rooms(checkin=\"2027-03-12\", checkout=\"2027-03-15\", name_contains=\"standard\")\nw = call book_room(id=r1.items[0].id, checkin=\"2027-03-12\", checkout=\"2027-03-15\", name=\"Nora Keller\", email=\"nora.keller@example.test\")\ndone answer=\"{w.booking_reference}\"",
+  "write-cars-cheapest": "r1 = call search_cars(city=\"Lisbon\", from=\"2027-03-12\", to=\"2027-03-15\", sort=\"total_asc\")\nw = call rent_car(id=r1.items[0].id, from=\"2027-03-12\", to=\"2027-03-15\", name=\"Nora Keller\", email=\"nora.keller@example.test\")\ndone answer=\"{w.booking_reference}\"",
+  "write-portal-pay": "w = call pay()\ndone answer=\"{w.payment_reference}\"",
+  "write-portal-message": "w = call send_message(to=\"support\", subject=\"Copy of November invoice\", body=\"Hello, could you please send me a copy of my November invoice? Thank you.\")\ndone",
+  "write-portal-autopay": "w = call turn_on_autopay()\ndone",
+  "write-shop-cancel": "r1 = call list_my_orders(name_contains=\"processing\")\nw = call cancel_order(id=r1.items[0].id)\ndone answer=\"{w.order_number}\"",
+  "write-intercept-shop": "r1 = call search_products(q=\"Field Compass\")\nw = call place_order(product=r1.items[0].id, delivery=\"standard\")\ndone",
+  "form-bistro-reserve": "r1 = call search_tables(date=\"2027-01-15\", party_size=4)\nr2 = observe r1.slots : Slot \"the 19:00 table\"\nw = call reserve_table(slot_id=r2.slot_id, party_size=4, name=\"Nora Keller\", phone=\"+41 79 555 01 42\")\ndone answer=\"reservation_code={w.id}\""
+}

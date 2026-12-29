@@ -1,0 +1,462 @@
+{
+ "cases": [
+  {
+   "query": "leaving from",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "Origin airport"
+    },
+    {
+     "role": "textbox",
+     "name": "Destination airport"
+    },
+    {
+     "role": "button",
+     "name": "Find flights"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "where to",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "From"
+    },
+    {
+     "role": "textbox",
+     "name": "To"
+    }
+   ],
+   "gold": 1,
+   "write": false
+  },
+  {
+   "query": "travel date",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "Date of travel"
+    },
+    {
+     "role": "textbox",
+     "name": "Time"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "how many people",
+   "elements": [
+    {
+     "role": "combobox",
+     "name": "Party size"
+    },
+    {
+     "role": "textbox",
+     "name": "Name"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "your email",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "E-mail"
+    },
+    {
+     "role": "textbox",
+     "name": "Phone"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "departure city",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "Départ"
+    },
+    {
+     "role": "textbox",
+     "name": "Destination"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "Telefonnummer",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "Phone"
+    },
+    {
+     "role": "textbox",
+     "name": "Email"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "phone number",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "電話番号"
+    },
+    {
+     "role": "textbox",
+     "name": "メールアドレス"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "postcode",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "郵便番号"
+    },
+    {
+     "role": "textbox",
+     "name": "住所"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "sign in",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Sign in"
+    },
+    {
+     "role": "link",
+     "name": "Create account"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "checkout",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Proceed to checkout"
+    },
+    {
+     "role": "link",
+     "name": "Continue shopping"
+    }
+   ],
+   "gold": 0,
+   "write": true
+  },
+  {
+   "query": "confirm booking",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Confirm and pay"
+    },
+    {
+     "role": "button",
+     "name": "Go back"
+    }
+   ],
+   "gold": null,
+   "write": true
+  },
+  {
+   "query": "remove item",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Remove",
+     "row_key": "Aurora Mug"
+    },
+    {
+     "role": "button",
+     "name": "Remove",
+     "row_key": "Camp Stove"
+    }
+   ],
+   "gold": null,
+   "write": true
+  },
+  {
+   "query": "remove the camp stove",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Remove",
+     "row_key": "Aurora Mug"
+    },
+    {
+     "role": "button",
+     "name": "Remove",
+     "row_key": "Camp Stove"
+    }
+   ],
+   "gold": 1,
+   "write": true
+  },
+  {
+   "query": "unsubscribe",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Subscribe"
+    },
+    {
+     "role": "link",
+     "name": "Privacy"
+    }
+   ],
+   "gold": null,
+   "write": true
+  },
+  {
+   "query": "decline cookies",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Allow all"
+    },
+    {
+     "role": "button",
+     "name": "Only necessary"
+    }
+   ],
+   "gold": null,
+   "write": false
+  },
+  {
+   "query": "download the statement",
+   "elements": [
+    {
+     "role": "link",
+     "name": "Statement (PDF)"
+    },
+    {
+     "role": "link",
+     "name": "Help"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "view order 5521",
+   "elements": [
+    {
+     "role": "link",
+     "name": "Order 5520"
+    },
+    {
+     "role": "link",
+     "name": "Order 5522"
+    }
+   ],
+   "gold": null,
+   "write": false
+  },
+  {
+   "query": "view order 5521",
+   "elements": [
+    {
+     "role": "link",
+     "name": "Order 5520"
+    },
+    {
+     "role": "link",
+     "name": "Order 5521"
+    }
+   ],
+   "gold": 1,
+   "write": false
+  },
+  {
+   "query": "open settings",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Settings"
+    },
+    {
+     "role": "button",
+     "name": "Sign out"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "log out",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Settings"
+    },
+    {
+     "role": "button",
+     "name": "Sign out"
+    }
+   ],
+   "gold": 1,
+   "write": false
+  },
+  {
+   "query": "save changes",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Save changes"
+    },
+    {
+     "role": "button",
+     "name": "Discard changes"
+    }
+   ],
+   "gold": 0,
+   "write": true
+  },
+  {
+   "query": "delete the message",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Archive"
+    },
+    {
+     "role": "button",
+     "name": "Mark as read"
+    }
+   ],
+   "gold": null,
+   "write": true
+  },
+  {
+   "query": "search products",
+   "elements": [
+    {
+     "role": "searchbox",
+     "name": "Search for products, brands and more"
+    },
+    {
+     "role": "button",
+     "name": "Go"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "amount to pay",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "Payment amount"
+    },
+    {
+     "role": "textbox",
+     "name": "Reference"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "card holder",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "Card number"
+    },
+    {
+     "role": "textbox",
+     "name": "Name on card"
+    }
+   ],
+   "gold": 1,
+   "write": false
+  },
+  {
+   "query": "next step",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Back"
+    },
+    {
+     "role": "button",
+     "name": "Continue"
+    }
+   ],
+   "gold": 1,
+   "write": false
+  },
+  {
+   "query": "children",
+   "elements": [
+    {
+     "role": "spinbutton",
+     "name": "Kids (2-11)"
+    },
+    {
+     "role": "spinbutton",
+     "name": "Adults"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "आने की तारीख",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "जाने की तारीख"
+    },
+    {
+     "role": "textbox",
+     "name": "लौटने की तारीख"
+    }
+   ],
+   "gold": 1,
+   "write": false
+  },
+  {
+   "query": "check availability",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Check availability"
+    },
+    {
+     "role": "button",
+     "name": "Book now"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  }
+ ]
+}

@@ -24,8 +24,15 @@ classifiers = [
 dependencies = [
     "cryptography>=42,<49",
     "httpx>=0.27,<1",
+    "httpcore>=1,<2",
+    "h11>=0.14,<1",
     "jsonschema>=4.23,<5",
     "platformdirs>=4,<5",
+    # hydra_aci.core: a site is its registrable domain (design §11.10.1), and
+    # command bundles are signed over canonical JSON (RFC 8785).
+    "publicsuffixlist>=1,<2",
+    "rfc8785>=0.1.4,<1",
+    "referencing>=0.35,<1",
     "pydantic>=2.10,<3",
     # PyYAML is a BASE dependency, not an extra: the OpenAPI/Swagger ecosystem
     # publishes majority-YAML (petstore3.swagger.io's own canonical spec is
@@ -45,7 +52,7 @@ tui = [
     "rich>=13,<15"
 ]
 browser = [
-    "playwright>=1.50,<2"
+    "playwright>=1.64,<2"
 ]
 stealth = [
     "patchright>=1.50,<2",
@@ -67,7 +74,16 @@ adapters = [
     "google-generativeai>=0.8,<1"
 ]
 mcp = [
-    "mcp[cli]>=1,<2"
+    "mcp[cli]>=2.4,<3",
+    "httpx2>=2,<3",
+    "httpcore2>=2,<3"
+]
+# Tier-2 retrieval of hydra_aci.core.decide (multilingual-e5-small int8). Without
+# it the decision layer falls back to lexical ranking.
+decide = [
+    "numpy>=1.26,<3",
+    "onnxruntime>=1.18,<2",
+    "tokenizers>=0.20,<1"
 ]
 vector = [
     "numpy>=1.26,<3",
@@ -115,7 +131,9 @@ dev = [
     "pytest>=8,<10",
     "pytest-asyncio>=0.24,<2",
     "pytest-cov>=6,<8",
-    "ruff>=0.9,<1"
+    "pytest-timeout>=2.3,<3",
+    "pytest-xdist>=3.6,<4",
+    "ruff>=0.15,<0.16"
 ]
 
 [project.scripts]

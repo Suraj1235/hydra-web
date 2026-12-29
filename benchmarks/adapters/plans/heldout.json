@@ -1,0 +1,9 @@
+{
+  "heldout-cellar-order": "r1 = call search_products(q=\"Orchard Apple Cider\")\nw = call place_order(product=r1.items[0].id, quantity=2, delivery=\"standard\")\ndone answer=\"order_number={w.order_number}\"",
+  "heldout-cellar-cart": "r1 = call search_products(q=\"Tonic Water Sampler\")\nw = call add_to_cart(id=r1.items[0].id, qty=2)\ndone answer=\"added\"",
+  "heldout-cellar-cider": "r1 = call search_products(q=\"Perry Pear Cider\")\nr2 = call get_product(id=r1.items[0].id)\ndone answer=\"price_chf={r2.price} in_stock={r2.in_stock}\"",
+  "heldout-water-balance": "r1 = call get_overview()\ndone answer=\"balance_chf={r1.balance_due} due_date={r1.due_date}\"",
+  "heldout-water-bills": "r1 = call list_bills()\nr2 = observe r1 : total \"all 2026 bills\"\ndone answer=\"{r1} total_chf={r2}\"",
+  "heldout-water-pay": "w = call pay()\ndone answer=\"payment_reference={w.payment_reference}\"",
+  "heldout-water-phone": "w = call update_profile(phone=\"079 555 01 99\")\ndone answer=\"updated\""
+}

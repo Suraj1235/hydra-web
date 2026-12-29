@@ -42,7 +42,7 @@ Concretely, the method takes one of four paths:
    `fresh=False, reason="no_probe_configured"`. Unknown liveness is treated
    as not fresh, never as fresh-by-default.
 4. **TTL expired, probe available** — issues a conditional `HEAD` via
-   `HttpxConditionalProbe` (`freshness.py:200-240`) with `If-None-Match` /
+   `HttpxConditionalProbe` (in `memory/freshness.py`, through `EgressPolicy`) with `If-None-Match` /
    `If-Modified-Since`. A `304` is `fresh=True, reason="not_modified_304"`; a
    `200` with a changed `ETag`/`Last-Modified` is `fresh=False`; a transport
    exception is caught and reported as `fresh=False, reason="probe_failed"`

@@ -115,5 +115,6 @@ they cannot corrupt each other; they share one archive and rate limiter.
 - If Hydra returns `pending_human`, stop autonomous mutation and return control
   with the session or resume identifier. Never request passwords, MFA values,
   card details, cookies, or tokens through model-visible tool arguments.
-- Continue only after the user-controlled step is complete, then refresh or
-  inspect the session and verify the final state.
+- Only the user approves a financial or destructive pause, on Hydra's approval
+  page; then call `hydra_approve` (`approve=true`, or `false` to cancel).
+- After the user-controlled step, refresh or inspect the session and verify.

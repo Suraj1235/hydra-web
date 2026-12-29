@@ -1,0 +1,36 @@
+"""One model for every call, and an optional second used only to promote a first visit.
+
+Why (§13.4, SPN-31): the person may add a stronger model at a second address. It
+is used for one call, the plan that turns what a first visit compiled into the
+rest of the task; every other call, and every later visit, goes to the first.
+"""
+
+from __future__ import annotations
+
+from ..ports import (ChooseReply, ChooseRequest, ModelProvider, PlanReply, PlanRequest, RepairReply, RepairRequest,
+                     WriteReply, WriteRequest)
+
+
+class TieredModel:
+    """A :class:`~hydra_aci.core.ports.ModelProvider` with an optional promotion model."""
+
+    def __init__(self, primary: ModelProvider, promotion: ModelProvider | None = None) -> None:
+        self.primary = primary
+        self.promotion = promotion
+        self.name = primary.name
+        self.supports_images = primary.supports_images
+
+    async def plan(self, request: PlanRequest) -> PlanReply:
+        return await self.primary.plan(request)
+
+    async def promote(self, request: PlanRequest) -> PlanReply:
+        return await (self.promotion or self.primary).plan(request)
+
+    async def repair(self, request: RepairRequest) -> RepairReply:
+        return await self.primary.repair(request)
+
+    async def choose(self, request: ChooseRequest) -> ChooseReply:
+        return await self.primary.choose(request)
+
+    async def write(self, request: WriteRequest) -> WriteReply:
+        return await self.primary.write(request)

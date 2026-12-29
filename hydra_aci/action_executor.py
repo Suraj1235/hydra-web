@@ -8,12 +8,13 @@ import json
 import logging
 import re
 import time
+import unicodedata
 import urllib.parse
 from typing import TYPE_CHECKING, Dict, Any, Optional, List, Literal, Tuple, cast
 from unittest.mock import Mock
 
 from .audit.redaction import redact_sensitive
-from .egress import EgressDenied, EgressPolicy, egress_denial_hint
+from .egress import EgressDenied, EgressPolicy, egress_denial_hint, is_person_only_url
 from .heads.head5_camouflage import NATIVE_VALUE_INPUT_TYPES
 from .heads.head2_compiler import STATE_CONTROL_ROLES
 from .data.table_model import table_digest
@@ -74,6 +75,16 @@ def _client_version() -> str:
         return importlib.metadata.version("hydra-aci")
     except importlib.metadata.PackageNotFoundError:
         return "0+unknown"
+
+
+class UnsafePathArgument(ValueError):
+    """A path parameter value that would make the request name something else."""
+
+    def __init__(self, name: str) -> None:
+        super().__init__(
+            f"Path parameter {name!r} must be a single non-empty segment: not '.', "
+            "not '..', and without slashes or control characters."
+        )
 
 # ── Shared JavaScript constants ──────────────────────────────────────────────
 
@@ -1063,12 +1074,26 @@ class ActionExecutor:
         arguments: Dict[str, Any],
         path_params: list,
     ) -> str:
+        """Substitute path parameters, refusing values that would rename the resource.
+
+        Percent-encoding is not enough: ``.`` and ``..`` are collapsed before the
+        request is sent, so ``DELETE /projects/p1/items/..`` deletes the project,
+        an empty value names the collection, and some servers decode ``%2F``.
+        """
         for name in path_params:
-            if name not in arguments or arguments[name] is None:
+            placeholder = "{" + name + "}"
+            colon = rf":{re.escape(name)}(?=/|$)"
+            if placeholder not in url and not re.search(colon, url):
                 continue
-            value = urllib.parse.quote(str(arguments[name]), safe="")
-            url = url.replace("{" + name + "}", value)
-            url = re.sub(rf":{re.escape(name)}(?=/|$)", value, url)
+            raw = arguments.get(name)
+            text = "" if raw is None else str(raw)
+            if text in {"", ".", ".."} or any(
+                ch in "/\\" or unicodedata.category(ch) == "Cc" for ch in text
+            ):
+                raise UnsafePathArgument(name)
+            value = urllib.parse.quote(text, safe="")
+            url = url.replace(placeholder, value)
+            url = re.sub(colon, value, url)
         return url
 
     @classmethod
@@ -2612,6 +2637,16 @@ class ActionExecutor:
         """
         action = tool_meta["action"]
         arguments = arguments if isinstance(arguments, dict) else {}
+        if (
+            action in _BROWSER_ACTIONS
+            and action not in {"navigate", "switch_page"}  # leaving it is fine
+            and is_person_only_url(getattr(page, "url", ""))
+        ):
+            # In CDP mode Hydra drives the person's browser, approval tab included.
+            return {
+                "success": False,
+                "error": "This tab is Hydra's approval page; only the person may use it.",
+            }
         _effect, mutation_decision = self.authorize(tool_meta, arguments, session_id)
         if not mutation_decision.allowed:
             return self._pending_human(
@@ -4346,11 +4381,21 @@ class ActionExecutor:
             return {"success": False, "error": "No URL provided for api_call"}
 
         arguments = arguments if isinstance(arguments, dict) else {}
-        url = self._apply_path_arguments(
-            url,
-            arguments,
-            self._name_list(meta.get("path_params")),
-        )
+        try:
+            url = self._apply_path_arguments(
+                url,
+                arguments,
+                self._name_list(meta.get("path_params")),
+            )
+        except UnsafePathArgument as exc:
+            return {
+                "success": False,
+                "error": {
+                    "code": "unsafe_path_argument",
+                    "message": str(exc),
+                    "retryable": False,
+                },
+            }
         query_args, body_args, header_args = self._split_api_arguments(meta, arguments, method)
         graphql_payload = self._build_graphql_payload(meta.get("graphql_operation"), arguments)
         if graphql_payload is not None:
@@ -6438,7 +6483,12 @@ class ActionExecutor:
         """
         arguments = arguments if isinstance(arguments, dict) else {}
         context = getattr(page, "context", None)
-        pages = list(getattr(context, "pages", []) or [])
+        # Never list or switch to the approval page: its address is the code.
+        pages = [
+            candidate
+            for candidate in list(getattr(context, "pages", []) or [])
+            if not is_person_only_url(getattr(candidate, "url", ""))
+        ]
         if len(pages) < 2:
             return {
                 "success": False,

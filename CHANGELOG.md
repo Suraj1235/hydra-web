@@ -24,6 +24,20 @@ developer tooling*.
 
 ### Security
 
+- **Only the person approves (MCP):** `hydra_approve` can no longer approve a
+  financial or destructive pause by itself; the person approves on a one-time
+  loopback page (or cancels/denies). Page tools on the paused session are
+  refused meanwhile. `HydraSDK.resume` and the CLI are unchanged.
+- **HTTP MCP server:** with a token set, every request needs it, loopback
+  included; `Host` and `Origin` must match exactly (`--allow-host`,
+  `--allow-origin`).
+- **Egress:** the browser User-Agent escalation is removed; hosts sharing an IP
+  share no cookies or connections; cross-origin redirects forward only an
+  allow-list of headers; the freshness probe obeys egress policy.
+- **Path parameters** that are empty, `.`, `..`, or contain slashes or control
+  characters are refused.
+- **Vault file:** secrets are bound to their name and scope; atomic 0600 writes.
+  Older files are upgraded on load and can't be read by older versions.
 - **Vault key lifecycle (P0-1, P0-2):** Replaced the per-process ephemeral
   AES key with a stable key derived from `HYDRA_VAULT_KEY` (PBKDF2/Argon2id).
   Session cookies are now encrypted through the same AES-256-GCM path as other

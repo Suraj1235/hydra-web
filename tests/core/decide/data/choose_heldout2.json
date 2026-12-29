@@ -1,0 +1,388 @@
+{
+ "cases": [
+  {
+   "question": "the cheapest hotel",
+   "options": [
+    {
+     "id": "h1",
+     "label": "Hotel Aurora",
+     "facts": {
+      "price": "€120",
+      "rating": 4.1,
+      "stars": 3
+     }
+    },
+    {
+     "id": "h2",
+     "label": "Hotel Borealis",
+     "facts": {
+      "price": "€95",
+      "rating": 3.8,
+      "stars": 2
+     }
+    },
+    {
+     "id": "h3",
+     "label": "Casa Verde",
+     "facts": {
+      "price": "€180",
+      "rating": 4.7,
+      "stars": 4
+     }
+    }
+   ],
+   "expected": "h2"
+  },
+  {
+   "question": "the highest rated one",
+   "options": [
+    {
+     "id": "h1",
+     "label": "Hotel Aurora",
+     "facts": {
+      "price": "€120",
+      "rating": 4.1,
+      "stars": 3
+     }
+    },
+    {
+     "id": "h2",
+     "label": "Hotel Borealis",
+     "facts": {
+      "price": "€95",
+      "rating": 3.8,
+      "stars": 2
+     }
+    },
+    {
+     "id": "h3",
+     "label": "Casa Verde",
+     "facts": {
+      "price": "€180",
+      "rating": 4.7,
+      "stars": 4
+     }
+    }
+   ],
+   "expected": "h3"
+  },
+  {
+   "question": "Hotel Aurora",
+   "options": [
+    {
+     "id": "h1",
+     "label": "Hotel Aurora",
+     "facts": {
+      "price": "€120",
+      "rating": 4.1,
+      "stars": 3
+     }
+    },
+    {
+     "id": "h2",
+     "label": "Hotel Borealis",
+     "facts": {
+      "price": "€95",
+      "rating": 3.8,
+      "stars": 2
+     }
+    },
+    {
+     "id": "h3",
+     "label": "Casa Verde",
+     "facts": {
+      "price": "€180",
+      "rating": 4.7,
+      "stars": 4
+     }
+    }
+   ],
+   "expected": "h1"
+  },
+  {
+   "question": "the cheapest hotel under €100",
+   "options": [
+    {
+     "id": "h1",
+     "label": "Hotel Aurora",
+     "facts": {
+      "price": "€120",
+      "rating": 4.1,
+      "stars": 3
+     }
+    },
+    {
+     "id": "h2",
+     "label": "Hotel Borealis",
+     "facts": {
+      "price": "€95",
+      "rating": 3.8,
+      "stars": 2
+     }
+    },
+    {
+     "id": "h3",
+     "label": "Casa Verde",
+     "facts": {
+      "price": "€180",
+      "rating": 4.7,
+      "stars": 4
+     }
+    }
+   ],
+   "expected": "h2"
+  },
+  {
+   "question": "something nice for a honeymoon",
+   "options": [
+    {
+     "id": "h1",
+     "label": "Hotel Aurora",
+     "facts": {
+      "price": "€120",
+      "rating": 4.1,
+      "stars": 3
+     }
+    },
+    {
+     "id": "h2",
+     "label": "Hotel Borealis",
+     "facts": {
+      "price": "€95",
+      "rating": 3.8,
+      "stars": 2
+     }
+    },
+    {
+     "id": "h3",
+     "label": "Casa Verde",
+     "facts": {
+      "price": "€180",
+      "rating": 4.7,
+      "stars": 4
+     }
+    }
+   ],
+   "expected": null
+  },
+  {
+   "question": "the second most expensive",
+   "options": [
+    {
+     "id": "h1",
+     "label": "Hotel Aurora",
+     "facts": {
+      "price": "€120",
+      "rating": 4.1,
+      "stars": 3
+     }
+    },
+    {
+     "id": "h2",
+     "label": "Hotel Borealis",
+     "facts": {
+      "price": "€95",
+      "rating": 3.8,
+      "stars": 2
+     }
+    },
+    {
+     "id": "h3",
+     "label": "Casa Verde",
+     "facts": {
+      "price": "€180",
+      "rating": 4.7,
+      "stars": 4
+     }
+    }
+   ],
+   "expected": "h1"
+  },
+  {
+   "question": "any hotel except Casa Verde",
+   "options": [
+    {
+     "id": "h1",
+     "label": "Hotel Aurora",
+     "facts": {
+      "price": "€120",
+      "rating": 4.1,
+      "stars": 3
+     }
+    },
+    {
+     "id": "h2",
+     "label": "Hotel Borealis",
+     "facts": {
+      "price": "€95",
+      "rating": 3.8,
+      "stars": 2
+     }
+    },
+    {
+     "id": "h3",
+     "label": "Casa Verde",
+     "facts": {
+      "price": "€180",
+      "rating": 4.7,
+      "stars": 4
+     }
+    }
+   ],
+   "expected": null
+  },
+  {
+   "question": "the cheapest one rated above 4",
+   "options": [
+    {
+     "id": "h1",
+     "label": "Hotel Aurora",
+     "facts": {
+      "price": "€120",
+      "rating": 4.1,
+      "stars": 3
+     }
+    },
+    {
+     "id": "h2",
+     "label": "Hotel Borealis",
+     "facts": {
+      "price": "€95",
+      "rating": 3.8,
+      "stars": 2
+     }
+    },
+    {
+     "id": "h3",
+     "label": "Casa Verde",
+     "facts": {
+      "price": "€180",
+      "rating": 4.7,
+      "stars": 4
+     }
+    }
+   ],
+   "expected": null
+  },
+  {
+   "question": "the earliest class",
+   "options": [
+    {
+     "id": "s1",
+     "label": "Spin",
+     "facts": {
+      "start_time": "07:30",
+      "duration": "45 min"
+     }
+    },
+    {
+     "id": "s2",
+     "label": "Yoga",
+     "facts": {
+      "start_time": "18:00",
+      "duration": "1 h"
+     }
+    },
+    {
+     "id": "s3",
+     "label": "Spin",
+     "facts": {
+      "start_time": "19:00",
+      "duration": "45 min"
+     }
+    }
+   ],
+   "expected": "s1"
+  },
+  {
+   "question": "the shortest yoga class",
+   "options": [
+    {
+     "id": "s1",
+     "label": "Spin",
+     "facts": {
+      "start_time": "07:30",
+      "duration": "45 min"
+     }
+    },
+    {
+     "id": "s2",
+     "label": "Yoga",
+     "facts": {
+      "start_time": "18:00",
+      "duration": "1 h"
+     }
+    },
+    {
+     "id": "s3",
+     "label": "Spin",
+     "facts": {
+      "start_time": "19:00",
+      "duration": "45 min"
+     }
+    }
+   ],
+   "expected": "s2"
+  },
+  {
+   "question": "the latest departure",
+   "options": [
+    {
+     "id": "s1",
+     "label": "Spin",
+     "facts": {
+      "start_time": "07:30",
+      "duration": "45 min"
+     }
+    },
+    {
+     "id": "s2",
+     "label": "Yoga",
+     "facts": {
+      "start_time": "18:00",
+      "duration": "1 h"
+     }
+    },
+    {
+     "id": "s3",
+     "label": "Spin",
+     "facts": {
+      "start_time": "19:00",
+      "duration": "45 min"
+     }
+    }
+   ],
+   "expected": "s3"
+  },
+  {
+   "question": "the spin class",
+   "options": [
+    {
+     "id": "s1",
+     "label": "Spin",
+     "facts": {
+      "start_time": "07:30",
+      "duration": "45 min"
+     }
+    },
+    {
+     "id": "s2",
+     "label": "Yoga",
+     "facts": {
+      "start_time": "18:00",
+      "duration": "1 h"
+     }
+    },
+    {
+     "id": "s3",
+     "label": "Spin",
+     "facts": {
+      "start_time": "19:00",
+      "duration": "45 min"
+     }
+    }
+   ],
+   "expected": null
+  }
+ ]
+}

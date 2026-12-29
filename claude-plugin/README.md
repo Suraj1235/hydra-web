@@ -53,8 +53,11 @@ interaction. A successful call is not automatically a successful goal: the
 operator skill requires verifier evidence before reporting completion.
 
 When Hydra returns `pending_human`, keep the session identifier intact and
-return control to the user. Do not ask the user to place passwords, MFA values,
-or payment details in model-visible tool arguments.
+return control to the user. A financial or destructive action can only be
+approved by the user on Hydra's approval page (opened in their browser or printed
+for them); `hydra_approve` continues after they have, or cancels. Do not ask the
+user to place passwords, MFA values, or payment details in model-visible tool
+arguments.
 
 ## Troubleshooting
 

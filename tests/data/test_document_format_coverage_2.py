@@ -463,6 +463,9 @@ def _zipped(parts: dict) -> bytes:
         ("a pptx shell with no slides", _zipped({"ppt/presentation.xml": "<p:presentation/>"})),
         ("a truncated zip", b"PK\x03\x04" + b"\x00" * 40),
     ],
+    # ZIP entries carry the current time, so IDs made from the bytes differ
+    # between xdist workers.
+    ids=["plain-zip", "epub", "jar", "legacy-doc", "empty-pptx", "truncated-zip"],
 )
 def test_a_container_that_is_no_office_format_serves_nothing(label, blob):
     """Ruling 6 calls this the mission-critical half, and it is: adding three

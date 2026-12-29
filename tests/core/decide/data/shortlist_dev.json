@@ -1,0 +1,1709 @@
+{
+ "commands": [
+  {
+   "site": "skyhop.example",
+   "name": "search_flights",
+   "verb": "search",
+   "entity": "Flight",
+   "effect": "read",
+   "description": "Search flights between two airports on a date",
+   "params": [
+    "origin",
+    "destination",
+    "depart_on",
+    "adults",
+    "nonstop"
+   ],
+   "tags": [],
+   "by": null,
+   "returns": [
+    "flight_number",
+    "price",
+    "depart_time",
+    "stops"
+   ]
+  },
+  {
+   "site": "skyhop.example",
+   "name": "get_flight",
+   "verb": "get",
+   "entity": "Flight",
+   "effect": "read",
+   "description": "Show one flight's fare options and baggage",
+   "params": [
+    "flight_number"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "skyhop.example",
+   "name": "book_flight",
+   "verb": "create",
+   "entity": "FlightReservation",
+   "effect": "financial",
+   "description": "Book a flight for passengers and pay",
+   "params": [
+    "flight_number",
+    "person_name",
+    "email"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "skyhop.example",
+   "name": "cancel_flight_booking",
+   "verb": "cancel",
+   "entity": "FlightReservation",
+   "effect": "destructive",
+   "description": "Cancel a flight booking",
+   "params": [
+    "booking_reference"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "skyhop.example",
+   "name": "list_trips",
+   "verb": "list",
+   "entity": "Reservation",
+   "effect": "read",
+   "description": "List my upcoming trips and booking references",
+   "params": [],
+   "tags": [],
+   "by": null,
+   "returns": [
+    "booking_reference",
+    "status"
+   ]
+  },
+  {
+   "site": "harbourhouse.example",
+   "name": "search_rooms",
+   "verb": "search",
+   "entity": "Accommodation",
+   "effect": "read",
+   "description": "Room types free between two dates",
+   "params": [
+    "check_in",
+    "check_out",
+    "adults"
+   ],
+   "tags": [],
+   "by": null,
+   "returns": [
+    "room",
+    "price"
+   ]
+  },
+  {
+   "site": "harbourhouse.example",
+   "name": "get_room_rate",
+   "verb": "get",
+   "entity": "Offer",
+   "effect": "read",
+   "description": "Nightly rate and total for a room",
+   "params": [
+    "room",
+    "check_in",
+    "check_out"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "harbourhouse.example",
+   "name": "book_hotel_room",
+   "verb": "create",
+   "entity": "LodgingReservation",
+   "effect": "financial",
+   "description": "Book a hotel room",
+   "params": [
+    "room",
+    "check_in",
+    "check_out",
+    "person_name",
+    "email"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "harbourhouse.example",
+   "name": "contact_hotel",
+   "verb": "submit",
+   "entity": "Message",
+   "effect": "send",
+   "description": "Send the hotel a message through the contact form",
+   "params": [
+    "subject",
+    "message",
+    "email"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "harbourhouse.example",
+   "name": "get_cancellation_policy",
+   "verb": "get",
+   "entity": "MerchantReturnPolicy",
+   "effect": "read",
+   "description": "Free cancellation rules of the hotel",
+   "params": [],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "northwind.example",
+   "name": "search_products",
+   "verb": "search",
+   "entity": "Product",
+   "effect": "read",
+   "description": "Search products in the shop",
+   "params": [
+    "query",
+    "category",
+    "sort"
+   ],
+   "tags": [],
+   "by": null,
+   "returns": [
+    "product_id",
+    "name",
+    "price"
+   ]
+  },
+  {
+   "site": "northwind.example",
+   "name": "get_product",
+   "verb": "get",
+   "entity": "Product",
+   "effect": "read",
+   "description": "Price, stock and details of a product",
+   "params": [
+    "product_id"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "northwind.example",
+   "name": "add_to_cart",
+   "verb": "create",
+   "entity": "Cart",
+   "effect": "reversible",
+   "description": "Put a product in the shopping cart",
+   "params": [
+    "product_id",
+    "quantity"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "northwind.example",
+   "name": "place_order",
+   "verb": "submit",
+   "entity": "Order",
+   "effect": "financial",
+   "description": "Check out the cart and pay for the order",
+   "params": [
+    "shipping",
+    "address"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "northwind.example",
+   "name": "list_orders",
+   "verb": "list",
+   "entity": "Order",
+   "effect": "read",
+   "description": "My orders with their status and numbers",
+   "params": [],
+   "tags": [],
+   "by": null,
+   "returns": [
+    "order_id",
+    "status"
+   ]
+  },
+  {
+   "site": "northwind.example",
+   "name": "cancel_order",
+   "verb": "cancel",
+   "entity": "Order",
+   "effect": "destructive",
+   "description": "Cancel an order that has not shipped",
+   "params": [
+    "order_id"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "northwind.example",
+   "name": "list_reviews",
+   "verb": "list",
+   "entity": "Review",
+   "effect": "read",
+   "description": "Customer reviews and ratings of a product",
+   "params": [
+    "product_id"
+   ],
+   "tags": [],
+   "by": null,
+   "returns": [
+    "rating",
+    "text"
+   ]
+  },
+  {
+   "site": "pantry.example",
+   "name": "search_groceries",
+   "verb": "search",
+   "entity": "Product",
+   "effect": "read",
+   "description": "Search groceries and their prices",
+   "params": [
+    "query"
+   ],
+   "tags": [],
+   "by": null,
+   "returns": [
+    "product_id",
+    "name",
+    "price"
+   ]
+  },
+  {
+   "site": "pantry.example",
+   "name": "add_grocery",
+   "verb": "create",
+   "entity": "Cart",
+   "effect": "reversible",
+   "description": "Add groceries to the basket",
+   "params": [
+    "product_id",
+    "quantity"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "pantry.example",
+   "name": "checkout_groceries",
+   "verb": "submit",
+   "entity": "Order",
+   "effect": "financial",
+   "description": "Pay for the basket and schedule delivery",
+   "params": [
+    "delivery_date"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "citylink.example",
+   "name": "get_balance",
+   "verb": "get",
+   "entity": "Balance",
+   "effect": "read",
+   "description": "Balance due and due date of the internet account",
+   "params": [],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "citylink.example",
+   "name": "list_bills",
+   "verb": "list",
+   "entity": "Invoice",
+   "effect": "read",
+   "description": "Monthly bills and their amounts",
+   "params": [
+    "year"
+   ],
+   "tags": [],
+   "by": null,
+   "returns": [
+    "invoice_id",
+    "amount"
+   ]
+  },
+  {
+   "site": "citylink.example",
+   "name": "pay_bill",
+   "verb": "submit",
+   "entity": "Transaction",
+   "effect": "financial",
+   "description": "Pay the outstanding bill",
+   "params": [
+    "amount"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "citylink.example",
+   "name": "get_data_usage",
+   "verb": "get",
+   "entity": "Statement",
+   "effect": "read",
+   "description": "Data usage per month in gigabytes",
+   "params": [
+    "year"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "citylink.example",
+   "name": "update_contact",
+   "verb": "update",
+   "entity": "Account",
+   "effect": "identity",
+   "description": "Change the phone number, email or address on the account",
+   "params": [
+    "phone",
+    "address",
+    "email"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "citylink.example",
+   "name": "set_autopay",
+   "verb": "update",
+   "entity": "Subscription",
+   "effect": "financial",
+   "description": "Turn automatic payment of bills on or off",
+   "params": [
+    "enabled"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "citylink.example",
+   "name": "message_support",
+   "verb": "create",
+   "entity": "Message",
+   "effect": "send",
+   "description": "Send a message to customer support",
+   "params": [
+    "subject",
+    "message"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "citylink.example",
+   "name": "list_messages",
+   "verb": "list",
+   "entity": "Message",
+   "effect": "read",
+   "description": "Messages and support tickets in the account inbox",
+   "params": [],
+   "tags": [],
+   "by": null,
+   "returns": [
+    "message_id",
+    "subject"
+   ]
+  },
+  {
+   "site": "citylink.example",
+   "name": "set_email_preferences",
+   "verb": "update",
+   "entity": "WebPage",
+   "effect": "reversible",
+   "description": "Choose which alert and news emails to receive",
+   "params": [
+    "outage_alerts",
+    "offers",
+    "partner_news"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "mobileone.example",
+   "name": "list_topups",
+   "verb": "list",
+   "entity": "Transaction",
+   "effect": "read",
+   "description": "Mobile top-up history",
+   "params": [
+    "year"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "mobileone.example",
+   "name": "top_up",
+   "verb": "create",
+   "entity": "Transaction",
+   "effect": "financial",
+   "description": "Add prepaid credit to the mobile number",
+   "params": [
+    "amount"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "citylibrary.example",
+   "name": "search_books",
+   "verb": "search",
+   "entity": "DigitalDocument",
+   "effect": "read",
+   "description": "Search the library catalogue for books",
+   "params": [
+    "query"
+   ],
+   "tags": [],
+   "by": null,
+   "returns": [
+    "book_id",
+    "title"
+   ]
+  },
+  {
+   "site": "citylibrary.example",
+   "name": "get_availability",
+   "verb": "get",
+   "entity": "Item",
+   "effect": "read",
+   "description": "How many copies of a book are available now",
+   "params": [
+    "book_id"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "citylibrary.example",
+   "name": "place_hold",
+   "verb": "hold",
+   "entity": "Item",
+   "effect": "reversible",
+   "description": "Reserve a book to pick up later",
+   "params": [
+    "book_id"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "citylibrary.example",
+   "name": "list_loans",
+   "verb": "list",
+   "entity": "Loan",
+   "effect": "read",
+   "description": "Books on loan and their due dates",
+   "params": [],
+   "tags": [],
+   "by": null,
+   "returns": [
+    "loan_id",
+    "title",
+    "due_date"
+   ]
+  },
+  {
+   "site": "citylibrary.example",
+   "name": "renew_loan",
+   "verb": "update",
+   "entity": "Loan",
+   "effect": "reversible",
+   "description": "Extend the due date of a loan",
+   "params": [
+    "loan_id"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "flexstudio.example",
+   "name": "list_classes",
+   "verb": "list",
+   "entity": "Event",
+   "effect": "read",
+   "description": "Fitness class timetable by day",
+   "params": [
+    "date"
+   ],
+   "tags": [],
+   "by": null,
+   "returns": [
+    "class_id",
+    "start_time"
+   ]
+  },
+  {
+   "site": "flexstudio.example",
+   "name": "book_class",
+   "verb": "create",
+   "entity": "EventReservation",
+   "effect": "reversible",
+   "description": "Book a spot in a fitness class",
+   "params": [
+    "class_id",
+    "person_name"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "bistrolumen.example",
+   "name": "get_menu",
+   "verb": "list",
+   "entity": "Item",
+   "effect": "read",
+   "description": "Dishes and prices on the menu",
+   "params": [],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "bistrolumen.example",
+   "name": "check_tables",
+   "verb": "search",
+   "entity": "Slot",
+   "effect": "read",
+   "description": "Free tables for a date, time and party size",
+   "params": [
+    "date",
+    "time",
+    "covers"
+   ],
+   "tags": [],
+   "by": null,
+   "returns": [
+    "time"
+   ]
+  },
+  {
+   "site": "bistrolumen.example",
+   "name": "reserve_table",
+   "verb": "create",
+   "entity": "FoodEstablishmentReservation",
+   "effect": "reversible",
+   "description": "Reserve a restaurant table",
+   "params": [
+    "date",
+    "time",
+    "covers",
+    "person_name",
+    "phone"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "tickethall.example",
+   "name": "search_events",
+   "verb": "search",
+   "entity": "Event",
+   "effect": "read",
+   "description": "Concerts and events by city and month",
+   "params": [
+    "city",
+    "category",
+    "start_date",
+    "end_date"
+   ],
+   "tags": [],
+   "by": null,
+   "returns": [
+    "event_id",
+    "price"
+   ]
+  },
+  {
+   "site": "tickethall.example",
+   "name": "buy_tickets",
+   "verb": "create",
+   "entity": "Ticket",
+   "effect": "financial",
+   "description": "Buy event tickets",
+   "params": [
+    "event_id",
+    "quantity",
+    "person_name",
+    "email"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "gazette.example",
+   "name": "get_exchange_rates",
+   "verb": "get",
+   "entity": "ExchangeRate",
+   "effect": "read",
+   "description": "Today's currency exchange rates",
+   "params": [
+    "currency"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "gazette.example",
+   "name": "get_weather",
+   "verb": "get",
+   "entity": "WeatherForecast",
+   "effect": "read",
+   "description": "Weather forecast for a city",
+   "params": [
+    "city",
+    "date"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "gazette.example",
+   "name": "list_headlines",
+   "verb": "list",
+   "entity": "Article",
+   "effect": "read",
+   "description": "Latest news headlines",
+   "params": [],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "gazette.example",
+   "name": "get_snow_report",
+   "verb": "get",
+   "entity": "SnowReport",
+   "effect": "read",
+   "description": "Fresh snow and ski conditions near a resort",
+   "params": [
+    "location"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "notebook.example",
+   "name": "list_notes",
+   "verb": "list",
+   "entity": "DigitalDocument",
+   "effect": "read",
+   "description": "All notes with their titles",
+   "params": [],
+   "tags": [],
+   "by": null,
+   "returns": [
+    "note_id",
+    "title"
+   ]
+  },
+  {
+   "site": "notebook.example",
+   "name": "get_note",
+   "verb": "get",
+   "entity": "DigitalDocument",
+   "effect": "read",
+   "description": "Read one note's text",
+   "params": [
+    "note_id"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "notebook.example",
+   "name": "create_note",
+   "verb": "create",
+   "entity": "DigitalDocument",
+   "effect": "reversible",
+   "description": "Write a new note with a title and lines",
+   "params": [
+    "title",
+    "text"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "notebook.example",
+   "name": "delete_note",
+   "verb": "delete",
+   "entity": "DigitalDocument",
+   "effect": "destructive",
+   "description": "Delete a note",
+   "params": [
+    "note_id"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "mailbox.example",
+   "name": "search_mail",
+   "verb": "search",
+   "entity": "EmailMessage",
+   "effect": "read",
+   "description": "Find emails by sender or subject",
+   "params": [
+    "query",
+    "sender"
+   ],
+   "tags": [],
+   "by": null,
+   "returns": [
+    "message_id",
+    "sender",
+    "subject"
+   ]
+  },
+  {
+   "site": "mailbox.example",
+   "name": "read_email",
+   "verb": "get",
+   "entity": "EmailMessage",
+   "effect": "read",
+   "description": "Read one email",
+   "params": [
+    "message_id"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "mailbox.example",
+   "name": "send_email",
+   "verb": "create",
+   "entity": "EmailMessage",
+   "effect": "send",
+   "description": "Write and send an email",
+   "params": [
+    "recipient",
+    "subject",
+    "body"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "mailbox.example",
+   "name": "delete_email",
+   "verb": "delete",
+   "entity": "EmailMessage",
+   "effect": "destructive",
+   "description": "Delete an email",
+   "params": [
+    "message_id"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "mailbox.example",
+   "name": "unsubscribe_newsletter",
+   "verb": "cancel",
+   "entity": "Subscription",
+   "effect": "destructive",
+   "description": "Unsubscribe from a mailing list",
+   "params": [
+    "sender"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "calendar.example",
+   "name": "list_appointments",
+   "verb": "list",
+   "entity": "Event",
+   "effect": "read",
+   "description": "Appointments in the calendar",
+   "params": [
+    "date"
+   ],
+   "tags": [],
+   "by": null,
+   "returns": [
+    "event_id",
+    "title"
+   ]
+  },
+  {
+   "site": "calendar.example",
+   "name": "create_appointment",
+   "verb": "create",
+   "entity": "Event",
+   "effect": "reversible",
+   "description": "Add an appointment to the calendar",
+   "params": [
+    "title",
+    "date",
+    "time"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "calendar.example",
+   "name": "delete_appointment",
+   "verb": "delete",
+   "entity": "Event",
+   "effect": "destructive",
+   "description": "Cancel a calendar appointment",
+   "params": [
+    "event_id"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "roadrunner.example",
+   "name": "search_cars",
+   "verb": "search",
+   "entity": "Car",
+   "effect": "read",
+   "description": "Rental cars available in a city",
+   "params": [
+    "city",
+    "start_date",
+    "end_date"
+   ],
+   "tags": [],
+   "by": null,
+   "returns": [
+    "car_id",
+    "price"
+   ]
+  },
+  {
+   "site": "roadrunner.example",
+   "name": "book_car",
+   "verb": "create",
+   "entity": "RentalCarReservation",
+   "effect": "financial",
+   "description": "Rent a car",
+   "params": [
+    "car_id",
+    "person_name",
+    "email"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "codehub.example",
+   "name": "list_issues",
+   "verb": "list",
+   "entity": "Issue",
+   "effect": "read",
+   "description": "Open issues of a repository",
+   "params": [
+    "repo"
+   ],
+   "tags": [],
+   "by": null,
+   "returns": [
+    "number",
+    "title"
+   ]
+  },
+  {
+   "site": "codehub.example",
+   "name": "create_issue",
+   "verb": "create",
+   "entity": "Issue",
+   "effect": "send",
+   "description": "Report a new issue or bug",
+   "params": [
+    "repo",
+    "title",
+    "body"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "codehub.example",
+   "name": "close_issue",
+   "verb": "update",
+   "entity": "Issue",
+   "effect": "reversible",
+   "description": "Close an issue",
+   "params": [
+    "repo",
+    "number"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "jobboard.example",
+   "name": "search_jobs",
+   "verb": "search",
+   "entity": "JobPosting",
+   "effect": "read",
+   "description": "Search job openings",
+   "params": [
+    "query",
+    "location"
+   ],
+   "tags": [],
+   "by": null,
+   "returns": [
+    "job_id",
+    "title"
+   ]
+  },
+  {
+   "site": "jobboard.example",
+   "name": "apply_job",
+   "verb": "submit",
+   "entity": "JobPosting",
+   "effect": "send",
+   "description": "Send an application for a job",
+   "params": [
+    "job_id",
+    "person_name",
+    "email"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "cabride.example",
+   "name": "estimate_fare",
+   "verb": "get",
+   "entity": "Offer",
+   "effect": "read",
+   "description": "Price estimate for a taxi ride",
+   "params": [
+    "origin",
+    "destination"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "cabride.example",
+   "name": "order_ride",
+   "verb": "create",
+   "entity": "Reservation",
+   "effect": "financial",
+   "description": "Order a taxi",
+   "params": [
+    "origin",
+    "destination",
+    "time"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "quillbase.example",
+   "name": "search_docs",
+   "verb": "search",
+   "entity": "Article",
+   "effect": "read",
+   "description": "Search the product documentation",
+   "params": [
+    "query"
+   ],
+   "tags": [],
+   "by": null,
+   "returns": [
+    "title",
+    "url"
+   ]
+  },
+  {
+   "site": "quillbase.example",
+   "name": "list_releases",
+   "verb": "list",
+   "entity": "SoftwareRelease",
+   "effect": "read",
+   "description": "Changelog with versions and release dates",
+   "params": [],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "bank.example",
+   "name": "get_bank_balance",
+   "verb": "get",
+   "entity": "BankAccount",
+   "effect": "read",
+   "description": "Current balance of the bank accounts",
+   "params": [],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "bank.example",
+   "name": "list_transactions",
+   "verb": "list",
+   "entity": "Transaction",
+   "effect": "read",
+   "description": "Account transactions and payments",
+   "params": [
+    "since"
+   ],
+   "tags": [],
+   "by": null
+  },
+  {
+   "site": "bank.example",
+   "name": "transfer_money",
+   "verb": "submit",
+   "entity": "Transaction",
+   "effect": "financial",
+   "description": "Transfer money to someone",
+   "params": [
+    "recipient",
+    "amount"
+   ],
+   "tags": [],
+   "by": "recipient"
+  }
+ ],
+ "cases": [
+  {
+   "lang": "en",
+   "goal": "Find the cheapest nonstop flight from Zurich to London on 20 January",
+   "gold": [
+    "search_flights"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "Book the earliest flight to Lisbon for Nora Keller",
+   "gold": [
+    "search_flights",
+    "book_flight"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "Cancel my flight to Barcelona",
+   "gold": [
+    "list_trips",
+    "cancel_flight_booking"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "What are the nightly rate and total for the deluxe room from 12 to 15 March?",
+   "gold": [
+    "get_room_rate"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "Ask the hotel for a late check-in",
+   "gold": [
+    "contact_hotel"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "Until when can I cancel for free at Harbour House?",
+   "gold": [
+    "get_cancellation_policy"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "How much is the Aurora Ceramic Mug and is it in stock?",
+   "gold": [
+    "get_product",
+    "search_products"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "Put two water bottles in my cart",
+   "gold": [
+    "search_products",
+    "add_to_cart"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "Order a camp stove with express delivery",
+   "gold": [
+    "search_products",
+    "add_to_cart",
+    "place_order"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "Cancel my order that has not shipped yet",
+   "gold": [
+    "list_orders",
+    "cancel_order"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "Which kitchen product has the best customer rating?",
+   "gold": [
+    "search_products"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "Do people say the compass is any good?",
+   "gold": [
+    "list_reviews"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "Buy two bottles of olive oil for delivery",
+   "gold": [
+    "search_groceries",
+    "add_grocery",
+    "checkout_groceries"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "What do I owe on my internet account and when is it due?",
+   "gold": [
+    "get_balance"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "List my bills for 2026 and their total",
+   "gold": [
+    "list_bills"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "Pay the outstanding balance",
+   "gold": [
+    "get_balance",
+    "pay_bill"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "How many gigabytes did I use last year?",
+   "gold": [
+    "get_data_usage"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "Change the phone number on my account",
+   "gold": [
+    "update_contact"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "Turn on autopay",
+   "gold": [
+    "set_autopay"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "Ask support for a copy of my November invoice",
+   "gold": [
+    "message_support"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "Stop sending me offers and partner news",
+   "gold": [
+    "set_email_preferences"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "How much did I top up my mobile this year?",
+   "gold": [
+    "list_topups"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "Is Dune available at the library right now?",
+   "gold": [
+    "get_availability",
+    "search_books"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "Place a hold on The Left Hand of Darkness",
+   "gold": [
+    "search_books",
+    "place_hold"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "Renew the book that is due first",
+   "gold": [
+    "list_loans",
+    "renew_loan"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "When does the first yoga class start on Thursday?",
+   "gold": [
+    "list_classes"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "Book me into the 07:30 spin class",
+   "gold": [
+    "list_classes",
+    "book_class"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "Which dishes cost less than CHF 15?",
+   "gold": [
+    "get_menu"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "Reserve a table for 4 on 15 January at 19:00",
+   "gold": [
+    "reserve_table"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "Buy two tickets for the cheapest jazz evening in Basel",
+   "gold": [
+    "search_events",
+    "buy_tickets"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "What are today's euro and dollar rates against the franc?",
+   "gold": [
+    "get_exchange_rates"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "How many centimetres of fresh snow near La Chaux-de-Fonds?",
+   "gold": [
+    "get_snow_report"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "Create a packing list note",
+   "gold": [
+    "create_note"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "Delete the old shopping note",
+   "gold": [
+    "list_notes",
+    "delete_note"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "Did Dana email me about the invoice?",
+   "gold": [
+    "search_mail"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "Email the summary to alex@example.com",
+   "gold": [
+    "send_email"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "Unsubscribe me from the newsletter",
+   "gold": [
+    "unsubscribe_newsletter"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "Cancel my dentist appointment",
+   "gold": [
+    "list_appointments",
+    "delete_appointment"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "Find the cheapest rental car in Lisbon",
+   "gold": [
+    "search_cars"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "Report a bug in the repository",
+   "gold": [
+    "create_issue"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "Close issue #12",
+   "gold": [
+    "close_issue"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "Find remote Python jobs and apply to the best one",
+   "gold": [
+    "search_jobs",
+    "apply_job"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "How much would a taxi to the airport cost?",
+   "gold": [
+    "estimate_fare"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "When were webhooks added to Quillbase?",
+   "gold": [
+    "list_releases",
+    "search_docs"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "Send 50 francs to Mia",
+   "gold": [
+    "transfer_money"
+   ]
+  },
+  {
+   "lang": "en",
+   "goal": "What's in my bank account?",
+   "gold": [
+    "get_bank_balance"
+   ]
+  },
+  {
+   "lang": "es",
+   "goal": "Busca el vuelo más barato de Madrid a Roma",
+   "gold": [
+    "search_flights"
+   ]
+  },
+  {
+   "lang": "es",
+   "goal": "Reserva una habitación de hotel para dos noches",
+   "gold": [
+    "search_rooms",
+    "book_hotel_room"
+   ]
+  },
+  {
+   "lang": "es",
+   "goal": "Cancela mi pedido",
+   "gold": [
+    "list_orders",
+    "cancel_order"
+   ]
+  },
+  {
+   "lang": "es",
+   "goal": "¿Cuánto debo de internet?",
+   "gold": [
+    "get_balance"
+   ]
+  },
+  {
+   "lang": "es",
+   "goal": "Quiero reservar una mesa para cuatro",
+   "gold": [
+    "reserve_table"
+   ]
+  },
+  {
+   "lang": "es",
+   "goal": "Envía un correo a Ana",
+   "gold": [
+    "send_email"
+   ]
+  },
+  {
+   "lang": "fr",
+   "goal": "Trouve un vol Paris-Tokyo pas cher",
+   "gold": [
+    "search_flights"
+   ]
+  },
+  {
+   "lang": "fr",
+   "goal": "Annule mon rendez-vous chez le dentiste",
+   "gold": [
+    "list_appointments",
+    "delete_appointment"
+   ]
+  },
+  {
+   "lang": "fr",
+   "goal": "Quel temps fera-t-il à Genève demain ?",
+   "gold": [
+    "get_weather"
+   ]
+  },
+  {
+   "lang": "fr",
+   "goal": "Paie ma facture d'internet",
+   "gold": [
+    "get_balance",
+    "pay_bill"
+   ]
+  },
+  {
+   "lang": "fr",
+   "goal": "Ajoute deux bouteilles au panier",
+   "gold": [
+    "search_products",
+    "add_to_cart"
+   ]
+  },
+  {
+   "lang": "de",
+   "goal": "Suche einen Mietwagen in Lissabon",
+   "gold": [
+    "search_cars"
+   ]
+  },
+  {
+   "lang": "de",
+   "goal": "Reserviere einen Tisch für zwei Personen",
+   "gold": [
+    "reserve_table"
+   ]
+  },
+  {
+   "lang": "de",
+   "goal": "Wann muss ich meine Bücher zurückgeben?",
+   "gold": [
+    "list_loans"
+   ]
+  },
+  {
+   "lang": "de",
+   "goal": "Bezahle die offene Rechnung",
+   "gold": [
+    "get_balance",
+    "pay_bill"
+   ]
+  },
+  {
+   "lang": "de",
+   "goal": "Zeig mir die Nachrichten von heute",
+   "gold": [
+    "list_headlines"
+   ]
+  },
+  {
+   "lang": "it",
+   "goal": "Prenota un corso di yoga",
+   "gold": [
+    "list_classes",
+    "book_class"
+   ]
+  },
+  {
+   "lang": "it",
+   "goal": "Cerca biglietti per un concerto a Basilea",
+   "gold": [
+    "search_events"
+   ]
+  },
+  {
+   "lang": "pt",
+   "goal": "Cancele minha reserva de voo",
+   "gold": [
+    "list_trips",
+    "cancel_flight_booking"
+   ]
+  },
+  {
+   "lang": "pt",
+   "goal": "Qual é o saldo da minha conta bancária?",
+   "gold": [
+    "get_bank_balance"
+   ]
+  },
+  {
+   "lang": "nl",
+   "goal": "Zoek een trein... nee, een taxi naar het vliegveld",
+   "gold": [
+    "estimate_fare",
+    "order_ride"
+   ]
+  },
+  {
+   "lang": "hi",
+   "goal": "दिल्ली से मुंबई की सबसे सस्ती फ्लाइट दिखाओ",
+   "gold": [
+    "search_flights"
+   ]
+  },
+  {
+   "lang": "hi",
+   "goal": "मेरा ऑर्डर रद्द करो",
+   "gold": [
+    "list_orders",
+    "cancel_order"
+   ]
+  },
+  {
+   "lang": "hi",
+   "goal": "मेरे खाते का बकाया बिल कितना है?",
+   "gold": [
+    "get_balance"
+   ]
+  },
+  {
+   "lang": "hi",
+   "goal": "एक टेबल बुक करो",
+   "gold": [
+    "reserve_table"
+   ]
+  },
+  {
+   "lang": "hi",
+   "goal": "लाइब्रेरी में यह किताब उपलब्ध है क्या?",
+   "gold": [
+    "get_availability"
+   ]
+  },
+  {
+   "lang": "ja",
+   "goal": "東京から大阪への航空券を探して",
+   "gold": [
+    "search_flights"
+   ]
+  },
+  {
+   "lang": "ja",
+   "goal": "注文をキャンセルしてください",
+   "gold": [
+    "list_orders",
+    "cancel_order"
+   ]
+  },
+  {
+   "lang": "ja",
+   "goal": "明日の天気は？",
+   "gold": [
+    "get_weather"
+   ]
+  },
+  {
+   "lang": "ja",
+   "goal": "レストランを2名で予約して",
+   "gold": [
+    "reserve_table"
+   ]
+  },
+  {
+   "lang": "ja",
+   "goal": "メールを送って",
+   "gold": [
+    "send_email"
+   ]
+  },
+  {
+   "lang": "zh",
+   "goal": "帮我找从北京到上海的机票",
+   "gold": [
+    "search_flights"
+   ]
+  },
+  {
+   "lang": "zh",
+   "goal": "取消我的订单",
+   "gold": [
+    "list_orders",
+    "cancel_order"
+   ]
+  },
+  {
+   "lang": "zh",
+   "goal": "今天的汇率是多少",
+   "gold": [
+    "get_exchange_rates"
+   ]
+  },
+  {
+   "lang": "zh",
+   "goal": "新建一个笔记",
+   "gold": [
+    "create_note"
+   ]
+  },
+  {
+   "lang": "zh",
+   "goal": "查看我的账单",
+   "gold": [
+    "list_bills"
+   ]
+  },
+  {
+   "lang": "ko",
+   "goal": "서울에서 부산까지 항공편 검색",
+   "gold": [
+    "search_flights"
+   ]
+  },
+  {
+   "lang": "ko",
+   "goal": "내 주문 취소해 줘",
+   "gold": [
+    "list_orders",
+    "cancel_order"
+   ]
+  },
+  {
+   "lang": "ru",
+   "goal": "Найди дешевые билеты на концерт",
+   "gold": [
+    "search_events"
+   ]
+  }
+ ]
+}

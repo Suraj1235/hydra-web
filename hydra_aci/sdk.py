@@ -432,7 +432,10 @@ class HydraSDK:
         self.freshness_checker: Optional[FreshnessChecker] = None
         if getattr(self.config, "archive_warm_mount_revalidate", False) is True:
             self.freshness_checker = FreshnessChecker(
-                http_probe=HttpxConditionalProbe(), config=self.config
+                http_probe=HttpxConditionalProbe(
+                    egress_policy_source=lambda: getattr(self, "egress_policy", None)
+                ),
+                config=self.config,
             )
 
         # Task 13: the structured-first fetch ladder shared by scrape()/
@@ -6576,15 +6579,17 @@ class HydraSDK:
             )
             return cancelled
 
-        ttl = float(getattr(self.config, "human_pause_timeout_seconds", 3600.0))
         if pending.kind is not PendingKind.MFA:
             # Grant the exact, call-bound approval so the re-issued financial/
-            # destructive call passes the mutation gate exactly once.
+            # destructive call passes the mutation gate exactly once. The call is
+            # re-issued right away, so the grant is short-lived: if it does not
+            # run, nothing later in the hour can spend it.
+            ttl = float(getattr(self.config, "human_pause_timeout_seconds", 3600.0))
             self.mutation_approvals.grant(
                 session_id,
                 pending.tool_name,
                 record.get("arguments") or {},
-                ttl_seconds=ttl,
+                ttl_seconds=min(ttl, 60.0),
             )
         elif mfa_code:
             # Best-effort: hand the code to H7 so its next checkpoint can submit

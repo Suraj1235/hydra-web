@@ -34,6 +34,10 @@ import pathlib
 import os
 from typing import Any
 
+from ..core.surfaces.mcp_cli import run_mcp
+from .collect import run_collect
+from .core_run import resume_core, run_core
+from .watch import run_watch_command, scheduled
 from .parser import build_parser, require_run_goal
 
 _SESSION_COMMANDS = frozenset(
@@ -561,8 +565,27 @@ def main(argv: Iterable[str] | None = None) -> int:
     try:
         if args.command in {"compile", "execute"}:
             return asyncio.run(_run_runtime_command(args))
+        if args.command == "watch" and scheduled(args):
+            return asyncio.run(run_watch_command(args))
         if args.command in _DATA_COMMANDS:
             return asyncio.run(_run_data_command(args))
+        if args.command == "run" and args.my_browser and not args.core:
+            import sys
+
+            print("error: --my-browser needs --core", file=sys.stderr)
+            return 2
+        if args.command == "run" and args.core:
+            return asyncio.run(run_core(args))
+        if args.command == "resume":
+            return asyncio.run(resume_core(args))
+        if args.command == "collect":
+            if remainder:
+                parser.error(f"unrecognized arguments: {' '.join(remainder)}")
+            return asyncio.run(run_collect(args))
+        if args.command == "mcp":
+            if remainder:
+                parser.error(f"unrecognized arguments: {' '.join(remainder)}")
+            return asyncio.run(run_mcp(args))
         if args.command in _SESSION_COMMANDS:
             return asyncio.run(_run_session_command(args))
         if args.command == "serve":

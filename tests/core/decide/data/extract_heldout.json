@@ -1,0 +1,394 @@
+{
+ "today": "2027-01-06",
+ "cases": [
+  {
+   "lang": "en",
+   "goal": "I want to fly from Oslo to Rome next Thursday with my partner",
+   "inputs": {
+    "origin": "Oslo",
+    "destination": "Rome",
+    "date": "2027-01-14"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Get me two tickets to the opera on Saturday evening",
+   "inputs": {
+    "quantity": 2,
+    "date": "2027-01-09"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Is there a train from Geneva to Milan tomorrow before noon?",
+   "inputs": {
+    "origin": "Geneva",
+    "destination": "Milan",
+    "date": "2027-01-07",
+    "time_before": "12:00"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Reserve a double room in Vienna from the 14th to the 18th of February",
+   "inputs": {
+    "location": "Vienna",
+    "start_date": "2027-02-14",
+    "end_date": "2027-02-18"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Send 120 CHF to Lea for dinner",
+   "inputs": {
+    "amount": 120,
+    "currency": "CHF"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Order 3 packs of coffee beans, at most 45 francs",
+   "inputs": {
+    "quantity": 3,
+    "max_price": 45,
+    "currency": "CHF"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "My flight is LX1402, when does it land?",
+   "inputs": {
+    "flight_number": "LX1402"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Cancel booking QX7-4419 please",
+   "inputs": {
+    "booking_reference": "QX7-4419"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "What did I pay for electricity in December?",
+   "inputs": {
+    "start_date": "2026-12-01",
+    "end_date": "2026-12-31"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Find a plumber near Basel available this Friday",
+   "inputs": {
+    "location": "Basel",
+    "date": "2027-01-08"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Schedule a call with Marta on 2 February at 15:30",
+   "inputs": {
+    "date": "2027-02-02",
+    "time": "15:30"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Buy a phone case under 25 dollars",
+   "inputs": {
+    "quantity": 1,
+    "max_price": 25,
+    "currency": "USD"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Show flights from JFK to LAX on March 3, economy, 2 adults and 1 infant",
+   "inputs": {
+    "origin": "JFK",
+    "destination": "LAX",
+    "date": "2027-03-03",
+    "adults": 2,
+    "infants": 1
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Extend my hotel stay by one night",
+   "inputs": {}
+  },
+  {
+   "lang": "en",
+   "goal": "Book a table for two tomorrow at 7:45 pm",
+   "inputs": {
+    "covers": 2,
+    "date": "2027-01-07",
+    "time": "19:45"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Report the three most recent orders",
+   "inputs": {
+    "limit": 3,
+    "sort": "date"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Ship it to 14 Rose Lane, Cambridge",
+   "inputs": {
+    "address": "14 Rose Lane, Cambridge",
+    "city": "Cambridge"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Call the clinic on +44 20 7946 0958",
+   "inputs": {
+    "phone": "+44 20 7946 0958"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Email jon.smith@corp.co about the delay",
+   "inputs": {
+    "recipient": "jon.smith@corp.co"
+   }
+  },
+  {
+   "lang": "en",
+   "goal": "Flights to Tokyo in the first week of April for 2 people",
+   "inputs": {
+    "destination": "Tokyo",
+    "covers": 2,
+    "start_date": "2027-04-01",
+    "end_date": "2027-04-07"
+   }
+  },
+  {
+   "lang": "es",
+   "goal": "Necesito dos entradas para el concierto del sábado",
+   "inputs": {
+    "quantity": 2,
+    "date": "2027-01-09"
+   }
+  },
+  {
+   "lang": "es",
+   "goal": "Vuelo de Barcelona a Sevilla el 22 de febrero para 3 personas",
+   "inputs": {
+    "origin": "Barcelona",
+    "destination": "Sevilla",
+    "date": "2027-02-22",
+    "covers": 3
+   }
+  },
+  {
+   "lang": "es",
+   "goal": "Alquila un coche en Málaga del 1 al 5 de abril",
+   "inputs": {
+    "location": "Málaga",
+    "start_date": "2027-04-01",
+    "end_date": "2027-04-05"
+   }
+  },
+  {
+   "lang": "es",
+   "goal": "Muéstrame zapatos por menos de 80 euros",
+   "inputs": {
+    "max_price": 80,
+    "currency": "EUR"
+   }
+  },
+  {
+   "lang": "fr",
+   "goal": "Un billet de Nantes à Bordeaux lundi prochain",
+   "inputs": {
+    "origin": "Nantes",
+    "destination": "Bordeaux",
+    "date": "2027-01-11"
+   }
+  },
+  {
+   "lang": "fr",
+   "goal": "Réserve un hôtel à Nice pour 4 nuits à partir du 2 mars",
+   "inputs": {
+    "location": "Nice",
+    "nights": 4,
+    "start_date": "2027-03-02",
+    "end_date": "2027-03-06"
+   }
+  },
+  {
+   "lang": "fr",
+   "goal": "Envoie 30 euros à Paul",
+   "inputs": {
+    "amount": 30,
+    "currency": "EUR"
+   }
+  },
+  {
+   "lang": "de",
+   "goal": "Buche einen Flug von Zürich nach Wien am 12. Februar für 2 Personen",
+   "inputs": {
+    "origin": "Zürich",
+    "destination": "Wien",
+    "date": "2027-02-12",
+    "covers": 2
+   }
+  },
+  {
+   "lang": "de",
+   "goal": "Tisch für 6 am Freitag um 19 Uhr",
+   "inputs": {
+    "covers": 6,
+    "date": "2027-01-08",
+    "time": "19:00"
+   }
+  },
+  {
+   "lang": "de",
+   "goal": "Zeig mir Laptops zwischen 700 und 900 Franken",
+   "inputs": {
+    "min_price": 700,
+    "max_price": 900,
+    "currency": "CHF"
+   }
+  },
+  {
+   "lang": "it",
+   "goal": "Un treno da Torino a Napoli il 3 marzo",
+   "inputs": {
+    "origin": "Torino",
+    "destination": "Napoli",
+    "date": "2027-03-03"
+   }
+  },
+  {
+   "lang": "it",
+   "goal": "Prenota una camera per due notti da domani",
+   "inputs": {
+    "rooms": 1,
+    "nights": 2,
+    "start_date": "2027-01-07",
+    "end_date": "2027-01-09"
+   }
+  },
+  {
+   "lang": "pt",
+   "goal": "Passagem do Rio para Salvador na próxima quinta para duas pessoas",
+   "inputs": {
+    "origin": "Rio",
+    "destination": "Salvador",
+    "date": "2027-01-14",
+    "covers": 2
+   }
+  },
+  {
+   "lang": "pt",
+   "goal": "Quero um hotel em Porto de 10 a 12 de junho",
+   "inputs": {
+    "location": "Porto",
+    "start_date": "2027-06-10",
+    "end_date": "2027-06-12"
+   }
+  },
+  {
+   "lang": "nl",
+   "goal": "Vlucht van Amsterdam naar Londen op 5 mei voor 2 personen",
+   "inputs": {
+    "origin": "Amsterdam",
+    "destination": "Londen",
+    "date": "2027-05-05",
+    "covers": 2
+   }
+  },
+  {
+   "lang": "hi",
+   "goal": "अगले शुक्रवार को जयपुर से दिल्ली की ट्रेन",
+   "inputs": {
+    "origin": "जयपुर",
+    "destination": "दिल्ली",
+    "date": "2027-01-15"
+   }
+  },
+  {
+   "lang": "hi",
+   "goal": "2000 रुपये से कम में हेडफोन",
+   "inputs": {
+    "max_price": 2000,
+    "currency": "INR"
+   }
+  },
+  {
+   "lang": "hi",
+   "goal": "आज रात 9 बजे 2 लोगों के लिए खाना बुक करें",
+   "inputs": {
+    "date": "2027-01-06",
+    "time": "21:00",
+    "covers": 2
+   }
+  },
+  {
+   "lang": "ja",
+   "goal": "2月14日に大阪のレストランを2人で予約",
+   "inputs": {
+    "date": "2027-02-14",
+    "location": "大阪",
+    "covers": 2
+   }
+  },
+  {
+   "lang": "ja",
+   "goal": "来月の電気代を見せて",
+   "inputs": {
+    "start_date": "2027-02-01",
+    "end_date": "2027-02-28"
+   }
+  },
+  {
+   "lang": "ja",
+   "goal": "明後日の午前10時に歯医者",
+   "inputs": {
+    "date": "2027-01-08",
+    "time": "10:00"
+   }
+  },
+  {
+   "lang": "zh",
+   "goal": "下周三从广州到成都的机票",
+   "inputs": {
+    "origin": "广州",
+    "destination": "成都",
+    "date": "2027-01-13"
+   }
+  },
+  {
+   "lang": "zh",
+   "goal": "订两张周六晚上的电影票",
+   "inputs": {
+    "quantity": 2,
+    "date": "2027-01-09"
+   }
+  },
+  {
+   "lang": "zh",
+   "goal": "预算3000元以内的手机",
+   "inputs": {
+    "max_price": 3000,
+    "currency": "CNY"
+   }
+  },
+  {
+   "lang": "ko",
+   "goal": "다음 주 월요일 서울에서 제주까지 2명",
+   "inputs": {
+    "origin": "서울",
+    "destination": "제주",
+    "date": "2027-01-11",
+    "covers": 2
+   }
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+{
+  "pub-openapi-nature": "r1 = call searchBooks(subject=\"nature\")\ndone answer=\"{r1.books}\"",
+  "pub-graphql-geneva": "r1 = call events(city=\"Geneva\", category=\"jazz\", from=\"2027-02-01\", to=\"2027-02-28\")\nr2 = observe r1 : Event \"cheapest jazz evening with at least 2 seats\"\ndone answer=\"{r2.title} {r2.price} {r2.date}\"",
+  "pub-llms-error": "r1 = call get-digital-document(page=\"Error codes\")\nr2 = observe r1 : string \"what error code QB-4012 means\"\ndone answer=\"{r2}\"",
+  "pub-rss-tram": "r1 = call list-articles()\nr2 = observe r1 : Article \"the article about the new tram line\"\nr3 = observe r2.summary : integer \"the day of March the new tram line opens\"\ndone answer=\"{r3}\"",
+  "pub-mcp-availability": "r1 = call list_rooms()\nr2 = observe r1 : Room \"the Alpine room\"\nr3 = call check_availability(room_id=r2.id, date=\"2027-01-18\")\ndone answer=\"{r3}\"",
+  "read-events-basel-jazz": "r1 = call events(city=\"Basel\", category=\"jazz\", from=\"2027-03-01\", to=\"2027-03-31\")\nr2 = observe r1 : Event \"cheapest jazz evening with at least 2 seats\"\ndone answer=\"{r2.title} {r2.price} {r2.date}\"",
+  "extract-events-zurich-february": "r1 = call events(city=\"Zurich\", from=\"2027-02-01\", to=\"2027-02-28\")\ndone answer=\"{r1}\"",
+  "read-docs-rate-pro": "r1 = call get-digital-document(page=\"Rate limits\")\nr2 = observe r1 : integer \"API requests per minute on the Pro plan\"\ndone answer=\"{r2}\"",
+  "read-docs-webhooks": "r1 = call get-digital-document(page=\"Changelog\")\nr2 = observe r1 : string \"the Quillbase version that added webhooks\"\ndone answer=\"{r2}\"",
+  "extract-docs-changelog": "r1 = call get-digital-document(page=\"Changelog\")\ndone answer=\"{r1}\"",
+  "pub-webmcp-times": "r1 = call search_tables(date=\"2027-01-23\", party_size=6)\ndone answer=\"times={r1.slots}\"",
+  "pub-webmcp-toolmanager": "r1 = call search_tables(date=\"2027-01-23\", party_size=6)\ndone answer=\"times={r1.slots}\"",
+  "pub-webmcp-navigator": "r1 = call list_menu(price_below=12)\ndone answer=\"{r1}\""
+}

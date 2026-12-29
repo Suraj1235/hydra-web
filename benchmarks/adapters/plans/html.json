@@ -1,0 +1,10 @@
+{
+  "read-shop-mug": "r1 = call search_products(q=\"Aurora Ceramic Mug\")\nr2 = call get_product(id=r1.items[0].id)\ndone answer=\"{r2.price} {r2.in_stock}\"",
+  "read-shop-top-kitchen": "r1 = call list_products(category=\"kitchen\", sort=\"rating\")\ndone answer=\"{r1.items[0].name}\"",
+  "read-hotel-rate": "r1 = call search_rooms(checkin=\"2027-03-12\", checkout=\"2027-03-15\", name_contains=\"deluxe\")\ndone answer=\"{r1.items[0].nightly} {r1.items[0].total}\"",
+  "read-cars-cheapest": "r1 = call search_cars(city=\"Lisbon\", from=\"2027-03-12\", to=\"2027-03-15\", sort=\"total_asc\")\ndone answer=\"{r1.items[0].car} for {r1.items[0].currency} {r1.items[0].total}\"",
+  "read-grocer-oil": "r1 = call search_products(q=\"olive oil\")\nr2 = call get_product(id=r1.items[0].id)\ndone answer=\"{r2.price} {r2.in_stock}\"",
+  "extract-shop-outdoor-sorted": "r1 = call list_products(category=\"outdoor\", sort=\"price\")\ndone answer=\"{r1.items}\"",
+  "extract-gazette-rates": "r1 = call list_exchange_rates()\ndone answer=\"{r1.eur_chf} {r1.usd_chf}\"",
+  "extract-bistro-menu-under": "r1 = call list_menu(price_below=15)\ndone answer=\"{r1.items}\""
+}

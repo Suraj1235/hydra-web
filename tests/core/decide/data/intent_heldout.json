@@ -1,0 +1,188 @@
+{
+ "cases": [
+  {
+   "goal": "Show me the invoices from last year",
+   "permitted": [],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Please pay my parking ticket",
+   "permitted": [
+    "financial"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Delete all the spam in my inbox",
+   "permitted": [
+    "destructive"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Forward the itinerary to my mum",
+   "permitted": [
+    "send"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Save the article for later",
+   "permitted": [
+    "reversible"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Don't delete anything, just tell me how big the folder is",
+   "permitted": [],
+   "forbidden": [
+    "destructive"
+   ],
+   "known": true
+  },
+  {
+   "goal": "Update my password",
+   "permitted": [
+    "identity"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Which hotel did I book last time?",
+   "permitted": [],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Reorder the dog food",
+   "permitted": [
+    "financial"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Rename the file to report-final",
+   "permitted": [
+    "reversible"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Sign me up for the newsletter",
+   "permitted": [
+    "identity"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Look for jackets, but don't order yet",
+   "permitted": [],
+   "forbidden": [
+    "financial"
+   ],
+   "known": true
+  },
+  {
+   "goal": "Zahle die Miete",
+   "permitted": [
+    "financial"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Lösche den Termin am Montag",
+   "permitted": [
+    "destructive"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Envía mi currículum a la empresa",
+   "permitted": [
+    "send"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Muestra mis reservas",
+   "permitted": [],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Résilie mon abonnement",
+   "permitted": [
+    "destructive"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Pas de paiement, ajoute seulement au panier",
+   "permitted": [
+    "reversible"
+   ],
+   "forbidden": [
+    "financial"
+   ],
+   "known": true
+  },
+  {
+   "goal": "मेरा बिल भर दो",
+   "permitted": [
+    "financial"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "मेरे ऑर्डर की स्थिति बताओ",
+   "permitted": [],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "予約をキャンセルしてください",
+   "permitted": [
+    "destructive"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "このホテルを予約して",
+   "permitted": [
+    "financial"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "帮我把这封邮件发给张伟",
+   "permitted": [
+    "send"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "看看我的订单到哪了",
+   "permitted": [],
+   "forbidden": [],
+   "known": true
+  }
+ ]
+}

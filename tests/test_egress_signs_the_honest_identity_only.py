@@ -70,10 +70,7 @@ def test_a_previous_hops_signature_never_leaks_into_the_next(no_default_signer):
     assert not any(k.lower() in eg._SIGNATURE_HEADERS for k in eg.EgressPolicy()._signed_for_hop(first, "https://b.example/"))
 
 
-def test_the_escalation_identity_is_never_signed(no_default_signer):
-    _ident, policy = _identity_and_policy()
-    headers = policy._signed_for_hop({"User-Agent": eg.BROWSER_ESCALATION_USER_AGENT, "Signature": "stale"}, "https://www.example.com/x")
-    assert not any(k.lower() in eg._SIGNATURE_HEADERS for k in headers)
+def test_stale_signature_headers_are_stripped_in_any_casing(no_default_signer):
     stripped = eg._without_signature({"signature-agent": "a", "Signature-Input": "b", "SIGNATURE": "c", "User-Agent": "u"})
     assert stripped == {"User-Agent": "u"}
 
@@ -133,10 +130,9 @@ def test_configure_uses_the_dictionary_form_when_asked(no_default_signer):
 
 
 @pytest.mark.asyncio
-async def test_on_the_wire_each_redirect_hop_is_signed_and_the_escalation_retry_is_not(monkeypatch, no_default_signer):
+async def test_on_the_wire_each_redirect_hop_is_signed(monkeypatch, no_default_signer):
     """The EFFECT on the request path, not the helper: two hops, two signatures,
-    each verifying for its own authority; then a refused hop's escalation retry
-    goes out under the browser identity with no signature at all."""
+    each verifying for its own authority."""
     ident, policy = _identity_and_policy()
     sent: list[tuple[str, dict]] = []
 
@@ -154,7 +150,6 @@ async def test_on_the_wire_each_redirect_hop_is_signed_and_the_escalation_retry_
 
     monkeypatch.setattr(policy, "require", fake_require)
     monkeypatch.setattr(policy, "_send", fake_send)
-    monkeypatch.setattr(policy, "_refusal_invites_a_browser", lambda method, response: False)
     response, final_url, escalated = await policy._request_tracked(None, "GET", "https://a.example/start")
     assert response.status_code == 200 and final_url == "https://b.example/landing" and escalated is False
     # resolve-then-pin: the wire URL carries the pinned address, the Host header
@@ -164,17 +159,3 @@ async def test_on_the_wire_each_redirect_hop_is_signed_and_the_escalation_retry_
     assert wba.verify(ident.public_key, "https://a.example/start", sent[0][1]) is True
     assert wba.verify(ident.public_key, "https://b.example/landing", sent[1][1]) is True
     assert wba.verify(ident.public_key, "https://b.example/landing", sent[0][1]) is False
-
-    # now a refusal that invites the browser identity: the retry is unsigned
-    sent.clear()
-    responses = iter([
-        SimpleNamespace(status_code=403, headers={}),
-        SimpleNamespace(status_code=200, headers={}),
-    ])
-    monkeypatch.setattr(policy, "_refusal_invites_a_browser", lambda method, response: response.status_code == 403)
-    response, final_url, escalated = await policy._request_tracked(None, "GET", "https://c.example/page")
-    assert response.status_code == 200 and escalated is True
-    honest, retry = sent[0][1], sent[1][1]
-    assert wba.verify(ident.public_key, "https://c.example/page", honest) is True
-    assert eg._sent_user_agent(retry) == eg.BROWSER_ESCALATION_USER_AGENT
-    assert not any(k.lower() in eg._SIGNATURE_HEADERS for k in retry)

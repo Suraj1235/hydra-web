@@ -1,0 +1,9 @@
+{
+  "read-flights-cheapest-nonstop": "r1 = call search-flights(origin=\"Zurich\", destination=\"London Heathrow\", date=\"2027-01-20\", adults=1)\nr2 = observe r1.results : Flight \"cheapest nonstop flight\"\ndone answer=\"{r2.flight} CHF {r2.price_cents} departs {r2.depart}\"",
+  "read-flights-earliest-lisbon": "r1 = call search-flights(origin=\"Zurich\", destination=\"Lisbon\", date=\"2027-02-03\")\nr2 = observe r1.results : Flight \"the flight that leaves first\"\ndone answer=\"{r2.flight} departs {r2.depart}, arrives {r2.arrive}\"",
+  "extract-flights-nonstop-list": "r1 = call search-flights(origin=\"Zurich\", destination=\"London Heathrow\", date=\"2027-01-20\")\ndone answer=\"{r1.results}\"",
+  "extract-flights-calendar-max": "r1 = call search-days(from=\"ZRH\", to=\"BCN\", month=\"2027-02\")\nr2 = observe r1.days : Day \"the day with the highest fare\"\ndone answer=\"{r2.date} CHF {r2.price_cents}\"",
+  "form-flights-count": "r1 = call search-flights(origin=\"Geneva\", destination=\"Rome\", date=\"2027-02-05\")\nr2 = observe r1.results : integer \"how many nonstop flights\"\ndone answer=\"{r2} nonstop flights\"",
+  "read-gym-yoga": "r1 = call search-classes(week=\"2027-01-14\")\nr2 = observe r1.classes : Class \"the first Yoga class on 2027-01-14\"\ndone answer=\"{r2.time}\"",
+  "pub-webmcp-reserve": "r1 = call search_tables(date=\"2027-01-22\", party_size=2)\nr2 = observe r1.slots : Slot \"the 20:00 table\"\nw = call reserve_table(slot_id=r2.slot_id, party_size=2, name=\"Nora Keller\", phone=\"+41 79 555 01 42\")\ndone answer=\"{w.id}\""
+}

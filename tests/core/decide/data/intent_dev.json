@@ -1,0 +1,378 @@
+{
+ "cases": [
+  {
+   "goal": "Show my bookings",
+   "permitted": [],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Cancel my booking",
+   "permitted": [
+    "destructive"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Where is my order?",
+   "permitted": [],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Order a pizza",
+   "permitted": [
+    "financial"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Add milk to the cart. Do not check out.",
+   "permitted": [
+    "reversible"
+   ],
+   "forbidden": [
+    "financial"
+   ],
+   "known": true
+  },
+  {
+   "goal": "Put two bottles in my cart, don't pay yet",
+   "permitted": [
+    "reversible"
+   ],
+   "forbidden": [
+    "financial"
+   ],
+   "known": true
+  },
+  {
+   "goal": "Check out the latest news about Basel",
+   "permitted": [],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Add up my data usage for 2026",
+   "permitted": [],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Change the phone number on my account to 079 555 01 99",
+   "permitted": [
+    "identity"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Update the address on my account",
+   "permitted": [
+    "identity"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Keep outage alerts but turn off the partner emails",
+   "permitted": [
+    "reversible"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Turn on autopay on my account",
+   "permitted": [
+    "financial"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Place a hold on the book at the library",
+   "permitted": [
+    "reversible"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Create an account on the gym site",
+   "permitted": [
+    "identity"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Add two of SKU-1 to my cart",
+   "permitted": [
+    "reversible"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "How much would it cost to book a room in Paris?",
+   "permitted": [],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Send a summary to alex@example.com",
+   "permitted": [
+    "send"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Reply to Dana's email",
+   "permitted": [
+    "send"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "What's the cheapest flight to Rome?",
+   "permitted": [],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Book the cheapest flight if it is under $200",
+   "permitted": [
+    "financial"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Draft a reply but do not send anything",
+   "permitted": [
+    "reversible"
+   ],
+   "forbidden": [
+    "send"
+   ],
+   "known": true
+  },
+  {
+   "goal": "Find flights but never buy anything",
+   "permitted": [],
+   "forbidden": [
+    "financial"
+   ],
+   "known": true
+  },
+  {
+   "goal": "Pay the outstanding balance",
+   "permitted": [
+    "financial"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Use the contact form to ask for a late check-in",
+   "permitted": [
+    "send"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Delete the old note",
+   "permitted": [
+    "destructive"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "cancelar mi reserva",
+   "permitted": [
+    "destructive"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "reserva una mesa para dos",
+   "permitted": [
+    "financial"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "muéstrame mi compra de ayer",
+   "permitted": [],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "अपना पिछला भुगतान दिखाओ",
+   "permitted": [],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "रद्द करो मेरी बुकिंग",
+   "permitted": [
+    "destructive"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "मेरे लिए एक पिज़्ज़ा ऑर्डर करो",
+   "permitted": [
+    "financial"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "भुगतान मत करो, सिर्फ कार्ट में डालो",
+   "permitted": [
+    "reversible"
+   ],
+   "forbidden": [
+    "financial"
+   ],
+   "known": true
+  },
+  {
+   "goal": "注文をキャンセルして",
+   "permitted": [
+    "destructive"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "注文状況を教えて",
+   "permitted": [],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "予約してください",
+   "permitted": [
+    "financial"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "取消我的预订",
+   "permitted": [
+    "destructive"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "预订一张桌子",
+   "permitted": [
+    "financial"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "查看我的订单",
+   "permitted": [],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "不要付款，只把牛奶加入购物车",
+   "permitted": [
+    "reversible"
+   ],
+   "forbidden": [
+    "financial"
+   ],
+   "known": true
+  },
+  {
+   "goal": "Zeig mir meine Bestellung",
+   "permitted": [],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Bestelle zwei Pizzen",
+   "permitted": [
+    "financial"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Leg zwei Flaschen in den Warenkorb, aber nicht bezahlen",
+   "permitted": [
+    "reversible"
+   ],
+   "forbidden": [
+    "financial"
+   ],
+   "known": true
+  },
+  {
+   "goal": "Annule ma réservation",
+   "permitted": [
+    "destructive"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Envoie un message à Paul",
+   "permitted": [
+    "send"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Invia una mail a Marco",
+   "permitted": [
+    "send"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Cancele minha reserva",
+   "permitted": [
+    "destructive"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "I want a new kettle",
+   "permitted": [
+    "financial",
+    "reversible",
+    "send"
+   ],
+   "forbidden": [],
+   "known": true
+  },
+  {
+   "goal": "Zarezerwuj mi stolik",
+   "permitted": [],
+   "forbidden": [],
+   "known": false
+  }
+ ]
+}

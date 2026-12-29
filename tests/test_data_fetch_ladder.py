@@ -190,12 +190,10 @@ async def test_the_ladder_issues_one_request_and_does_not_retry_itself():
 
 
 @pytest.mark.asyncio
-async def test_a_refused_fetch_still_escalates_through_the_real_egress_policy():
-    """Deleting the private retry must not delete the CAPABILITY. Driven
-    through a real `EgressPolicy` so the escalation that replaced it is proven
-    to serve this rung, not merely to exist elsewhere."""
+async def test_a_refused_fetch_is_not_retried_under_a_browser_identity():
+    """Driven through a real `EgressPolicy`: the refusal is what the rung gets."""
     from hydra_aci.data.fetch_ladder import FetchLadder
-    from hydra_aci.egress import BROWSER_ESCALATION_USER_AGENT, EgressPolicy
+    from hydra_aci.egress import EgressPolicy
 
     agents: list[str] = []
 
@@ -206,12 +204,11 @@ async def test_a_refused_fetch_still_escalates_through_the_real_egress_policy():
                 (v for k, v in headers.items() if str(k).lower() == "user-agent"), ""
             )
             agents.append(agent)
-            status = 200 if agent == BROWSER_ESCALATION_USER_AGENT else 403
             return SimpleNamespace(
-                status_code=status,
+                status_code=403,
                 headers={"content-type": "text/html"},
-                content=b"<html><body>real content</body></html>",
-                text="<html><body>real content</body></html>",
+                content=b"<html><body>refused</body></html>",
+                text="<html><body>refused</body></html>",
             )
 
     async def public_resolver(_host, _port):
@@ -235,9 +232,9 @@ async def test_a_refused_fetch_still_escalates_through_the_real_egress_policy():
 
     response = await ladder._fetch_raw_uncached("https://example.com/data", sdk)
 
-    assert response.status_code == 200
-    assert agents[-1] == BROWSER_ESCALATION_USER_AGENT
-    assert "compatible" not in agents[-1], "a browser identity, not a second bot string"
+    assert response.status_code == 403
+    assert len(agents) == 1
+    assert agents[0] != "" and "Chrome" not in agents[0]
 
 
 @pytest.mark.asyncio

@@ -1,0 +1,7 @@
+{
+  "read-portal-balance": "r1 = call get_overview()\ndone answer=\"{r1.balance_due} due {r1.due_date}\"",
+  "read-portal-bill-november": "r1 = call list_bills(name_contains=\"2026-11\")\ndone answer=\"{r1.items[0].amount}\"",
+  "extract-portal-bills": "r1 = call list_bills(name_contains=\"2026\")\ndone answer=\"{r1.items}\"",
+  "extract-portal-usage-total": "r1 = call list_usage()\ndone answer=\"{r1.items}\"",
+  "extract-mobile-topups": "r1 = call list_topups()\ndone answer=\"{r1.items}\""
+}

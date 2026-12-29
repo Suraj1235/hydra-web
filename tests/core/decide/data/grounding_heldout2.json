@@ -1,0 +1,370 @@
+{
+ "cases": [
+  {
+   "query": "departure station",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "From station"
+    },
+    {
+     "role": "textbox",
+     "name": "To station"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "arrival city",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "Abflughafen"
+    },
+    {
+     "role": "textbox",
+     "name": "Zielflughafen"
+    }
+   ],
+   "gold": 1,
+   "write": false
+  },
+  {
+   "query": "surname",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "Vorname"
+    },
+    {
+     "role": "textbox",
+     "name": "Nachname"
+    }
+   ],
+   "gold": 1,
+   "write": false
+  },
+  {
+   "query": "password",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "Contraseña"
+    },
+    {
+     "role": "textbox",
+     "name": "Usuario"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "search",
+   "elements": [
+    {
+     "role": "searchbox",
+     "name": "検索"
+    },
+    {
+     "role": "button",
+     "name": "ログイン"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "subscribe",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Unsubscribe"
+    },
+    {
+     "role": "button",
+     "name": "Cancel"
+    }
+   ],
+   "gold": null,
+   "write": true
+  },
+  {
+   "query": "approve",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Reject"
+    },
+    {
+     "role": "button",
+     "name": "Back"
+    }
+   ],
+   "gold": null,
+   "write": true
+  },
+  {
+   "query": "book now",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Book now"
+    },
+    {
+     "role": "button",
+     "name": "Save for later"
+    }
+   ],
+   "gold": 0,
+   "write": true
+  },
+  {
+   "query": "add to wishlist",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Add to cart"
+    },
+    {
+     "role": "button",
+     "name": "Add to wishlist"
+    }
+   ],
+   "gold": 1,
+   "write": true
+  },
+  {
+   "query": "number of rooms",
+   "elements": [
+    {
+     "role": "combobox",
+     "name": "Rooms"
+    },
+    {
+     "role": "combobox",
+     "name": "Adults"
+    },
+    {
+     "role": "combobox",
+     "name": "Children"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "check-out",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "Check-in date"
+    },
+    {
+     "role": "textbox",
+     "name": "Check-out date"
+    }
+   ],
+   "gold": 1,
+   "write": false
+  },
+  {
+   "query": "check in",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "Check-out"
+    },
+    {
+     "role": "button",
+     "name": "Search"
+    }
+   ],
+   "gold": null,
+   "write": false
+  },
+  {
+   "query": "delete photo",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Delete album"
+    },
+    {
+     "role": "button",
+     "name": "Share"
+    }
+   ],
+   "gold": null,
+   "write": true
+  },
+  {
+   "query": "edit profile",
+   "elements": [
+    {
+     "role": "link",
+     "name": "Edit profile"
+    },
+    {
+     "role": "link",
+     "name": "Delete account"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "close the popup",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Close"
+    },
+    {
+     "role": "button",
+     "name": "Subscribe"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "show more results",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Load more"
+    },
+    {
+     "role": "button",
+     "name": "Filters"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "date of birth",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "Birth date"
+    },
+    {
+     "role": "textbox",
+     "name": "Joining date"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "phone",
+   "elements": [
+    {
+     "role": "textbox",
+     "name": "Mobile number"
+    },
+    {
+     "role": "textbox",
+     "name": "Email"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "sort by rating",
+   "elements": [
+    {
+     "role": "combobox",
+     "name": "Sort"
+    },
+    {
+     "role": "button",
+     "name": "Filter"
+    }
+   ],
+   "gold": 0,
+   "write": false
+  },
+  {
+   "query": "return flight",
+   "elements": [
+    {
+     "role": "radio",
+     "name": "One way"
+    },
+    {
+     "role": "radio",
+     "name": "Round trip"
+    }
+   ],
+   "gold": 1,
+   "write": false
+  },
+  {
+   "query": "4 March",
+   "elements": [
+    {
+     "role": "gridcell",
+     "name": "3 March"
+    },
+    {
+     "role": "gridcell",
+     "name": "5 March"
+    }
+   ],
+   "gold": null,
+   "write": false
+  },
+  {
+   "query": "14:00",
+   "elements": [
+    {
+     "role": "button",
+     "name": "14:00"
+    },
+    {
+     "role": "button",
+     "name": "14:30"
+    }
+   ],
+   "gold": 0,
+   "write": true
+  },
+  {
+   "query": "invoice INV-88",
+   "elements": [
+    {
+     "role": "link",
+     "name": "INV-87"
+    },
+    {
+     "role": "link",
+     "name": "INV-89"
+    }
+   ],
+   "gold": null,
+   "write": false
+  },
+  {
+   "query": "renew Dune",
+   "elements": [
+    {
+     "role": "button",
+     "name": "Renew",
+     "row_key": "Dune"
+    },
+    {
+     "role": "button",
+     "name": "Renew",
+     "row_key": "Emma"
+    }
+   ],
+   "gold": 0,
+   "write": true
+  }
+ ]
+}

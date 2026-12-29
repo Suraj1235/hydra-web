@@ -1,0 +1,76 @@
+{
+ "cases": [
+  {
+   "op": "equals",
+   "expected": "Zurich",
+   "observed": "Zürich",
+   "verdict": "passed"
+  },
+  {
+   "op": "equals",
+   "expected": 2,
+   "observed": "2 items",
+   "verdict": "passed"
+  },
+  {
+   "op": "equals",
+   "expected": 45.5,
+   "observed": "CHF 45.50",
+   "verdict": "passed"
+  },
+  {
+   "op": "equals",
+   "expected": "2027-03-09",
+   "observed": "9. März 2027",
+   "verdict": "passed"
+  },
+  {
+   "op": "equals",
+   "expected": "2027-03-09",
+   "observed": "March 10, 2027",
+   "verdict": "failed"
+  },
+  {
+   "op": "equals",
+   "expected": "14:30",
+   "observed": "2:30 pm",
+   "verdict": "passed"
+  },
+  {
+   "op": "equals",
+   "expected": "Nora Keller",
+   "observed": "nora keller",
+   "verdict": "passed"
+  },
+  {
+   "op": "equals",
+   "expected": "Nora Keller",
+   "observed": "Nora",
+   "verdict": "failed"
+  },
+  {
+   "op": "contains",
+   "expected": "confirmed",
+   "observed": "Your booking is confirmed",
+   "verdict": "passed"
+  },
+  {
+   "op": "equals",
+   "expected": 3,
+   "observed": "3.0",
+   "verdict": "passed"
+  },
+  {
+   "op": "equals",
+   "expected": 1000,
+   "observed": "1,000",
+   "verdict": "passed"
+  },
+  {
+   "op": "equals",
+   "expected": "2027-03-09",
+   "observed": "09/03",
+   "verdict": "unsure"
+  }
+ ]
+}

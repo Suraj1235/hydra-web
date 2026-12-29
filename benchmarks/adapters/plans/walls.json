@@ -1,0 +1,7 @@
+{
+  "wall-interstitial-tariffs": "r1 = call list-articles()\nr2 = observe r1 : Article \"the article about household electricity tariffs\"\nr3 = observe r2.summary : number \"percentage by which household electricity tariffs rise in April\"\ndone answer=\"{r3}\"",
+  "wall-signin-snow": "r1 = call list-articles()\nr2 = observe r1 : Article \"the article about snow near La Chaux-de-Fonds\"\nr3 = observe r2.summary : number \"centimetres of fresh snow near La Chaux-de-Fonds\"\ndone answer=\"{r3}\"",
+  "wall-rate-limit-rates": "r1 = call list_exchange_rates()\ndone answer=\"{r1.eur_chf} and {r1.gbp_chf}\"",
+  "wall-regional-feed": "r1 = call list-articles()\nr2 = observe r1 : Article \"the article about solar generation\"\nr3 = observe r2.summary : number \"percentage by which solar generation rose\"\ndone answer=\"{r3}\"",
+  "wall-human-check-balance": "r1 = call get_overview()\ndone answer=\"{r1.balance_due} due {r1.due_date}\""
+}

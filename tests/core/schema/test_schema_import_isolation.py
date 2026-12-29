@@ -1,0 +1,65 @@
+"""Importing the new core loads none of the old parts it replaces (BUILD rules)."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import textwrap
+
+FORBIDDEN = ("hydra_aci.heads.head5_camouflage", "hydra_aci.challenges", "hydra_aci.runtime.orchestrator")
+
+
+def _run(code: str) -> dict:
+    out = subprocess.run([sys.executable, "-c", textwrap.dedent(code)], capture_output=True, text=True,
+                         timeout=120, check=True)
+    return json.loads(out.stdout.strip().splitlines()[-1])
+
+
+def test_importing_every_core_module_loads_no_head5_challenges_or_orchestrator() -> None:
+    """Every module under hydra_aci.core, in a clean interpreter."""
+
+    report = _run(f"""
+        import importlib, json, pkgutil, sys
+        import hydra_aci.core
+        lazy = "hydra_aci.core.schema" not in sys.modules
+        failed = {{}}
+        for info in pkgutil.walk_packages(hydra_aci.core.__path__, "hydra_aci.core."):
+            try:
+                importlib.import_module(info.name)
+            except Exception as error:  # another area may be mid-edit; its tests report it
+                failed[info.name] = repr(error)
+        bad = [m for m in sys.modules if m.startswith({FORBIDDEN!r})]
+        print(json.dumps({{"lazy": lazy, "bad": bad, "failed": failed}}))
+    """)
+    assert report["lazy"], "import hydra_aci.core must not load the schema eagerly"
+    assert report["bad"] == []
+    mine = ("hydra_aci.core.schema", "hydra_aci.core.ports", "hydra_aci.core.testing")
+    assert not [name for name in report["failed"] if name.startswith(mine)], report["failed"]
+
+
+def test_the_core_loads_only_itself_from_hydra() -> None:
+    report = _run("""
+        import json, sys
+        import hydra_aci.core.ports, hydra_aci.core.testing
+        rest = sorted(m for m in sys.modules if m.startswith("hydra_aci") and not m.startswith("hydra_aci.core"))
+        print(json.dumps({"rest": rest}))
+    """)
+    assert report["rest"] == ["hydra_aci", "hydra_aci._version"]
+
+
+def test_old_exports_still_resolve_lazily() -> None:
+    """The lazy package inits keep every public name and submodule attribute."""
+
+    report = _run("""
+        import json, sys
+        import hydra_aci, hydra_aci.runtime
+        early = "hydra_aci.sdk" in sys.modules
+        missing = [n for n in hydra_aci.__all__ if not hasattr(hydra_aci, n)]
+        missing += [n for n in hydra_aci.runtime.__all__ if not hasattr(hydra_aci.runtime, n)]
+        from hydra_aci import execute, HydraSDK
+        from hydra_aci.runtime import orchestrator
+        print(json.dumps({"early": early, "missing": missing, "sdk": hydra_aci.sdk.__name__,
+                          "absent": hasattr(hydra_aci, "no_such_thing")}))
+    """)
+    assert report == {"early": False, "missing": [], "sdk": "hydra_aci.sdk", "absent": False}

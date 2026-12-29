@@ -11,6 +11,7 @@ import posixpath
 import socket
 import time
 import urllib.parse
+import weakref
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
@@ -36,35 +37,9 @@ AddressResolver = Callable[
 #: this for free via ``_request_tracked`` unless it supplies its own.
 DEFAULT_USER_AGENT = "Mozilla/5.0 (compatible; HydraACI/1.0; +https://github.com/anthropics/hydra-aci)"
 
-#: Asked as a browser, but only after being refused as ourselves.
+#: A refusal is the site's answer. Hydra never re-sends a refused request under a
+#: browser's User-Agent: that would be disguising who is asking.
 #:
-#: MEASURED on api.fiscaldata.treasury.gov, 3/3 each way in one window: the UA
-#: above returns 500 with a 39k HTML error page, no UA at all returns 200 JSON,
-#: and every browser UA returns 200 JSON. The IP-pinned wire URL behaves
-#: identically to the hostname one, so the pinning is not involved -- the
-#: identity string is the whole cause.
-#:
-#: This is NOT the default, and deliberately so: a ten-host sweep found the
-#: inverse case too (en.wikipedia.org serves ``DEFAULT_USER_AGENT`` a 200 and a
-#: Chrome UA a 403), so a global swap would cost a common target to win a rare
-#: one. ``_request_tracked`` sends the honest identity first and reaches for
-#: this only when a host answers with a refusal -- and only for reads.
-#:
-#: It must not be another ``compatible; Hydra...`` token. The 403 retry that
-#: predated this used one, and across ten hosts it scored identically to the
-#: default on every single one (500/500, 403/403, 404/404, 200/200): a WAF that
-#: refuses one bot string refuses the next.
-BROWSER_ESCALATION_USER_AGENT = (
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-    "(KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
-)
-
-#: Statuses that mean "not you" rather than "not here". 404/410 are answers, so
-#: retrying them only doubles the request count on every missing page; 429 is
-#: rate limiting, where asking again immediately under a new name is the wrong
-#: response to the right signal.
-_UA_REFUSAL_STATUSES = frozenset({403})
-
 #: A 429 IS retried -- but by waiting, not by changing identity. Bounded so a
 #: hostile or broken ``Retry-After`` cannot park a run, and defaulted so a host
 #: with no opinion still gets a pause rather than an instant re-ask.
@@ -80,10 +55,27 @@ _MAX_RATE_LIMIT_WAIT_SECONDS = 30.0
 #: (api.github.com answers an exhausted quota with 403 on every path).
 _QUOTA_REFUSAL_STATUSES = frozenset({401, 403})
 
-#: Only safe, idempotent reads may be re-sent. A 5xx on a write can mean the
-#: write LANDED and the response was lost, so a second attempt under a
-#: different identity would double-submit.
-_UA_ESCALATION_METHODS = frozenset({"GET", "HEAD"})
+#: Only safe, idempotent reads may be re-sent. A refusal on a write can mean the
+#: write LANDED and the response was shaped downstream, so a second attempt
+#: could double-submit.
+_RESEND_SAFE_METHODS = frozenset({"GET", "HEAD"})
+
+#: The only request headers that follow a redirect to another origin. Everything
+#: else -- credentials, cookies, API keys, session ids -- was meant for the
+#: first origin. An allow-list, because nobody can enumerate every header name a
+#: secret travels under.
+_CROSS_ORIGIN_FORWARD_HEADERS = frozenset(
+    {
+        "accept",
+        "accept-charset",
+        "accept-encoding",
+        "accept-language",
+        "cache-control",
+        "content-type",
+        "pragma",
+        "user-agent",
+    }
+)
 
 #: How many redirect hops one request may follow.
 #:
@@ -99,9 +91,9 @@ _UA_ESCALATION_METHODS = frozenset({"GET", "HEAD"})
 #: ``_request_tracked`` is independently ``require()``d (metadata, DNS,
 #: public-address and grant checks), re-pinned to its own resolved address, and
 #: re-checked for TLS downgrade, cross-origin mutation and origin-bound header
-#: leakage. The counters that must not reset per hop (the rate-limit budget, the
-#: one-shot identity escalation) live outside the loop. The ONLY thing the limit
-#: guarantees is termination -- and 20 terminates exactly as 5 did.
+#: leakage. The counter that must not reset per hop (the rate-limit budget)
+#: lives outside the loop. The ONLY thing the limit guarantees is termination --
+#: and 20 terminates exactly as 5 did.
 DEFAULT_MAX_REDIRECTS = 20
 
 #: How many of a target's validated addresses one hop may try before the
@@ -272,20 +264,44 @@ class EgressResponse:
     #: already arriving cut with no way for any consumer to tell. A silent cut
     #: is how a partial document becomes a confident answer about a whole one.
     truncated: bool = False
-    #: True when ``body`` was obtained by claiming to be a browser Hydra is
-    #: not. The honest identity always goes first; some hosts refuse it
-    #: (MEASURED: data.sec.gov 403s our UA and 200s Chrome, while
-    #: en.wikipedia.org does the exact opposite), and ``_request_tracked``
-    #: then asks again under ``BROWSER_ESCALATION_USER_AGENT``. That swap was
-    #: invisible past the function that performed it -- the same silent
-    #: transformation ``truncated`` exists to disclose. False when the honest
-    #: identity was accepted AND when an attempted escalation was ALSO refused
-    #: (the response returned in that case really is the honest one).
+    #: Always False from this module: Hydra no longer re-sends a refused request
+    #: under a browser User-Agent. Kept so ``Provenance`` and stored results keep
+    #: their shape.
     ua_escalated: bool = False
 
     @property
     def text(self) -> str:
         return self.body.decode("utf-8", errors="replace")
+
+
+#: Loopback ports Hydra serves to the person (the approval page). Its own
+#: fetches and browser navigations never reach them, whatever the grant says: a
+#: tool call must not be able to answer a question meant for the person.
+_PERSON_ONLY_PORTS: set[int] = set()
+
+
+def reserve_person_only_port(port: int) -> None:
+    _PERSON_ONLY_PORTS.add(int(port))
+
+
+def release_person_only_port(port: int) -> None:
+    _PERSON_ONLY_PORTS.discard(int(port))
+
+
+def is_person_only_url(url: Any) -> bool:
+    """True for a page on a person-only port, however this machine is written."""
+    if not _PERSON_ONLY_PORTS:
+        return False
+    try:
+        parsed = urllib.parse.urlsplit(str(url))
+        if parsed.port not in _PERSON_ONLY_PORTS:
+            return False
+        host = (parsed.hostname or "").rstrip(".")
+        if host == "localhost" or host.endswith(".localhost"):
+            return True
+        return not _is_public_address(ipaddress.ip_address(host))
+    except ValueError:
+        return False
 
 
 _METADATA_HOSTS = frozenset(
@@ -297,9 +313,6 @@ _METADATA_HOSTS = frozenset(
     }
 )
 _REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
-_ORIGIN_SECRET_HEADERS = frozenset(
-    {"authorization", "cookie", "proxy-authorization"}
-)
 _MUTATING_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 
 
@@ -415,20 +428,6 @@ def _host_header(url: str) -> str:
     return display_host if parsed.port in {None, default_port} else f"{display_host}:{parsed.port}"
 
 
-def _with_user_agent(headers: dict[str, str], agent: str) -> dict[str, str]:
-    """Replace whatever User-Agent *headers* carries, in whatever casing.
-
-    ``_request_tracked`` preserves a caller's header casing, so a plain
-    ``headers["User-Agent"] = ...`` would leave a lowercase ``user-agent``
-    beside it and send two conflicting identities.
-    """
-    replaced = {
-        name: value for name, value in headers.items() if str(name).lower() != "user-agent"
-    }
-    replaced["User-Agent"] = agent
-    return replaced
-
-
 def looks_like_rate_limit(response: Any) -> bool:
     """True when a refusal carries standard rate-limit signal headers, i.e. it
     means "not right now" rather than "not you".
@@ -465,11 +464,8 @@ def looks_like_rate_limit(response: Any) -> bool:
     return False
 
 
-#: The three Web Bot Auth headers. They are signed over the authority of ONE hop
-#: and belong to the honest identity only, so they are stripped before every hop
-#: (the next hop re-signs) and before the browser-mimicking escalation retry
-#: (which must never carry them -- signing a disguise would be worse than
-#: either alone).
+#: The three Web Bot Auth headers. They are signed over the authority of ONE hop,
+#: so they are stripped before every hop and the next hop re-signs.
 _SIGNATURE_HEADERS = frozenset({"signature-agent", "signature-input", "signature"})
 
 #: Process-wide request signer, set by the SDK when `HydraConfig.signature_agent`
@@ -490,17 +486,41 @@ def _without_signature(headers: dict[str, str]) -> dict[str, str]:
     return {name: value for name, value in headers.items() if str(name).lower() not in _SIGNATURE_HEADERS}
 
 
-def _sent_user_agent(headers: Optional[dict[str, str]]) -> str:
-    """The User-Agent a header mapping will actually send, in any casing.
+#: Cookies for pooled httpx clients, filed under the LOGICAL hostname. The wire
+#: URL carries the pinned IP, so httpx's own jar files every cookie under that
+#: address and would replay one tenant's session to another sharing it.
+_LOGICAL_COOKIES: "weakref.WeakKeyDictionary[Any, Any]" = weakref.WeakKeyDictionary()
 
-    The read half of :func:`_with_user_agent`, so TRUST-32's disclosure is
-    derived from the same header state the request was sent with rather than
-    from a bool that can drift out of step with it.
-    """
-    for name, value in (headers or {}).items():
-        if str(name).lower() == "user-agent":
-            return str(value)
-    return ""
+
+def _logical_cookie_header(client: Any, method: str, url: str) -> str:
+    """The Cookie header this client's logical jar holds for *url*."""
+    jar = _LOGICAL_COOKIES.get(client)
+    if jar is None:
+        return ""
+    import httpx
+
+    request = httpx.Request(method, url)
+    jar.set_cookie_header(request)
+    return str(request.headers.get("cookie", ""))
+
+
+def _file_cookies(client: Any, response: Any, method: str, url: str, wire_url: str) -> None:
+    """Store a response's cookies under its logical URL and drop the copies the
+    client's own jar filed under the pinned address."""
+    import httpx
+
+    headers = getattr(response, "headers", None)
+    if isinstance(headers, httpx.Headers) and "set-cookie" in headers:
+        jar = _LOGICAL_COOKIES.get(client)
+        if jar is None:
+            jar = _LOGICAL_COOKIES[client] = httpx.Cookies()
+        jar.extract_cookies(
+            httpx.Response(200, headers=headers, request=httpx.Request(method, url))
+        )
+    pinned = urllib.parse.urlsplit(wire_url).hostname or ""
+    own = client.cookies.jar
+    for cookie in [c for c in own if c.domain.removesuffix(".local").strip("[]") == pinned]:
+        own.clear(cookie.domain, cookie.path, cookie.name)
 
 
 def _pinned_url(url: str, address: str) -> str:
@@ -594,13 +614,14 @@ def _is_httpx_client(client: Any) -> bool:
     stream. `isinstance(client, httpx.AsyncClient)` is no better, because those
     tests have replaced that very name with a mock, which is not a type.
 
-    So this asks where the class came from. `_read_bounded` constructs an
-    `httpx.Response` and depends on `client.stream()` yielding a response with
-    `aiter_bytes()` -- that is httpx's contract specifically, and production
-    always builds a real `httpx.AsyncClient` in `_fetch_unbounded`. Anything
-    else keeps the buffered path it already had.
+    So this asks where the class came from: ``httpx.AsyncClient`` or a subclass
+    of it. Only such a client pools connections and keeps a cookie jar, which is
+    what `_send_pooled` isolates per host.
     """
-    return type(client).__module__.split(".")[0] == "httpx"
+    return any(
+        cls.__name__ == "AsyncClient" and cls.__module__.split(".")[0] == "httpx"
+        for cls in type(client).__mro__
+    )
 
 
 class EgressPolicy:
@@ -681,6 +702,16 @@ class EgressPolicy:
                 detail=f"resolver returned an invalid address: {exc}",
             )
 
+        if port in _PERSON_ONLY_PORTS and not all(map(_is_public_address, parsed_addresses)):
+            return EgressDecision(
+                False,
+                EgressReason.BLOCKED_ADDRESS,
+                normalized,
+                host=host,
+                resolved_addresses=address_strings,
+                detail="this local port serves the person only",
+            )
+
         blocked = [
             address
             for address in parsed_addresses
@@ -744,14 +775,13 @@ class EgressPolicy:
         without any signature at all.
 
         Signed over the hop's own `@authority`, so a previous hop's headers are
-        stripped first and every redirect hop is signed afresh. Never signed when
-        the hop carries the browser-mimicking escalation identity: that would
-        put Hydra's name under a disguise. A signing failure is logged and the
-        request goes out unsigned, exactly as it did before signing existed --
-        identity must never be the reason a page is not fetched."""
+        stripped first and every redirect hop is signed afresh. A signing failure
+        is logged and the request goes out unsigned, exactly as it did before
+        signing existed -- identity must never be the reason a page is not
+        fetched."""
         stripped = _without_signature(headers)
         signer = self._request_signer or _DEFAULT_REQUEST_SIGNER
-        if signer is None or _sent_user_agent(stripped) == BROWSER_ESCALATION_USER_AGENT:
+        if signer is None:
             return stripped
         try:
             signature = signer(url)
@@ -779,9 +809,12 @@ class EgressPolicy:
         LOGICAL (pre-pin, hostname-carrying) URL the winning response was
         obtained from -- i.e. ``current_url`` from the redirect loop below,
         NEVER the DNS-pinned wire URL the request was physically sent to;
-        plus whether the returned response was obtained under the BROWSER
-        escalation identity rather than Hydra's honest one (TRUST-32 -- see
+        plus a flag that is always False (no identity escalation; see
         ``EgressResponse.ua_escalated``).
+
+        Connections and cookies of pooled httpx clients are isolated per
+        logical host (:meth:`_send_pooled`), and a redirect to another origin
+        keeps only :data:`_CROSS_ORIGIN_FORWARD_HEADERS`.
 
         BUG #2 fix: the wire request is (and must stay) pinned to a
         preflighted, resolved IP address for SSRF safety (``wire_url``
@@ -797,7 +830,8 @@ class EgressPolicy:
         request_kwargs = dict(kwargs)
         request_kwargs["follow_redirects"] = False
         extra_origin_headers = {str(name).lower() for name in origin_bound_headers}
-        escalated = False
+        pooled = _is_httpx_client(client)
+        left_origin = False
         # API-33 back-pressure budget. Both counters live OUTSIDE the redirect
         # loop, so a chain of redirecting hops cannot each spend a fresh 30s.
         rate_limit_retried = 0
@@ -830,6 +864,15 @@ class EgressPolicy:
             if urllib.parse.urlsplit(current_url).scheme == "https":
                 extensions["sni_hostname"] = decision.host
             request_kwargs["extensions"] = extensions
+            send_kwargs = request_kwargs
+            if pooled:
+                # A pooled client gets this hop's cookies from the logical jar
+                # and, once redirected off-origin, none of its own defaults.
+                send_kwargs = dict(request_kwargs, _hydra_left_origin=left_origin)
+                if not any(str(name).lower() == "cookie" for name in headers):
+                    cookie = _logical_cookie_header(client, current_method, current_url)
+                    if cookie:
+                        send_kwargs["headers"] = {**headers, "Cookie": cookie}
             # One dead edge of a site is not a dead site. Every address in
             # ``decision.resolved_addresses`` has passed the SAME public-address
             # check (``evaluate`` denies the whole decision when any member of
@@ -842,29 +885,24 @@ class EgressPolicy:
                 current_method,
                 current_url,
                 decision,
-                request_kwargs,
+                send_kwargs,
                 prefer_get=prefer_get,
                 max_bytes=max_bytes,
             )
+            if pooled:
+                _file_cookies(client, response, current_method, current_url, wire_url)
 
             # "Too Many Requests" is the one refusal that says exactly how to
-            # succeed. Asking again immediately under a browser identity is the
-            # wrong answer to the right signal (which is why 429 is excluded
-            # from UA escalation) -- but nothing waited either, so the 429 fell
-            # out of the static rung as a non-2xx, the ladder paid for a full
-            # browser, and the rate limit was still there when it arrived.
+            # succeed: wait, then ask again as the same identity. Without this
+            # the 429 fell out of the static rung as a non-2xx, the ladder paid
+            # for a full browser, and the rate limit was still there when it
+            # arrived.
             #
             # API-33: a quota refusal does not always SAY 429. api.github.com
             # answers an exhausted quota with 401/403 + `Retry-After` /
-            # `X-RateLimit-Remaining: 0` on every path. Those fell through to
-            # the UA escalation below -- a second request from the same IP
-            # against the same exhausted quota, guaranteed to be refused again,
-            # and a disguise recorded against a run that never needed one.
-            # `looks_like_rate_limit` (shared with RobotsPolicy) recognises
-            # them here, where the decision about what to DO is made. The
-            # back-pressure runs BEFORE the escalation, which stays available
-            # for a refusal that survives it (www.reddit.com answers 403 with
-            # `retry-after: 0` -- a wall wearing a quota header).
+            # `X-RateLimit-Remaining: 0` on every path; `looks_like_rate_limit`
+            # (shared with RobotsPolicy) recognises them here, where the
+            # decision about what to DO is made.
             #
             # BOUNDED because nobody is watching: at most
             # `_MAX_RATE_LIMIT_RETRIES` waits and `_MAX_RATE_LIMIT_WAIT_SECONDS`
@@ -882,44 +920,16 @@ class EgressPolicy:
                 rate_limit_waited_seconds += delay
                 await (sleep or asyncio.sleep)(delay)
                 response = await self._send(
-                    client, current_method, wire_url, request_kwargs,
+                    client, current_method, wire_url, send_kwargs,
                     prefer_get=prefer_get, max_bytes=max_bytes,
                 )
-
-            if not escalated and self._refusal_invites_a_browser(current_method, response):
-                # Refused as ourselves -- ask again as a browser, once. The
-                # honest identity always goes first; this only fires after a
-                # host has actually rejected it.
-                escalated = True
-                retry_kwargs = dict(request_kwargs)
-                retry_kwargs["headers"] = _without_signature(
-                    _with_user_agent(headers, BROWSER_ESCALATION_USER_AGENT)
-                )
-                retry = await self._send(
-                    client, current_method, wire_url, retry_kwargs,
-                    prefer_get=prefer_get, max_bytes=max_bytes,
-                )
-                if int(getattr(retry, "status_code", 0)) < 400:
-                    # Keep the working identity for any onward redirect hop;
-                    # a host that refused us once will refuse the next hop too.
-                    response = retry
-                    request_kwargs["headers"] = retry_kwargs["headers"]
+                if pooled:
+                    _file_cookies(client, response, current_method, current_url, wire_url)
 
             status = int(getattr(response, "status_code", 0))
             location = getattr(response, "headers", {}).get("location")
             if status not in _REDIRECT_STATUSES or not location:
-                # TRUST-32: read the identity off the request that actually
-                # produced this response rather than a sticky "we escalated
-                # once" bool. A retry that was REFUSED is not adopted (its
-                # headers are discarded above), and a cross-origin hop can
-                # strip headers -- so only the live header state can say
-                # truthfully whose name these bytes came under.
-                return (
-                    response,
-                    current_url,
-                    _sent_user_agent(request_kwargs.get("headers"))
-                    == BROWSER_ESCALATION_USER_AGENT,
-                )
+                return response, current_url, False
             if redirect_count >= self._max_redirects:
                 raise EgressDenied(
                     EgressDecision(
@@ -955,22 +965,28 @@ class EgressPolicy:
                         detail="cross-origin mutation redirect requires explicit policy",
                     )
                 )
-            if cross_origin:
-                headers = dict(request_kwargs.get("headers") or {})
-                blocked_names = _ORIGIN_SECRET_HEADERS | extra_origin_headers
-                request_kwargs["headers"] = {
-                    name: value
-                    for name, value in headers.items()
-                    if str(name).lower() not in blocked_names
-                    and str(name).lower() != "host"
-                }
-                request_kwargs.pop("extensions", None)
             current_url = next_url
             if status == 303 or (status in {301, 302} and current_method == "POST"):
                 current_method = "GET"
                 request_kwargs.pop("json", None)
                 request_kwargs.pop("content", None)
                 request_kwargs.pop("data", None)
+            if cross_origin:
+                left_origin = True
+                headers = dict(request_kwargs.get("headers") or {})
+                request_kwargs["headers"] = {
+                    name: value
+                    for name, value in headers.items()
+                    if str(name).lower() in _CROSS_ORIGIN_FORWARD_HEADERS
+                    and str(name).lower() not in extra_origin_headers
+                }
+                # Credentials and query parameters were addressed to the first
+                # origin. The redirect target gets the Location URL as it is.
+                dropped = ["params", "auth", "cookies", "extensions"]
+                if current_method not in _MUTATING_METHODS:
+                    dropped += ["json", "content", "data", "files"]
+                for key in dropped:
+                    request_kwargs.pop(key, None)
 
         raise EgressDenied(
             EgressDecision(
@@ -995,9 +1011,8 @@ class EgressPolicy:
         """Send on the first VALIDATED address that accepts a connection.
 
         Returns the response and the wire URL that produced it, so the hop's
-        onward re-sends (the rate-limit back-pressure, the one-shot identity
-        escalation) stay on the edge that actually answered rather than going
-        back to a dead one.
+        onward re-sends (the rate-limit back-pressure) stay on the edge that
+        actually answered rather than going back to a dead one.
 
         THE BOUNDS, none of which this may move:
 
@@ -1059,12 +1074,12 @@ class EgressPolicy:
         """Issue one request on the already-pinned *wire_url*.
 
         ``max_bytes`` bounds what is READ, not what is returned -- see
-        ``_read_bounded``. Left unset, this is byte-for-byte the previous
-        behaviour, which is what every caller that does not ask for a cap
-        still gets.
+        ``_read_bounded``. A real httpx client goes through
+        :meth:`_send_pooled`; test doubles and other clients are called
+        directly, as before.
         """
-        if max_bytes is not None and _is_httpx_client(client):
-            return await EgressPolicy._read_bounded(
+        if _is_httpx_client(client):
+            return await EgressPolicy._send_pooled(
                 client, method, wire_url, request_kwargs, max_bytes=max_bytes
             )
         if method == "GET" and prefer_get and callable(getattr(client, "get", None)):
@@ -1072,15 +1087,64 @@ class EgressPolicy:
         return await client.request(method, wire_url, **request_kwargs)
 
     @staticmethod
-    async def _read_bounded(
+    async def _send_pooled(
         client: Any,
         method: str,
         wire_url: str,
         request_kwargs: dict[str, Any],
         *,
-        max_bytes: int,
+        max_bytes: Optional[int] = None,
     ) -> Any:
-        """One request whose body is read only as far as the cap allows.
+        """One request through an httpx client that shares nothing across hosts.
+
+        The URL names the pinned IP, so the client's pool and cookie jar cannot
+        tell two hosts behind one address apart. Therefore: only the Cookie
+        header given in *request_kwargs* is sent (the caller fills it from the
+        logical jar), and ``Connection: close`` retires the TLS session after
+        one exchange, so another host never rides a handshake whose certificate
+        was checked for this one. (HTTP/2 multiplexing would need more; Hydra
+        never enables it.) After an off-origin redirect, client-level default
+        headers, params and auth are dropped too.
+        """
+        import httpx
+
+        kwargs = dict(request_kwargs)
+        left_origin = kwargs.pop("_hydra_left_origin", False)
+        kwargs.pop("follow_redirects", None)
+        auth = kwargs.pop("auth", httpx.USE_CLIENT_DEFAULT)
+        headers = kwargs.get("headers") or {}
+        cookie = next(
+            (str(v) for k, v in headers.items() if str(k).lower() == "cookie"), None
+        )
+        per_call = kwargs.pop("cookies", None)
+        if cookie is None and per_call:
+            cookie = "; ".join(f"{c.name}={c.value}" for c in httpx.Cookies(per_call).jar)
+        request = client.build_request(method, wire_url, **kwargs)
+        request.headers.pop("cookie", None)
+        if cookie:
+            request.headers["Cookie"] = cookie
+        request.headers["Connection"] = "close"
+        if left_origin:
+            auth = None
+            keep = (
+                _CROSS_ORIGIN_FORWARD_HEADERS
+                | _SIGNATURE_HEADERS
+                | {"host", "connection", "content-length", "transfer-encoding"}
+                | {"cookie"}  # only the new host's own, from the logical jar
+            )
+            for name in [n for n in request.headers if n.lower() not in keep]:
+                del request.headers[name]
+            request.url = httpx.URL(wire_url)
+        response = await client.send(
+            request, auth=auth, follow_redirects=False, stream=max_bytes is not None
+        )
+        if max_bytes is None:
+            return response
+        return await EgressPolicy._read_bounded(response, max_bytes=max_bytes)
+
+    @staticmethod
+    async def _read_bounded(response: Any, *, max_bytes: int) -> Any:
+        """Read a streamed response only as far as the cap allows.
 
         THE DEFECT THIS EXISTS FOR. ``_fetch_unbounded`` did
         ``bytes(response.content[:limit])``, and ``.content`` means httpx has
@@ -1107,15 +1171,15 @@ class EgressPolicy:
         already-decoded body, and the original length would simply be a lie about
         the bytes present. Nothing in the tree reads either header (grepped).
 
-        A client without ``stream`` (a test double) falls back to the buffered
-        path in ``_send`` rather than failing -- the bound is best-effort at that
-        seam, and pretending otherwise would only move the breakage.
+        A client without ``stream`` (a test double) keeps the buffered path in
+        ``_send`` -- the bound is best-effort at that seam, and pretending
+        otherwise would only move the breakage.
         """
         import httpx
 
         limit = max(0, int(max_bytes))
         collected = bytearray()
-        async with client.stream(method, wire_url, **request_kwargs) as response:
+        try:
             async for chunk in response.aiter_bytes():
                 collected.extend(chunk)
                 if len(collected) > limit:
@@ -1134,20 +1198,21 @@ class EgressPolicy:
                 content=bytes(collected),
                 request=response.request,
             )
+        finally:
+            await response.aclose()
 
     @staticmethod
     def _should_wait_out_rate_limit(method: str, response: Any) -> bool:
         """True for a quota refusal on a request that is safe to re-send.
 
         A quota refusal on a write can mean the write LANDED and a limiter
-        downstream shaped the response, so only idempotent reads are retried --
-        the same rule the UA escalation follows, and for the same reason.
+        downstream shaped the response, so only idempotent reads are retried.
 
         API-33: 429 is the honest form; the de-facto form is 401/403 carrying
         ``Retry-After`` or ``X-RateLimit-Remaining: 0`` (api.github.com). Both
         mean "not right now", and only the second was invisible here.
         """
-        if method not in _UA_ESCALATION_METHODS:
+        if method not in _RESEND_SAFE_METHODS:
             return False
         status = int(getattr(response, "status_code", 0))
         if status == 429:
@@ -1178,30 +1243,6 @@ class EgressPolicy:
                         parsed = parsed.replace(tzinfo=timezone.utc)
                     seconds = (parsed - datetime.now(timezone.utc)).total_seconds()
         return float(min(max(seconds, 0.0), _MAX_RETRY_AFTER_SECONDS))
-
-    @staticmethod
-    def _refusal_invites_a_browser(method: str, response: Any) -> bool:
-        """True when *response* reads as "not you" on a request that is safe to
-        re-send.
-
-        A WAF refusal is not always a 403 -- the measured Treasury one is a 500
-        carrying a 39k HTML error page where JSON was requested -- so the whole
-        5xx range counts alongside the explicit refusal statuses. A genuinely
-        broken endpoint costs exactly one extra GET for this; being locked out
-        of a working one costs the whole task.
-        """
-        if method not in _UA_ESCALATION_METHODS:
-            return False
-        status = int(getattr(response, "status_code", 0))
-        # API-33 ORDERING NOTE. A refusal carrying quota headers is waited out
-        # FIRST (see the bounded loop in `_request_tracked`) -- "not right now"
-        # is not "not you", and the host has already said exactly how to
-        # succeed. Only a refusal that SURVIVES that bounded back-pressure
-        # reaches here, where the identity swap stays available as the last
-        # resort it always was. Suppressing the escalation outright would cost
-        # a shipped capability: measured live, www.reddit.com answers 403 with
-        # `retry-after: 0`, which is a wall wearing a quota header.
-        return status in _UA_REFUSAL_STATUSES or status >= 500
 
     async def fetch(
         self,
