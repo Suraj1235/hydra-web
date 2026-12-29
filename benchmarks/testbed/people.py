@@ -29,6 +29,9 @@ ACCOUNTS: dict[str, tuple[str, str]] = {
     "library": ("nora", "Borrow-Read-5"),
     "gazette": ("nora.keller@example.test", "Morning-Paper-9"),
     "grocer": ("nora.keller@example.test", "Pantry-Full-3"),
+    "school": ("nora.keller@example.test", "Playground-2027!"),
+    "residents": ("nora.keller@example.test", "Birkenhof-Flat-3B"),
+    "insurer": ("nora.keller@example.test", "Alpine-Cover-58!"),
 }
 
 

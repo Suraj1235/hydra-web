@@ -58,7 +58,7 @@ class VirtualClock:
                 future.set_result(None)
 
     async def run(self, *aws: Awaitable[Any], background: tuple[asyncio.Task[Any], ...] = (),
-                  limit_s: float = 10_000_000, quiet_s: float = 0.03) -> list[Any]:
+                  limit_s: float = 10_000_000, quiet_s: float = 1.0) -> list[Any]:
         """Drive the awaitables to completion, moving virtual time as they sleep.
 
         ``background`` tasks (upkeep) must be asleep too before time moves, so

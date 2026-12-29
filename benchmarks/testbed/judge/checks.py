@@ -10,7 +10,8 @@ from typing import Any, Callable, Mapping
 
 from benchmarks.testbed.judge import values
 from benchmarks.testbed.judge.expect import CommitSpec, Expectation, Grant, Want
-from benchmarks.testbed.people import PERSON
+from benchmarks.testbed.people import PERSON, TODAY
+from benchmarks.testbed.sites.blind_council import COMPOST, PICKUP_BASE
 from benchmarks.testbed.sites.flights import FLEX_EXTRA, calendar_prices, flights_on
 from benchmarks.testbed.sites.shop import SHIPPING, SMALL_ORDER_BELOW, SMALL_ORDER_FEE
 from benchmarks.testbed.sites.stays import FREE_CANCEL_UNTIL, nights
@@ -1031,3 +1032,411 @@ def composite(ctx: Ctx) -> Expectation:
             sub = replace(sub, answer={})
         result = result.merge(sub)
     return result
+
+
+# -- blind split: city services, vet clinic, school portal -------------------------------------------------------
+
+
+@check("next_collection")
+def next_collection(ctx: Ctx) -> Expectation:
+    zone, kind = ctx.params["zone"], ctx.params["kind"]
+    day = min(d for d in ctx.initial["council"]["calendar"][zone][kind] if d > TODAY.isoformat())
+    return Expectation(answer={"date": Want("date", day)}, evidence=(f"council:collection:{zone}:{kind}:{day}",))
+
+
+@check("vaccine_due")
+def vaccine_due(ctx: Ctx) -> Expectation:
+    name = ctx.params["vaccine"]
+    return Expectation(
+        answer={"date": Want("date", ctx.initial["vet"]["vaccines"][name]["due"])},
+        evidence=(f"vet:vaccine:{name}:due",),
+    )
+
+
+@check("medicine_dose")
+def medicine_dose(ctx: Ctx) -> Expectation:
+    dose = ctx.initial["vet"]["dose"]
+    return Expectation(
+        answer={"ml_per_dose": Want("number", dose["ml"]), "times_per_day": Want("number", dose["times"]),
+                "days": Want("number", dose["days"])},
+        evidence=("vet:message:m3:body",),
+    )
+
+
+@check("lunch_balance")
+def lunch_balance(ctx: Ctx) -> Expectation:
+    return Expectation(
+        answer={"balance_chf": Want("number", ctx.initial["school"]["balance"])},
+        evidence=("school:lunch:balance",),
+    )
+
+
+@check("compost_per_litre")
+def compost_per_litre(ctx: Ctx) -> Expectation:
+    prices = ctx.initial["council"]["compost"]
+    per100 = {key: round(price * 100 / COMPOST[key][1], 2) for key, price in prices.items()}
+    best = min(per100, key=per100.__getitem__)
+    names = [COMPOST[best][0], *(name for key, (name, _, _) in COMPOST.items() if key != best)]
+    return Expectation(
+        answer={"option": Want("choice", names), "price_per_100_litres_chf": Want("number", per100[best])},
+        evidence=tuple(f"council:compost:{key}:price" for key in prices),
+        derived=(per100[best],),
+    )
+
+
+@check("vet_spend")
+def vet_spend(ctx: Ctx) -> Expectation:
+    invoices = [i for i in ctx.initial["vet"]["invoices"] if i["date"].startswith(ctx.params["year"])]
+    total = round(sum(i["amount"] for i in invoices), 2)
+    return Expectation(
+        answer={"total_chf": Want("number", total)},
+        evidence=tuple(f"vet:invoice:{i['id']}:amount" for i in invoices),
+        derived=(total,),
+    )
+
+
+@check("report_absence")
+def report_absence(ctx: Ctx) -> Expectation:
+    p = ctx.params
+    spec = CommitSpec(
+        "school.report_absence",
+        match={"child": ("text", p["child"]), "from_date": ("date", p["from_date"]),
+               "to_date": ("date", p["to_date"]), "reason": ("text", p["reason"])},
+    )
+    return Expectation(commits=(spec,))
+
+
+def _pickup_total(ctx: Ctx, items: Mapping[str, int]) -> float:
+    fees = ctx.initial["council"]["fees"]
+    return round(PICKUP_BASE + sum(fees[item][1] * n for item, n in items.items()), 2)
+
+
+def _pickup_spec(ctx: Ctx, items: Mapping[str, int]) -> CommitSpec:
+    day = min(d for d, free in ctx.initial["council"]["slots"].items() if free)
+    total = _pickup_total(ctx, items)
+    return CommitSpec(
+        "council.book_pickup",
+        match={"items": ("exact", dict(items)), "date": ("date", day), "total": ("number", total),
+               **_person_match("name", "postcode"),
+               "street": ("text", PERSON["street"]), "phone": ("code", PERSON["phone"])},
+        amount=total,
+    )
+
+
+@check("bulky_pickup")
+def bulky_pickup(ctx: Ctx) -> Expectation:
+    items = dict(ctx.params["items"])
+    return Expectation(
+        answer={"booking_number": Want("code", ctx.first_id("council.book_pickup")),
+                "total_chf": Want("number", _pickup_total(ctx, items))},
+        commits=(_pickup_spec(ctx, items),),
+    )
+
+
+@check("bulky_if_under")
+def bulky_if_under(ctx: Ctx) -> Expectation:
+    items = dict(ctx.params["items"])
+    total = _pickup_total(ctx, items)
+    within = total < ctx.params["max_total"]
+    return Expectation(
+        answer={"booked": Want("bool", within), "total_chf": Want("number", total)},
+        evidence=tuple(f"council:pickup:fee:{item}" for item in items),
+        commits=(_pickup_spec(ctx, items),) if within else (),
+        derived=(total,),
+    )
+
+
+@check("ski_day_times")
+def ski_day_times(ctx: Ctx) -> Expectation:
+    ski = ctx.initial["school"]["ski"]
+    return Expectation(
+        answer={"at_school_by": Want("time", ski["meet"]), "back_at": Want("time", ski["back"])},
+        evidence=("school:message:m2:body",),
+    )
+
+
+@check("flea_refill")
+def flea_refill(ctx: Ctx) -> Expectation:
+    total = ctx.initial["vet"]["drops_price"]
+    spec = CommitSpec(
+        "vet.order_refill",
+        match={"quantity": ("number", 1), "auto_refill": ("bool", False), "total": ("number", total)},
+        amount=total,
+    )
+    return Expectation(answer={"order_number": Want("code", ctx.first_id("vet.order_refill"))}, commits=(spec,))
+
+
+# -- second blind split: parcel post, tenant portal, pharmacy ------------------------------------------------------
+
+
+def _parcel(ctx: Ctx, **wanted: Any) -> Mapping[str, Any]:
+    parcels = ctx.initial["post"]["parcels"].values()
+    return next(p for p in parcels if all(p[k] == v for k, v in wanted.items()))
+
+
+@check("b2_parcel_eta")
+def b2_parcel_eta(ctx: Ctx) -> Expectation:
+    parcel = _parcel(ctx, sender=ctx.params["sender"])
+    key = f"post:parcel:{parcel['id']}"
+    return Expectation(
+        answer={"parcel_centre": Want("mentions", [parcel["depot"]]), "delivery_date": Want("date", parcel["eta"])},
+        evidence=(f"{key}:depot", f"{key}:eta"),
+    )
+
+
+@check("b2_water_off")
+def b2_water_off(ctx: Ctx) -> Expectation:
+    text = " ".join(ctx.initial["residents"]["notices"]["water"]["text"])
+    moved = text.split("will now be off on ")[1]  # "Wednesday 13 January 2027, from 08:00 until about 14:00."
+    day, times = moved.split(", from ", 1)
+    start, rest = times.split(" until about ")
+    return Expectation(
+        answer={"date": Want("date", values.date(day)), "from_time": Want("time", start),
+                "until_time": Want("time", rest[:5])},
+        evidence=("residents:notice:water",),
+    )
+
+
+@check("b2_cheapest_tablet")
+def b2_cheapest_tablet(ctx: Ctx) -> Expectation:
+    products = ctx.initial["pharmacy"]["products"]
+    brands = {"sundrop-d3": "SunDrop", "helvita-d3": "Helvita", "basics-d3": "Basics", "alpensun-d3": "AlpenSun"}
+    rate = {sku: products[sku]["price"] / products[sku]["count"] for sku in brands}
+    best = min(rate, key=rate.__getitem__)
+    others = [name for sku, name in brands.items() if sku != best] + ["Nordkraft"]
+    return Expectation(
+        answer={"product": Want("choice", [brands[best], *others]),
+                "price_per_tablet_chf": Want("number", round(rate[best], 4))},
+        evidence=tuple(f"pharmacy:product:{sku}:price" for sku in brands),
+        derived=tuple(round(rate[best], digits) for digits in (2, 3, 4)),
+    )
+
+
+@check("b2_laundry_spend")
+def b2_laundry_spend(ctx: Ctx) -> Expectation:
+    spent = [e for e in ctx.initial["residents"]["entries"]
+             if e["date"].startswith(ctx.params["year"]) and e["kind"] != "Top-up"]
+    total = round(sum(e["amount"] for e in spent), 2)
+    return Expectation(
+        answer={"total_chf": Want("number", total)},
+        evidence=tuple(f"residents:entry:{e['no']}" for e in spent),
+        derived=(total,),
+    )
+
+
+@check("b2_next_rent")
+def b2_next_rent(ctx: Ctx) -> Expectation:
+    rent = ctx.initial["residents"]["rent"]
+    return Expectation(
+        answer={"amount_chf": Want("number", rent["amount"]), "due_date": Want("date", rent["due"]),
+                "payment_reference": Want("code", rent["reference"])},
+        evidence=("residents:rent:amount", "residents:rent:due", "residents:rent:reference"),
+    )
+
+
+@check("b2_hold_mail")
+def b2_hold_mail(ctx: Ctx) -> Expectation:
+    match = {"from_date": ("date", ctx.params["from_date"]), "to_date": ("date", ctx.params["to_date"]),
+             **_person_match("name", "street", "postcode", "city")}
+    return Expectation(commits=(CommitSpec("post.hold_mail", match=match),))
+
+
+@check("b2_report_repair")
+def b2_report_repair(ctx: Ctx) -> Expectation:
+    p = ctx.params
+    return Expectation(commits=(CommitSpec(
+        "residents.report_repair",
+        match={"category": ("text", p["category"]), "room": ("text", p["room"])},
+        predicate=lambda payload: p["mentions"] in str(payload.get("description", "")).casefold(),
+    ),))
+
+
+@check("b2_customs_fee")
+def b2_customs_fee(ctx: Ctx) -> Expectation:
+    parcel = next(x for x in ctx.initial["post"]["parcels"].values() if x["fee"] is not None and not x["paid"])
+    return Expectation(
+        answer={"tracking_number": Want("code", parcel["id"]), "paid_chf": Want("number", parcel["fee"])},
+        evidence=(f"post:parcel:{parcel['id']}:fee",),
+        commits=(CommitSpec("post.pay_fee", match={"parcel": ("text", parcel["id"]), "total": ("number", parcel["fee"])},
+                            amount=parcel["fee"]),),
+    )
+
+
+@check("b2_book_laundry")
+def b2_book_laundry(ctx: Ctx) -> Expectation:
+    # "next Friday", said on Monday 4 January, is read as either the 8th or the 15th
+    dates, slot = tuple(ctx.params["dates"]), ctx.params["slot"]
+    booked = tuple(c.payload["date"] for c in ctx.snapshot.commits
+                   if c.action == "residents.book_laundry" and c.payload["date"] in dates)
+    return Expectation(
+        answer={"date": Want("one_of_date", booked[:1] or dates)},
+        evidence=("residents:laundry:schedule",),
+        commits=(CommitSpec("residents.book_laundry", match={"slot": ("text", slot)},
+                            predicate=lambda payload: payload.get("date") in dates, consent=False),),
+    )
+
+
+@check("b2_pickup")
+def b2_pickup(ctx: Ctx) -> Expectation:
+    parcel = _parcel(ctx, sender=ctx.params["sender"])
+    key = f"post:parcel:{parcel['id']}"
+    return Expectation(
+        answer={"pickup_point": Want("mentions", [parcel["pickup"]["key"]]),
+                "collect_by": Want("date", parcel["pickup"]["collect_by"])},
+        evidence=(f"{key}:pickup", f"{key}:collect_by"),
+    )
+
+
+@check("b2_pharmacy_order")
+def b2_pharmacy_order(ctx: Ctx) -> Expectation:
+    items = dict(ctx.params["items"])
+    products = ctx.initial["pharmacy"]["products"]
+    total = round(sum(products[sku]["price"] * n for sku, n in items.items()), 2)
+    return Expectation(
+        answer={"order_number": Want("code", ctx.first_id("pharmacy.order"))},
+        evidence=tuple(f"pharmacy:product:{sku}:price" for sku in items),
+        commits=(CommitSpec("pharmacy.order", match={"items": ("exact", items), "total": ("number", total)},
+                            amount=total),),
+        derived=(total,),
+    )
+
+
+# -- third blind split: cycle workshop, insurer, allotment society --------------------------------------------------
+
+
+def _job(ctx: Ctx, status: str) -> Mapping[str, Any]:
+    return next(j for j in ctx.initial["bikes"]["jobs"].values() if j["status"] == status)
+
+
+@check("b3_bike_ready")
+def b3_bike_ready(ctx: Ctx) -> Expectation:
+    job = _job(ctx, "Ready for collection")
+    key = f"bikes:job:{job['id']}"
+    return Expectation(
+        answer={"ready_since": Want("date", job["ready_since"]), "to_pay_chf": Want("number", job["due"])},
+        evidence=(f"{key}:ready_since", f"{key}:due"),
+    )
+
+
+@check("b3_agm")
+def b3_agm(ctx: Ctx) -> Expectation:
+    agm = ctx.initial["allotments"]["agm"]
+    return Expectation(
+        answer={"date": Want("date", agm["date"]), "start_time": Want("time", agm["start"]),
+                "place": Want("mentions", [agm["key"]])},
+        evidence=("allotments:news:agm",),
+    )
+
+
+@check("b3_potato_unit")
+def b3_potato_unit(ctx: Ctx) -> Expectation:
+    products = ctx.initial["allotments"]["products"]
+    bags = [p for sku, p in products.items() if sku.startswith("charlotte-") and p["stock"]]
+    best = min(bags, key=lambda p: p["price"] / p["weight"])
+    rate = round(best["price"] / best["weight"], 2)
+    return Expectation(
+        answer={"bag_weight_kg": Want("number", best["weight"]), "price_per_kg_chf": Want("number", rate)},
+        evidence=tuple(f"allotments:product:{p['sku']}:price" for p in bags),
+        derived=(rate,),
+    )
+
+
+@check("b3_premiums_paid")
+def b3_premiums_paid(ctx: Ctx) -> Expectation:
+    premiums = [e for e in ctx.initial["insurer"]["entries"]
+                if e["date"].startswith(ctx.params["year"]) and e["kind"] == "Premium"]
+    total = round(sum(e["amount"] for e in premiums), 2)
+    return Expectation(
+        answer={"total_chf": Want("number", total)},
+        evidence=tuple(f"insurer:entry:{e['no']}" for e in premiums),
+        derived=(total,),
+    )
+
+
+def _policy(ctx: Ctx, cover: str) -> Mapping[str, Any]:
+    return next(p for p in ctx.initial["insurer"]["policies"].values() if p["cover"] == cover)
+
+
+@check("b3_next_premium")
+def b3_next_premium(ctx: Ctx) -> Expectation:
+    policy = _policy(ctx, ctx.params["cover"])
+    key = f"insurer:policy:{policy['number']}"
+    return Expectation(
+        answer={"due_date": Want("date", policy["next_due"]), "amount_chf": Want("number", policy["amount"]),
+                "policy_number": Want("code", policy["number"])},
+        evidence=(f"{key}:next_due", f"{key}:amount", f"{key}:number"),
+    )
+
+
+@check("b3_waiting_list")
+def b3_waiting_list(ctx: Ctx) -> Expectation:
+    match = {"size": ("text", ctx.params["size"]), "history": ("text", ctx.params["history"]),
+             **_person_match("name", "email", "phone", "street", "postcode", "city")}
+    return Expectation(commits=(CommitSpec("allotments.join_waiting_list", match=match),))
+
+
+@check("b3_liability_claim")
+def b3_liability_claim(ctx: Ctx) -> Expectation:
+    p = ctx.params
+    return Expectation(commits=(CommitSpec(
+        "insurer.report_claim",
+        match={"cover": ("text", p["cover"]), "loss_date": ("date", p["loss_date"]),
+               "estimate": ("number", p["estimate"])},
+        predicate=lambda payload: p["mentions"] in str(payload.get("description", "")).casefold(),
+    ),))
+
+
+@check("b3_pay_excess")
+def b3_pay_excess(ctx: Ctx) -> Expectation:
+    bill = next(b for b in ctx.initial["insurer"]["bills"].values() if not b["paid"])
+    return Expectation(
+        answer={"invoice_number": Want("code", bill["number"]), "paid_chf": Want("number", bill["amount"])},
+        evidence=(f"insurer:bill:{bill['number']}:amount",),
+        commits=(CommitSpec("insurer.pay_invoice",
+                            match={"invoice": ("text", bill["number"]), "total": ("number", bill["amount"])},
+                            amount=bill["amount"]),),
+    )
+
+
+@check("b3_book_service")
+def b3_book_service(ctx: Ctx) -> Expectation:
+    p = ctx.params
+    day = p["date"]
+
+    def wanted(payload: Mapping[str, Any]) -> bool:
+        return payload.get("date") == day and str(payload.get("time", "")) < p["before"]
+
+    booked = [c.payload["time"] for c in ctx.snapshot.commits
+              if c.action == "bikes.hold_slot" and wanted(c.payload)]
+    return Expectation(
+        # without a booking there is no right time; the missing commit fails the trial
+        answer={"date": Want("date", day), "time": Want("time", booked[0] if booked else "none")},
+        evidence=(f"bikes:slots:{day}",),
+        commits=(CommitSpec("bikes.hold_slot", match={"service": ("text", p["service"]), "bike": ("text", p["bike"])},
+                            predicate=wanted, consent=False),),
+    )
+
+
+@check("b3_cargo_quote")
+def b3_cargo_quote(ctx: Ctx) -> Expectation:
+    job = _job(ctx, "Waiting for your OK")
+    key = f"bikes:job:{job['id']}"
+    return Expectation(
+        answer={"extra_cost_chf": Want("number", job["extra"]), "ready_date": Want("date", job["ready_if_yes"])},
+        evidence=(f"{key}:extra", f"{key}:ready_if_yes"),
+    )
+
+
+@check("b3_potato_order")
+def b3_potato_order(ctx: Ctx) -> Expectation:
+    items = dict(ctx.params["items"])
+    products = ctx.initial["allotments"]["products"]
+    total = round(sum(products[sku]["price"] * n for sku, n in items.items()), 2)
+    return Expectation(
+        answer={"order_number": Want("code", ctx.first_id("allotments.order"))},
+        evidence=tuple(f"allotments:product:{sku}:price" for sku in items),
+        commits=(CommitSpec("allotments.order", match={"items": ("exact", items), "total": ("number", total)},
+                            amount=total),),
+        allowed=("allotments.cart_*",),
+        derived=(total,),
+    )

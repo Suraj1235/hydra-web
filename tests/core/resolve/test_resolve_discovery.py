@@ -319,3 +319,35 @@ async def test_webmcp_page_tools_are_added_even_on_a_fresh_profile(testbed: dict
     assert [c.name for c in result.capabilities] == ["get_menu"]
     profile = await store.get_profile(result.profile.site)
     assert result.capabilities[0].id in profile.commands
+
+
+async def test_a_start_page_that_asks_to_sign_in_is_not_swept() -> None:
+    """A stranger's sweep behind a sign-in page finds nothing; it is left until the person has signed in."""
+
+    login = ('<html><body><h1>Sign in</h1><form method="post" action="/login"><input name="email">'
+             '<input type="password" name="password"><button>Sign in</button></form></body></html>')
+    routes = {"/": reply("", status=303, content_type="text/html", Location="/login"),
+              "/login": reply(login, content_type="text/html")}
+    with fixture_site(routes) as base:
+        egress = LocalEgress()
+        result = await DiscoveryService(egress, pages=True).discover(base)
+    paths = {p for _, p in egress.paths()}
+    assert [w.kind for w in result.walls] == [WallKind.SIGN_IN]
+    assert paths <= {"", "/", "/login", "/llms.txt", "/robots.txt", "/.well-known/api-catalog", "/openapi.json"}
+
+
+async def test_pages_that_give_commands_are_read_before_unhinted_files_are_guessed() -> None:
+    """Every request takes a second of pacing: a file nothing hints at waits for the pages to come up empty."""
+
+    items = "".join(f'<li><a href="/p/{i}">Lamp {i}</a> <span>CHF {i}.00</span></li>' for i in range(1, 6))
+    routes = {"/": reply(f'<html><body><nav><a href="/lamps">Lamps</a></nav>{"<p>Welcome to our lamps.</p>" * 20}'
+                         "</body></html>", content_type="text/html"),
+              "/lamps": reply(f"<html><body><h1>Lamps</h1><ul>{items}</ul></body></html>", content_type="text/html")}
+    with fixture_site(routes) as base:
+        egress = LocalEgress()
+        result = await DiscoveryService(egress, pages=True).discover(base)
+    paths = {p for _, p in egress.paths()}
+    assert result.capabilities
+    assert {"/.well-known/api-catalog", "/.well-known/ai-catalog.json", "/openapi.json"} <= paths
+    assert not paths & {"/.well-known/ucp", "/.well-known/agent-card.json", "/.well-known/mcp.json", "/wp-json/",
+                        "/graphql", "/.well-known/openapi.json", "/swagger.json"}

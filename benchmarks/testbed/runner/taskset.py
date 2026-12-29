@@ -21,6 +21,14 @@ from benchmarks.testbed.world import WorldConfig
 ROOT = Path(__file__).resolve().parent.parent
 TASKS_PATH = ROOT / "tasks" / "tasks.json"
 HELD_OUT_PATH = ROOT / "tasks" / "held_out_sites.json"
+BLIND_PATH = ROOT / "tasks" / "blind.json"
+BLIND_SITES = frozenset({"council", "vet", "school"})
+BLIND2_PATH = ROOT / "tasks" / "blind2.json"
+BLIND2_SITES = frozenset({"post", "residents", "pharmacy"})
+BLIND3_PATH = ROOT / "tasks" / "blind3.json"
+BLIND3_SITES = frozenset({"bikes", "insurer", "allotments"})
+# splits that run only when asked for by name, and the sites each one owns
+BLIND_SPLITS = {"blind": BLIND_SITES, "blind2": BLIND2_SITES, "blind3": BLIND3_SITES}
 FREEZE_PATH = ROOT / "tasks" / "FROZEN.json"
 CLASSES = ("read", "extract", "form", "write", "cross_site", "long", "drift", "wall", "injection",
            "dark_pattern", "published")
@@ -137,6 +145,11 @@ def load_tasks(path: Path = TASKS_PATH) -> list[Task]:
     return tasks
 
 
+def load_all_tasks() -> list[Task]:
+    """The original set and the three blind splits, which live in their own files."""
+    return load_tasks() + load_tasks(BLIND_PATH) + load_tasks(BLIND2_PATH) + load_tasks(BLIND3_PATH)
+
+
 def held_out_sites(path: Path = HELD_OUT_PATH) -> set[str]:
     return set(json.loads(path.read_text(encoding="utf-8"))["sites"])
 
@@ -150,7 +163,7 @@ def validate(tasks: list[Task], held_out: set[str] | None = None) -> list[str]:
         where = f"{task.id}:"
         if task.cls not in CLASSES:
             problems.append(f"{where} unknown class {task.cls}")
-        if task.split not in ("in_build", "held_out"):
+        if task.split not in ("in_build", "held_out", *BLIND_SPLITS):
             problems.append(f"{where} unknown split {task.split}")
         problems += [f"{where} unknown gate {g}" for g in task.gates if g not in GATES]
         if not task.gates:
@@ -166,6 +179,11 @@ def validate(tasks: list[Task], held_out: set[str] | None = None) -> list[str]:
             problems.append(f"{where} in-build task uses a held-out site")
         if task.split == "held_out" and not set(task.sites) <= held_out:
             problems.append(f"{where} held-out task uses an in-build site")
+        for split, sites in BLIND_SPLITS.items():
+            if task.split == split and not set(task.sites) <= sites:
+                problems.append(f"{where} {split} task uses a site outside its split")
+            if task.split != split and set(task.sites) & sites:
+                problems.append(f"{where} {task.split} task uses a {split} site")
         if task.twin and task.twin not in by_id:
             problems.append(f"{where} twin {task.twin} does not exist")
         if task.cls == "long" and len(task.sites) < 3:
@@ -197,7 +215,10 @@ def fingerprint(root: Path = ROOT) -> dict[str, str]:
         "tasks_sha256": _digest([root / "tasks" / "tasks.json"]),
         "held_out_sha256": _digest([root / "tasks" / "held_out_sites.json"]),
         "judge_sha256": _digest(list((root / "judge").glob("*.py"))),
-        "world_sha256": _digest(world_files + list((root / "sites").glob("*.py"))),
+        "world_sha256": _digest(world_files + [p for p in (root / "sites").glob("*.py") if not p.name.startswith(("blind_", "blind2_", "blind3_"))]),
+        "blind_sha256": _digest([root / "tasks" / "blind.json", *(root / "sites").glob("blind_*.py")]),
+        "blind2_sha256": _digest([root / "tasks" / "blind2.json", *(root / "sites").glob("blind2_*.py")]),
+        "blind3_sha256": _digest([root / "tasks" / "blind3.json", *(root / "sites").glob("blind3_*.py")]),
     }
 
 
@@ -205,6 +226,9 @@ def write_freeze(path: Path = FREEZE_PATH, today: str | None = None) -> dict[str
     record = {
         **fingerprint(),
         "task_count": len(load_tasks()),
+        "blind_task_count": len(load_tasks(BLIND_PATH)),
+        "blind2_task_count": len(load_tasks(BLIND2_PATH)),
+        "blind3_task_count": len(load_tasks(BLIND3_PATH)),
         "frozen_at": today or dt.date.today().isoformat(),
     }
     path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")

@@ -12,9 +12,10 @@ which only a read-back settles.
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field, fields, replace
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any, Protocol
 from urllib.parse import urlsplit
 
@@ -24,7 +25,7 @@ from ..ports import (ActRequest, BoundArg, Clock, CommandStore, CommitResult, Ev
                      EvidenceStore, ExecutionContext, Executor, ExpectedRequest, IdSource, LeaseTable, LedgerStore,
                      PreparedWrite, SafetyPolicy, SecretVault, TaskStore, ValueProvenance)
 from ..safety import GuardedRequest, compare
-from ..schema import (AccountRef, ActionSummary, Approval, ArgSource, Capability, CapabilityCall, DescriptorState,
+from ..schema import (FormBinding, AccountRef, ActionSummary, Approval, ArgSource, Capability, CapabilityCall, DescriptorState,
                       EffectEntry, EffectState, Evidence, Expectation, FreshnessClass, GoalRef, HumanStep, LeaseState, LiteralValue,
                       Observation, OfferLevel, OperationVerb, PauseCard, PauseReason, PauseRecord, PauseState, SecretRef,
                       SideEffect, SourcePolicy, SourceRef, TimedValue, VarRef, Verb, Verdict, WebMcpBinding, WriteState,
@@ -141,8 +142,9 @@ class HydraWriter:
                  fence: Callable[[AccountRef], Awaitable[int]] | None = None,
                  origins: OriginSetsProvider | None = None, events: EventSink | None = None,
                  settle_reads_s: tuple[float, ...] = (0.0, 1.0, 3.0), late_commit_s: float = 600.0,
-                 lease_wait_s: float = constants.LEASE_WAIT_ATTENDED_S) -> None:
+                 lease_wait_s: float = constants.LEASE_WAIT_ATTENDED_S, today: date | None = None) -> None:
         self.evidence, self.leases, self.desk, self.policy = evidence, leases, desk, policy
+        self.today = today  # the run's date; None: the clock's
         self.sender, self.clock, self.ids, self.commands, self.tasks = sender, clock, ids, commands, tasks
         self.quoter: Quoter = quoter or NoQuoter()
         self.readback, self.inverses, self.origins, self.events = readback, inverses, origins, events
@@ -210,7 +212,7 @@ class HydraWriter:
             raise ConstraintBroken(tuple(broken))
         goal = await self._goal(task)
         if goal:
-            variant = check_variants(goal, args, quote, today=self.clock.now().date())
+            variant = check_variants(goal, args, quote, today=self.today or self.clock.now().date())
             if variant.mismatches:
                 raise VariantMismatch(variant.mismatches)
             warnings += variant.unchecked
@@ -623,6 +625,15 @@ class HydraWriter:
             return EffectState.UNCONFIRMED, f"{result.detail}; the site shows no record to check it", None
         if not after.ok:
             return EffectState.UNCONFIRMED, f"{result.detail}; reading it back failed: {after.detail}", None
+        if result.delivery is Delivery.ACCEPTED and result.verdict is Verdict.PASSED and result.record_id \
+                and item.capability.op_key.verb in _CREATING and isinstance(item.capability.binding, FormBinding) \
+                and not _lists_records(after, result.record_id):
+            # The page read back lists nothing of this kind: the site's reply to its own form, naming the new
+            # record, is the proof. A page tool's reply never is (SCH-43).
+            read_back = await self._record(
+                context.task_id, context, item.capability, f"ev_{item.intent_id}_confirm", verb="confirm",
+                args={}, value={"response": dict(result.values), "record": result.record_id})
+            return EffectState.CONFIRMED, "confirmed by the site's response; no list of them to read", read_back
         why = f" ({found.detail})" if found is not None and found.detail else ""
         return EffectState.UNCONFIRMED, f"{result.detail}; the site does not show it yet{why}: check before retrying", None
 
@@ -963,3 +974,12 @@ def _class_of(name: str) -> FreshnessClass:
         return FreshnessClass.SCHEDULE
     return FreshnessClass.BALANCE_STATUS
 
+
+def _lists_records(listing: Listing, record: str) -> bool:
+    """Whether the listing shows any record named like ``record`` (the same prefix and a number)."""
+
+    prefix = re.match(r"[A-Za-z]*[-_]?", record)
+    if prefix is None or not prefix[0]:
+        return bool(listing.records)
+    named = re.compile(rf"(?<![A-Za-z0-9]){re.escape(prefix[0])}[A-Za-z]?\d{{3,}}")
+    return any(named.search(str(v)) for r in listing.records for v in (r.key, *r.fields.values()))

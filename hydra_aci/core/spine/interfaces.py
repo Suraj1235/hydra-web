@@ -311,6 +311,10 @@ class SpineDeps:
     inputs: InputReader | None = None
     # ``decide.choose.narrowed``: the rows within a question's limits, or None when it states none
     narrow: Callable[[str, Sequence[Option]], Sequence[Option] | None] | None = None
+    # ``core.extreme.ranked_rows``: the rows holding an asked maximum or earliest, or None when none is asked
+    rank: Callable[..., Any] | None = None
+    # ``core.contents.checked``: a note or message held against what the goal asks it to contain
+    compose: Callable[..., Any] | None = None
     meters: MeterProvider | None = None
     stalls: Callable[[str, str], StallCounts] | None = None
     repair_reader: RepairReader | None = None
@@ -319,6 +323,13 @@ class SpineDeps:
     routines: RoutineStore | None = None
     #: Why a run that would be verified does not do what was asked (state, values, answer text).
     completion: Callable[[Any, Sequence[TimedValue], str], list[str]] | None = None
+    #: ``stepper.take_over``: (spine, state, status, values, text) -> whether the run changed and is judged anew.
+    takeover: Callable[..., Any] | None = None
+    #: ``stepper.replay_trail``: (spine, state, trail) -> whether a kept read answered with no model call.
+    replay: Callable[..., Any] | None = None
+    #: Reads answer fields the plan left empty or wrong: (deps, state, text, grounding text, values).
+    fill: Callable[[Any, Any, str, str, list[TimedValue]],
+                   Awaitable[tuple[str, str, list[TimedValue]]]] | None = None
 
 
 @dataclass(frozen=True)

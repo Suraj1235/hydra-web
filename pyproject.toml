@@ -158,7 +158,7 @@ version = {attr = "hydra_aci._version.__version__"}
 include = ["hydra_aci*"]
 
 [tool.setuptools.package-data]
-hydra_aci = ["assets/*.json", "assets/*.md"]
+hydra_aci = ["assets/*.json", "assets/*.md", "ui/static/*"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "strict"

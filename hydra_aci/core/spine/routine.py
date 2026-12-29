@@ -16,11 +16,15 @@ from .interfaces import SpineDeps
 from .state import RunState
 from .values import digest
 
-__all__ = ["recall", "remember"]
+__all__ = ["recall", "recall_trail", "remember"]
 
 
 def _key(state: RunState) -> str:
     return f"routine:{digest([state.goal, state.target])}"
+
+
+def _trail_key(state: RunState) -> str:
+    return f"trail:{digest([state.goal, state.target])}"
 
 
 def _values(deps: SpineDeps, goal: str) -> Any:
@@ -63,14 +67,34 @@ async def recall(deps: SpineDeps, state: RunState) -> PlanProgram | None:
     return program
 
 
-async def remember(deps: SpineDeps, state: RunState, result: RunResult) -> None:
-    """Keep a verified run's program; forget a routine that did not verify."""
+async def recall_trail(deps: SpineDeps, state: RunState) -> dict[str, Any] | None:
+    """The kept way of an earlier read for this goal (``core.replay``), or None."""
 
-    if deps.routines is None or not state.options.asked_by.is_person or state.program is None \
-            or state.journal.get("direct") is not None:
+    if deps.routines is None or deps.replay is None or not state.options.asked_by.is_person:
+        return None
+    saved = await deps.routines.get_routine(_trail_key(state))
+    if saved is None or canonical_json(saved.get("values")) != canonical_json(_values(deps, state.goal)) \
+            or saved.get("fields_asked") != [list(f) for f in state.options.answer_fields]:
+        return None
+    return dict(saved["trail"])
+
+
+async def remember(deps: SpineDeps, state: RunState, result: RunResult) -> None:
+    """Keep a verified run's program or way; forget what did not verify or was found to read wrong."""
+
+    if deps.routines is None or not state.options.asked_by.is_person or state.journal.get("direct") is not None:
         return
     if result.status is not RunStatus.VERIFIED:
         if state.from_routine:
+            await deps.routines.drop_routine(_key(state))
+            await deps.routines.drop_routine(_trail_key(state))
+        return
+    if state.trail is not None:
+        await deps.routines.put_routine(_trail_key(state), {
+            "trail": state.trail, "values": _values(deps, state.goal),
+            "fields_asked": [list(f) for f in state.options.answer_fields]})
+    if state.program is None:
+        if state.stepped:  # the program did not give this answer: it must not give the next one
             await deps.routines.drop_routine(_key(state))
         return
     commands = {call.cap: state.commands[call.cap].version for call in state.program.calls()

@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 BINARY = "/root/.cache/hydra-venvs/firecrawl-local/bin/firecrawl-local"
-TASKS = Path(__file__).resolve().parents[1] / "testbed" / "tasks" / "tasks.json"
+TASKS = Path(__file__).resolve().parents[1] / "testbed" / "tasks"
 # The published class mixes reads and writes; these are the judge's read checks in it.
 PUBLISHED_READS = {"library_subject", "cheapest_event", "table_times", "menu_under", "room_hours", "docs_value",
                    "gazette_figure"}
@@ -28,10 +28,13 @@ MAX_PAGES = 100
 MAX_CHARS = 240_000  # about 60k tokens of page text in the one model call
 
 
-def not_attempted(task_id: str, tasks_file: Path = TASKS) -> str | None:
+def not_attempted(task_id: str, tasks_dir: Path = TASKS) -> str | None:
     """Why a reader cannot attempt the task, or None. Only the class and check names are read."""
-    data = json.loads(tasks_file.read_text(encoding="utf-8"))
-    tasks = {t["id"]: t for t in (data["tasks"] if isinstance(data, dict) else data)}
+    tasks: dict[str, dict[str, Any]] = {}
+    for path in sorted(tasks_dir.glob("*.json")):  # every split has its own file
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if "tasks" in data:
+            tasks.update({t["id"]: t for t in data["tasks"]})
 
     def field(task: dict[str, Any], name: str) -> Any:
         if name in task:

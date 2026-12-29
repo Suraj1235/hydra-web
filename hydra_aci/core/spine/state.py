@@ -145,6 +145,11 @@ class RunState:
     together: bool = False  # the goal's writes stand or fall together (§14.11.10)
     held: list[Held] = field(default_factory=list)
     report: Report | None = None
+    stepped: bool = False  # the step-by-step agent has had its turn
+    trail: dict[str, Any] | None = None  # the way the step-by-step agent read the answer, to take again
+    replaying: dict[str, Any] | None = None  # a kept way to try before anything else
+    undecided: bool = False  # no loop is chosen yet
+    superseded: set[str] = field(default_factory=set)  # nodes whose outcome the step-by-step agent replaced
     step_counter: int = 0
     plan_steps: int = 0  # n of the call bound
     extracts: int = 0  # e

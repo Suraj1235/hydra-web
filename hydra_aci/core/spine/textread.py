@@ -65,10 +65,10 @@ _MONTHS = ("january", "february", "march", "april", "may", "june", "july", "augu
            "november", "december")
 _DAY_OF = re.compile(rf"\b(?:day|date)\s+(?:of|in)\s+({'|'.join(_MONTHS)})\b", re.IGNORECASE)
 #: "ticket number", "booking reference", "reference of my ...": an identifier, not a count.
-_ID_ASKED = re.compile(r"\b(?:ticket|order|booking|reservation|reference|confirmation|case|tracking|invoice|payment|"
+ID_ASKED = re.compile(r"\b(?:ticket|order|booking|reservation|reference|confirmation|case|tracking|invoice|payment|"
                        r"request|claim)\b(?:\W+\w+){0,3}?\W+(?:number|no\b|code|id\b|reference\b)|"
                        r"\breference of (?:my|the|this|our)\b", re.IGNORECASE)
-_ID = re.compile(r"(?<![\w-])(?=[A-Z0-9-]*[A-Z])(?=(?:[A-Z-]*\d){3})[A-Z0-9]+(?:-[A-Z0-9]+)*(?![\w-])")
+IDENTIFIER = re.compile(r"(?<![\w-])(?=[A-Z0-9-]*[A-Z])(?=(?:[A-Z-]*\d){3})[A-Z0-9]+(?:-[A-Z0-9]+)*(?![\w-])")
 _ACT_ASKED = re.compile(r"\b(?:need(?:s|ed)? to (?:do|act|take)|have to (?:do|act)|do anything|anything (?:for me )?"
                         r"to do|action (?:is )?(?:needed|required)|required to (?:do|act))\b", re.IGNORECASE)
 _NO_ACTION = re.compile(r"\bno (?:further )?action (?:is )?(?:needed|required|necessary)\b|\b(?:do not|don't|does "
@@ -177,8 +177,8 @@ def lookup(text: str, question: str, wanted: str) -> Any | None:
                     return meaning
     if wanted == "string" and (version := _version_adding(text, question)) is not None:
         return version
-    if wanted == "string" and _ID_ASKED.search(question):
-        identifiers = set(_ID.findall(text))
+    if wanted == "string" and ID_ASKED.search(question):
+        identifiers = set(IDENTIFIER.findall(text))
         if len(identifiers) == 1:
             return identifiers.pop()
     if wanted == "boolean":
@@ -333,5 +333,6 @@ def stated(value: Any, text: str) -> bool:
     if not needle:
         return False
     if re.fullmatch(r"[-+]?\d+(\.\d+)?", needle):
-        return re.search(rf"(?<![\d.]){re.escape(needle)}(?!\d|\.\d)", flat.replace(",", "")) is not None
+        zeros = "0*" if "." in needle else r"(?:\.0+)?"  # 52 is written "52.00" too
+        return re.search(rf"(?<![\d.]){re.escape(needle)}{zeros}(?!\d|\.\d)", flat.replace(",", "")) is not None
     return needle in flat

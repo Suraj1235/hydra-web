@@ -7,8 +7,10 @@ rest of the task; every other call, and every later visit, goes to the first.
 
 from __future__ import annotations
 
+from datetime import date
+
 from ..ports import (ChooseReply, ChooseRequest, ModelProvider, PlanReply, PlanRequest, RepairReply, RepairRequest,
-                     WriteReply, WriteRequest)
+                     StepReply, StepRequest, WriteReply, WriteRequest)
 
 
 class TieredModel:
@@ -19,6 +21,7 @@ class TieredModel:
         self.promotion = promotion
         self.name = primary.name
         self.supports_images = primary.supports_images
+        self.supports_steps = bool(getattr(primary, "supports_steps", False))
 
     async def plan(self, request: PlanRequest) -> PlanReply:
         return await self.primary.plan(request)
@@ -31,6 +34,9 @@ class TieredModel:
 
     async def choose(self, request: ChooseRequest) -> ChooseReply:
         return await self.primary.choose(request)
+
+    async def step(self, request: StepRequest, *, today: date | None = None) -> StepReply:
+        return await self.primary.step(request, today=today)  # type: ignore[attr-defined]
 
     async def write(self, request: WriteRequest) -> WriteReply:
         return await self.primary.write(request)

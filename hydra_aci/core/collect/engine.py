@@ -30,8 +30,9 @@ from ..ports import EgressError, EgressRefused, FetchRequest, FetchResponse
 from ..resolve.htmlpage import singular, slug
 from ..resolve.pages import PAGE_SPEC
 from ..resolve.walls import detect_wall, shell_reason
+from ..safety.vault import Vault, protect_goal
 from ..schema import (ActionSummary, Evidence, FreshnessClass, HttpBinding, IdentityMode, Method, Rung, SourceRef,
-                      TimedValue, Trust, origin_of)
+                      TimedValue, Trust, origin_of, redact_text)
 from ..schema.base import thaw_json
 from .fields import Field, Spec, coerce, key_for, understand
 from .sources import RANK, Link, Page, RecordSet, read
@@ -648,7 +649,13 @@ class Collector:
             self._typed(run)
         if not run.rows and not run.reasons:
             run.reasons.append("no records that hold the asked fields were found")
-        return await self._assemble(run, page_table, row_table, evidence)
+        found = await self._assemble(run, page_table, row_table, evidence)
+        if not page_only:  # the person's list of collections (``hydra ui``); rows stay in the row store
+            await self.store.put_routine(f"collection:{job}", {
+                "job": job, "what": protect_goal(what, Vault())[0][:2000], "url": redact_text(url), "site": site,
+                "table": row_table, "status": found.status, "reason": found.reason[:500], "count": len(found.rows),
+                "fields": found.fields, "at": self.clock.now().isoformat()})
+        return found
 
     async def _assemble(self, run: _Run, page_table: str, row_table: str, evidence: str) -> Collection:
         if run.rows and (absent := [f.name for f in run.spec.fields

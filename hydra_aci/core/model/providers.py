@@ -18,6 +18,7 @@ import re
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from datetime import date
 from typing import Any, Final, Literal
 from urllib.parse import urlsplit
 
@@ -27,17 +28,18 @@ from pydantic import SecretStr, ValidationError
 from ..plan.grammar import control_flow, plan_grammar, repair_grammar
 from ..plan.repair import parse_repair
 from ..ports import (ChooseReply, ChooseRequest, Clock, ModelUsage, PlanReply, PlanRequest, RepairReply,
-                     RepairRequest, SecretVault, Sentence, WriteReply, WriteRequest)
+                     RepairRequest, SecretVault, Sentence, StepReply, StepRequest, WriteReply, WriteRequest)
 from ..schema import (CountChange, ElementDescriptor, Expectation, HydraError, ValuePredicate, constants,
                       redact_text)
-from .prompts import CallKind, Prompt, choose_prompt, plan_prompt, repair_prompt, write_prompt
+from .prompts import CallKind, Prompt, choose_prompt, plan_prompt, repair_prompt, step_prompt, write_prompt
 from .transport import HttpReply, HttpxTransport, Transport, TransportError, TransportRefused
 
 Structured = Literal["auto", "gbnf", "json_schema", "none"]
 RETRY_STATUSES: Final = frozenset({408, 409, 429, 500, 502, 503, 504, 529})
 MAX_RETRY_AFTER_S: Final = 30.0
 MAX_TOKENS: Final[Mapping[CallKind, int]] = {CallKind.PLAN: 512, CallKind.REPAIR: 160, CallKind.CHOOSE: 160,
-                                              CallKind.WRITE: 2048, CallKind.EXTRACT: 256}
+                                              CallKind.WRITE: 2048, CallKind.EXTRACT: 256,
+                                              CallKind.STEP: 700}
 # Finish reasons that mean the reply was cut off: a truncated program may have
 # lost its pause or its last steps, so it is never run.
 TRUNCATED: Final = frozenset({"length", "max_tokens", "model_context_window_exceeded"})
@@ -151,6 +153,7 @@ class BaseProvider:
 
     name = "model"
     supports_images = False
+    supports_steps = True  # it can drive the step-by-step agent
 
     def __init__(self, *, structured: Structured = "auto", max_tokens: Mapping[CallKind, int] | None = None) -> None:
         self.structured = structured
@@ -231,6 +234,19 @@ class BaseProvider:
         coordinates = (int(point[0]), int(point[1])) if isinstance(point, list) and len(point) == 2 else None
         expect = to_expectation(data["expect"]) if choice is not None or coordinates else None  # a point is a choice
         return ChooseReply(choice=choice, expect=expect, point=coordinates, usage=usage)
+
+    async def step(self, request: StepRequest, *, today: date | None = None) -> StepReply:
+        """One action of the step-by-step agent: a JSON object naming it."""
+
+        def check(text: str) -> dict[str, Any]:
+            value = parse_json_object(text)
+            if not isinstance(value.get("action"), str):
+                raise ValueError('the reply needs an "action"')
+            nested = value.get("arguments") or value.get("args")
+            return {**nested, **value} if isinstance(nested, dict) else value
+
+        value, _, usage = await self._validated(step_prompt(request, today=today), check)
+        return StepReply(action=value, usage=usage)
 
     async def write(self, request: WriteRequest) -> WriteReply:
         """Sentences citing fact ids; unknown ids are dropped, truth/ checks the rest."""

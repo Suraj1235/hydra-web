@@ -14,8 +14,11 @@ from .decide.intent import Action, goal_intent
 from .decide.lang import languages
 from .decide.text import content_terms
 from .schema import Capability, SideEffect, TimedValue, WriteState
+from .contents import NOTE_WORDS, asked_contents, written_kind
+from .filling import part_for_total
 from .surfaces.answer import typed_answer
 from .spine.state import RunState
+from .spine.textread import ID_ASKED
 
 _REV, _SEND, _ID, _FIN, _DEL = (SideEffect.REVERSIBLE, SideEffect.SEND, SideEffect.IDENTITY,
                                 SideEffect.FINANCIAL, SideEffect.DESTRUCTIVE)
@@ -24,8 +27,6 @@ _ANY = frozenset({_REV, _SEND, _ID, _FIN, _DEL})
 _CAN_BE = {"buy": {_FIN, _SEND}, "pay": {_FIN, _SEND}, "book": {_FIN, _SEND, _REV}, "renew": {_FIN, _REV, _SEND},
            "subscribe": {_FIN, _SEND, _ID, _REV}, "remove": {_DEL, _REV, _ID, _SEND}, "send": {_SEND, _REV, _FIN},
            "details": {_ID, _REV, _SEND}, "change": _ANY, "note": _ANY}
-#: What a command that writes a note or a document talks about.
-_NOTE_WORDS = frozenset("note doc document page memo body content text title".split())
 _SYNONYMS = {"cost": "price", "spend": "amount", "much": "amount", "cheap": "price", "owe": "balance",
              "used": "usage", "stay": "room"}
 
@@ -46,7 +47,7 @@ def unmet_actions(goal: str, writes: Sequence[Capability]) -> list[str]:
 
     def can(action: Action, write: Capability) -> bool:
         return write.side_effect in _CAN_BE[action.kind] and (
-            action.kind != "note" or bool(_describes(write) & _words(*_NOTE_WORDS)))
+            action.kind != "note" or bool(_describes(write) & _words(*NOTE_WORDS)))
 
     def assign(index: int, seen: set[int]) -> bool:
         for number, write in enumerate(writes):
@@ -89,6 +90,8 @@ def mismatched(goal: str, values: Sequence[TimedValue]) -> list[str]:
         return ["the answer is the text of a link, not what was asked"]
     if not _ASKS_LINK.search(goal) and any(_FILE.match(t) for t in shown):
         return ["the answer is a file name, not what was asked"]
+    if ID_ASKED.search(goal) and values and not any(re.search(r"\d", str(v.value)) for v in values):
+        return ["the goal asks for a number that identifies something, and the answer has none"]
     figures = any(not isinstance(v.value, (str, bool)) or re.search(r"\d|\bnone\b", str(v.value)) for v in values)
     if values and _QUANTITY.search(goal) and not figures:
         return ["the goal asks for a number, and the answer has none"]
@@ -124,6 +127,25 @@ def off_topic(state: RunState, values: Sequence[TimedValue]) -> list[str]:
     return [f"what {names} returned does not match the question"] if sources else []
 
 
+#: "Can you get the post office to hold my mail?", "please have them collect it": a request to have something
+#: done, worded with no verb the intent list knows. Reading a page about it is not doing it.
+_DELEGATED = re.compile(
+    r"(?i)(?:(?:^|[.!?]\s+)|\b(?:can|could|would|will) you (?:please |kindly )?|\bplease )(?:get|have|ask) "
+    r"(?!me\b|us\b)(?:[^\s!?]+ ){1,5}?to "
+    r"(?!(?:know|see|tell|show|find|check|say|the|a|an|my|our|me|us|date)\b)(?-i:[a-z]+)")
+_POLITE = re.compile(r"(?i)\bplease\b|\b(?:can|could|would|will) you\b")
+
+
+def undone(goal: str, fields: Sequence[tuple[str, str]], writes: Sequence[Capability]) -> list[str]:
+    """A request to act that no confirmed change answers, where ``unmet_actions`` cannot name the act."""
+
+    if writes or goal_intent(goal).actions:
+        return []
+    if _DELEGATED.search(goal) or not fields and not goal_intent(goal).known and _POLITE.search(goal):
+        return ["the goal asks to have something done, and nothing was changed"]
+    return []
+
+
 def confirmed_writes(state: RunState) -> list[Capability]:
     found = []
     for entry in state.journal.entries():
@@ -134,11 +156,34 @@ def confirmed_writes(state: RunState) -> list[Capability]:
     return found
 
 
+def unconfirmed(state: RunState) -> list[str]:
+    """What the goal asks of a written text, or of a row taken, that code could not confirm."""
+
+    current = (f"unconfirmed:p{state.generation}.", "unconfirmed:sub.")  # a replaced plan's picks do not count
+    out: list[str] = []
+    checked: set[str] = set()
+    for key in state.journal.keys():
+        entry = state.journal.get(key) or {}
+        if entry.get("kind") == "content":
+            checked.add(str(entry.get("what")))
+            out += [f"the {entry.get('what')} could not be confirmed to hold {item}" for item in entry["missing"]]
+        elif entry.get("kind") == "unconfirmed" and key.startswith(current):
+            out.append(str(entry.get("missing")))
+    asked = asked_contents(state.goal)
+    wrote = {written_kind(c) for c in confirmed_writes(state)}
+    out += [f"what the {kind} holds was not checked against the goal" for kind in asked
+            if kind in wrote and kind not in checked]
+    return list(dict.fromkeys(out))
+
+
 def unmet(state: RunState, values: Sequence[TimedValue], text: str) -> list[str]:
     """Why a run that would be ``verified`` is not; empty when everything asked is there."""
 
     if state.journal.get("direct"):  # the caller named the command: there is no request in words to check
         return []
     return [*unmet_actions(state.goal, confirmed_writes(state)),
+            *undone(state.goal, state.options.answer_fields, confirmed_writes(state)),
             *unfilled(state.options.answer_fields, values, text), *mismatched(state.goal, values),
-            *off_topic(state, values)]
+            *(f"the answer's {name} is one of the listed figures, not their total"
+              for name in part_for_total(state.goal, state.options.answer_fields, values, text)),
+            *off_topic(state, values), *unconfirmed(state)]

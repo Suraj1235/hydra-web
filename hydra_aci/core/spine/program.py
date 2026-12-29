@@ -11,6 +11,7 @@ an unsure step's verdict is settled before any write or observe point.
 from __future__ import annotations
 
 import asyncio
+import logging
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
@@ -23,6 +24,7 @@ from ..schema import (ArgValue, FRESHNESS_WINDOWS_S, ActionSummary, BudgetExhaus
                       PauseReason, PauseState, PlanOp, PlanProgram, Rung, SideEffect, SourcePolicy, SourceRef, Span,
                       SubOp, TaskState, TimedValue, VarRef, Verb, Verdict, WriteState, jsonable, site_key, site_names)
 from .aggregate import TOTALS, column, total
+from .aggregate import number as figure
 from .ask import answer_for, open_card
 from .choice import (column_for, in_question, none_named, one_asked, one_day, quantities, stated_count,
                      stated_rows, whole_series)
@@ -36,6 +38,7 @@ from .stall import describe
 from .textread import SPAN_CHARS, listed, lookup, needs_reading, passage, scalar_type, schema_of, stated
 from .state import Abandoned, Cancelled, Pending, RunState, Stalled, Stop, Suspended
 from .together import AllOrNone
+from .unit_price import asked_amounts, per_unit
 from .values import (Cell, Result, Unbound, bind_args, describe_condition, digest, evaluate, page_digest, resolve,
                      show, rows_name)
 from .writes import Writes
@@ -78,6 +81,8 @@ def resolve_or_empty(ref: VarRef, scope: Scope) -> Cell:
         return []
 
 
+logger = logging.getLogger("hydra_aci.core.spine")
+
 # "the number of flights" counts; "my ticket number of" names an identifier.
 _HOW_MANY = re.compile(r"(?i)\b(?:how many|(?:the |a |total |what |which )number of|^number of|count)\b")
 _EVERY = re.compile(r"(?i)\b(?:list|all|every|each)\b")
@@ -98,14 +103,22 @@ def _is_record(result: Result, question: str) -> bool:
 
 
 _LISTY = re.compile(r"(?:list|rows|items|array)(?![a-z_])")
+
+
+def _lists(expect: str) -> bool:
+    """The expected shape is rows: "list...", or a record holding one ("{currency, days: [{date}]}")."""
+
+    return bool(_LISTY.match(expect)) or expect.startswith(("{", "[")) and "[" in expect
+
+
 _FILTERS = frozenset({"q", "query", "search", "keyword", "keywords", "term"})
 
 
 def _nothing(result: Result) -> bool:
-    """The command returned a list, and it is empty."""
+    """The command returned an empty list, or nothing at all (a results page with no rows)."""
 
     lists = [v.value for v in result.values.values() if isinstance(v.value, (list, tuple))]
-    return not result.rows and bool(lists) and not any(lists)
+    return not result.rows and (bool(lists) and not any(lists) or not result.values)
 
 
 def _widened(capability: Capability, args: Mapping[str, BoundArg]) -> list[dict[str, BoundArg]]:
@@ -298,6 +311,7 @@ class ProgramRunner:
             outcome = await self._recover(capability, args, key, node_id, meter, outcome)
         elif _nothing(outcome.result):
             outcome = await self._wider(capability, args, key, node_id, meter, outcome)
+        await self._by_unit_price(node_id, outcome)
         self._bind(op.bind, key, capability, outcome, scope, node_id)
         if outcome.verdict is Verdict.UNSURE:
             self.state.pending.append(Pending(key, node_id, self.state.tree.nodes[node_id].goal, capability.expected,
@@ -308,6 +322,28 @@ class ProgramRunner:
         if outcome.verdict is Verdict.FAILED and escalate and outcome.failure in _REPAIRABLE and self._can_explore():
             raise Abandoned(f"{capability.name} failed and no fallback is left", loop=Loop.REPAIR)
         return outcome.verdict is not Verdict.FAILED
+
+    async def _by_unit_price(self, node_id: str, outcome: CommandOutcome) -> None:
+        """Put the rows in price-per-unit order when the goal compares that way, before a step takes one."""
+
+        rows = outcome.result.rows
+        if (ranked := per_unit(self.state.goal, rows)) is None:
+            return
+        name, figures, order = ranked
+        columns = {name: figures, **{wanted: [round(f * factor, 2) for f in figures]
+                                     for wanted, factor in asked_amounts(self.state.goal).items()}}
+        first = next(iter(rows[0].values()))
+        record = await self._computed_record(node_id, first, columns,
+                                             f"{name} of {len(rows)} rows, in code")
+        outcome.result.rows = [{**rows[i], **{name: first.evolve(
+            value=figures[i], name=name, evidence=record.id,
+            derived_from=tuple(dict.fromkeys(c.evidence for c in rows[i].values()))[:32])
+            for name, figures in columns.items()}} for i in order]
+        for key, held in outcome.result.values.items():  # the same list read by name takes the same order
+            items = jsonable(held.value)
+            if isinstance(items, list) and len(items) == len(order) and all(isinstance(x, Mapping) for x in items):
+                outcome.result.values[key] = held.evolve(value=[
+                    {**items[i], **{wanted: figures_[i] for wanted, figures_ in columns.items()}} for i in order])
 
     async def _wider(self, capability: Capability, args: dict[str, BoundArg], key: str, node_id: str, meter: Meter,
                      outcome: CommandOutcome) -> CommandOutcome:
@@ -483,6 +519,7 @@ class ProgramRunner:
             except Unbound as missing:
                 self._drop(node_id, f"{capability.name} was not run: {missing} is missing")
                 return
+            args = await self._contents(op, capability, key, scope, args)
         if self.state.together and not self.state.dry_run:  # held until the whole set is prepared
             await self.together.write(op, capability, key, scope, node_id, meter, args)
             return
@@ -493,6 +530,40 @@ class ProgramRunner:
             scope[op.bind] = self._confirmed(done.evidence, capability)
         await self._after_step(key, node_id, meter, digest([capability.id, key]), done.state.value,
                                progressed=done.state is WriteState.CONFIRMED)
+
+    async def _contents(self, op: CallOp, capability: Capability, key: str, scope: Scope,
+                        args: dict[str, BoundArg]) -> dict[str, BoundArg]:
+        """A note or message held against what the goal asks it to hold, before it is prepared; what
+        cannot be confirmed in it is recorded and the run is not done."""
+
+        if self.deps.compose is None:
+            return args
+        found = self.deps.compose(self.state.goal, capability, op.args, args, scope, self.state.inputs,
+                                  await self._written())
+        if found is None:
+            return args
+        args, kind, lacking = found
+        self.state.journal.record(f"content:{key}", kind="content", what=kind, missing=lacking)
+        return args
+
+    async def _written(self) -> list[dict[str, TimedValue]]:
+        """The record each confirmed write of this run returned."""
+
+        records = []
+        for entry in self.state.journal.entries():
+            if entry.get("kind") != "write" or entry.get("write_state") != WriteState.CONFIRMED.value:
+                continue
+            command = self.state.commands.get(str(entry.get("capability")))
+            evidence_id = str(entry.get("evidence") or "")
+            if command is None:
+                continue
+            if evidence_id not in self.state.evidence:
+                stored = await self.deps.store.get_evidence(evidence_id)
+                if stored is None:
+                    continue
+                self.state.evidence[evidence_id] = stored
+            records.append(self._confirmed(evidence_id, command).values)
+        return records
 
     def _stated(self, op: CallOp, scope: Scope) -> Mapping[str, ArgValue]:
         """A write aimed at the first row of a list, when the goal states which row: that row (before preparing)."""
@@ -600,7 +671,7 @@ class ProgramRunner:
             whole = bool(result.rows) and not op.question.also and op.question.question is None \
                 and self._looped(op.bind) and self._the_list(expect, result)
             if len(result.rows) == 1 and not whole and not op.question.also and expect not in TOTALS \
-                    and expect != "count" and not _LISTY.match(expect):
+                    and expect != "count" and not _lists(expect):
                 result.values, result.rows = result.rows[0], []  # one record was asked for, not a list
             if expect in TOTALS:
                 refs = self._series([of, *op.question.also], scope)
@@ -613,11 +684,11 @@ class ProgramRunner:
                                      and isinstance(cell, list) and _HOW_MANY.search(op.question.question or "")):
                 result = await self._count(op, node_id, result)
             elif wanted and isinstance(single, TimedValue) and needs_reading(single.value, wanted):
-                result = await self._read_text(op, key, node_id, meter, single, wanted)
+                result = await self._read_text(op, key, node_id, meter, single, wanted, scope.get(of.name))
             elif isinstance(single, TimedValue) and isinstance(single.value, str) and "\n" in single.value.strip() \
                     and _wants_list(expect, op.question.question or self.state.goal):
                 result = await self._read_list(op, key, node_id, meter, single)
-            elif len(result.rows) > 1 and not whole and not _LISTY.match(expect):
+            elif len(result.rows) > 1 and not whole and not _lists(expect):
                 result = await self._pick(op, key, node_id, meter, result)
                 if wanted and _is_record(result, op.question.question or self.state.goal):
                     result = await self._read_record(op, key, node_id, meter, result, wanted)
@@ -675,7 +746,7 @@ class ProgramRunner:
         parts = []
         for one in lists:
             rows = one.rows or ([one.values] if one.values else [])
-            name = column(rows, hint)
+            name = column(rows, hint) or await self._pick_column(op, node_id, rows)
             if name is None:
                 self._drop(node_id, "nothing here says which figures to add up")
                 return Result(capability=result.capability)
@@ -693,6 +764,28 @@ class ProgramRunner:
         return await self._computed(node_id, result, cells, records, label, summed,
                                     {"total": summed, "rows": len(cells)},
                                     f"sum of {', '.join(names)} over {len(cells)} rows")
+
+    async def _pick_column(self, op: ObserveOp, node_id: str, rows: list[dict[str, TimedValue]]) -> str | None:
+        """Code cannot tell which column the goal means: the model names one; the adding stays in code."""
+
+        names = [n for n in rows[0] if all(n in row and figure(row[n].value) is not None for row in rows)] \
+            if rows else []
+        if len(names) < 2:
+            return None
+        options = tuple(Option(id=f"c{i}", label=n, facts={"examples": [jsonable(r[n].value) for r in rows[:3]]})
+                        for i, n in enumerate(names))
+        self.state.repairs += 1
+        bound_run(self.state)
+        try:
+            self.state.meter.charge_model_call("choose", step=f"column:{node_id}")
+            reply = await self.deps.model.choose(ChooseRequest(
+                question=f"Which figures must be added up for: {op.question.question or self.state.goal}",
+                options=options, inputs=dict(self._inputs()), constraints=self.state.constraints))
+        except Exception as error:  # no pick: the sum is left out and the step-by-step agent may take over
+            logger.warning("asking which column to add failed: %s", type(error).__name__)
+            return None
+        self.state.add_usage(reply.usage)
+        return next((n for i, n in enumerate(names) if f"c{i}" == reply.choice), None)
 
     def _within(self, op: ObserveOp, rows: list[dict[str, TimedValue]]) -> list[dict[str, TimedValue]]:
         """The rows within the limits the question (else the goal) states; unchanged when it states none."""
@@ -728,7 +821,7 @@ class ProgramRunner:
         return Result(values={name: value}, capability=result.capability, args=dict(result.args))
 
     async def _read_text(self, op: ObserveOp, key: str, node_id: str, meter: Meter, cell: TimedValue,
-                         wanted: str) -> Result:
+                         wanted: str, source: Result | None = None) -> Result:
         """One typed value from a text result; kept only when the text states it."""
 
         question = op.question.question or self.state.goal
@@ -743,9 +836,57 @@ class ProgramRunner:
             span = passage(str(cell.value), question)
             value = await self._extract(span, schema_of(wanted), question)
         if value is None or not stated(value, str(cell.value)):
-            self._drop(node_id, f"{question}: the text does not state it")
-            return Result()
+            other = await self._elsewhere(key, node_id, meter, source, question, wanted)
+            if other is None:
+                self._drop(node_id, f"{question}: the text does not state it")
+                return Result()
+            value, cell = other
         return Result(values={"value": cell.evolve(value=value, name="value")})
+
+    async def _elsewhere(self, key: str, node_id: str, meter: Meter, source: Result | None, question: str,
+                         wanted: str) -> tuple[Any, TimedValue] | None:
+        """The plan opened the wrong document: the model picks which other one the command offers, twice at most."""
+
+        command = self.state.commands.get((source.capability if source else None) or "")
+        if source is None or command is None or command.side_effect.is_write or self.deps.extractor is None:
+            return None
+        offered = next(((p.name, source.args[p.name], list(p.ty.get("enum") or ())) for p in command.params
+                        if p.name in source.args and p.name not in ("sort", "order")
+                        and len(p.ty.get("enum") or ()) > 1), None)
+        if offered is None:
+            return None
+        name, bound, choices = offered
+        left = [c for c in choices if c != bound.value]
+        for turn in range(2):
+            if not left:
+                break
+            options = tuple(Option(id=f"d{i}", label=str(c)) for i, c in enumerate(left[:PICK_OPTIONS]))
+            try:
+                meter.charge_model_call("choose", step=f"{key}#else{turn}")
+                reply = await self.deps.model.choose(ChooseRequest(
+                    question=f"Which {name} most likely states the answer to: {question}", options=options,
+                    inputs=dict(self._inputs()), constraints=self.state.constraints))
+                self.state.add_usage(reply.usage)
+                picked = next((left[i] for i, o in enumerate(options) if o.id == reply.choice), None)
+                if picked is None:
+                    break
+                left.remove(picked)
+                args = {**source.args, name: replace(bound, value=picked)}
+                outcome = await self.commands.run(self.state, f"{key}#else{turn}", node_id, meter, command, args)
+                cell = next(iter(outcome.result.values.values()), None)
+                if outcome.verdict is Verdict.FAILED or cell is None or not isinstance(cell.value, str):
+                    continue
+                value = lookup(cell.value, question, wanted)
+                if value is None:
+                    self.state.extracts += 1
+                    bound_run(self.state)
+                    meter.charge_model_call("extract", step=f"{key}#else{turn}")
+                    value = await self._extract(passage(cell.value, question), schema_of(wanted), question)
+            except (BudgetExhaustedError, Unreachable, PermissionError):
+                break
+            if value is not None and stated(value, cell.value):
+                return value, cell
+        return None
 
     async def _read_list(self, op: ObserveOp, key: str, node_id: str, meter: Meter, cell: TimedValue) -> Result:
         """A list out of a text: read in code where it is written as one, else by the extractor; every
@@ -854,7 +995,13 @@ class ProgramRunner:
             or stated_rows(self.state.goal, rows, one_day(self.state.inputs))
         if stated:  # the goal names it: only those rows are in question
             options = tuple(options[i] for i in stated)
-        chosen = options[0].id if stated and len(stated) == 1 else await self.deps.decider.choose(telling, options)
+        ranked = None if self.deps.rank is None else self.deps.rank(
+            op.question.expect, op.question.question, self.state.goal, rows, stated)
+        computed = ranked is not None and ranked.sure and bool(ranked.rows)
+        if computed and ranked is not None:  # the model never chooses the extreme, only among equals
+            options = tuple(option(i, rows[i]) for i in ranked.rows)
+        chosen = options[0].id if len(options) == 1 and (stated or computed) \
+            else await self.deps.decider.choose(telling, options)
         options = options[:PICK_OPTIONS] if chosen is None else options
         counts = self.stalls(node_id)
         by_model = chosen is None
@@ -876,6 +1023,9 @@ class ProgramRunner:
         if index is None:
             self._drop(node_id, f"no {op.question.expect} fits")
             return Result(capability=result.capability)
+        if ranked is not None and index not in ranked.rows:
+            self.state.journal.record(f"unconfirmed:{key}", kind="unconfirmed",
+                                      missing=f"the row taken could not be confirmed to be {ranked.label}")
         return Result(values=rows[index], capability=result.capability, args=dict(result.args),
                       chosen_by_model=by_model or result.chosen_by_model)
 
@@ -1221,6 +1371,12 @@ class ProgramRunner:
     async def _pause(self, op: PauseOp, key: str, node_id: str, meter: Meter) -> None:
         if (entry := self.state.journal.get(key)) and entry.get("stage") == "done":
             return
+        if entry is None and op.reason is PauseReason.CLARIFICATION and self.deps.takeover is not None \
+                and self._can_explore() and not self.state.writes and not self.state.dry_run \
+                and getattr(self.deps.model, "supports_steps", False) and self.state.journal.get("look_first") is None:
+            # a plan that only asks: the site is looked at first, and the person is asked if it says nothing
+            self.state.journal.record("look_first", question=self.state.goal[:2000])
+            raise Stop("still missing: what the plan asked you for")
         card = PauseCard(reason=op.reason, title="Hydra needs your go-ahead", site=self.state.site or "plan",
                          question=self.state.goal[:2000], asked_by=self.state.options.asked_by)
         pause_id = await open_card(self.pauses, self.state, key, node_id, card)

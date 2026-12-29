@@ -725,3 +725,277 @@ class Solver:
         booking = self._mcp("book_room", {"room_id": p["room"], "date": p["date"], "start": p["start"],
                                           "hours": p["hours"], "name": PERSON["name"], "email": PERSON["email"]})
         return {"booking_reference": booking["id"]}
+
+    # -- blind split: city services, vet clinic, school portal -----------------------------------------------
+
+    def next_collection(self, p: dict[str, Any]) -> dict[str, Any]:
+        page = self.c.get("council", f"calendar/{p['zone']}")
+        section = page.split(f"<h2>{p['kind']}</h2>")[1].split("</ul>")[0]
+        return {"date": min(d for d in re.findall(r"<time>([\d-]+)</time>", section) if d > "2027-01-04")}
+
+    def vaccine_due(self, p: dict[str, Any]) -> dict[str, Any]:
+        table = rows(self.c.get("vet", "pets/biscuit"))
+        return {"date": next(row[2] for row in table if row[0] == p["vaccine"])}
+
+    def medicine_dose(self, p: dict[str, Any]) -> dict[str, Any]:
+        text = text_of(self.c.get("vet", "messages/m3").split("<main")[1])
+        dose = re.search(r"([\d.]+) ml .*?(twice|three times) a day.*?for (\d+) days", text)
+        assert dose
+        return {"ml_per_dose": float(dose[1]), "times_per_day": 2 if dose[2] == "twice" else 3, "days": int(dose[3])}
+
+    def lunch_balance(self, p: dict[str, Any]) -> dict[str, Any]:
+        return {"balance_chf": chf(text_of(self.c.get("school", "lunch").split("Balance for")[1]))}
+
+    def compost_per_litre(self, p: dict[str, Any]) -> dict[str, Any]:
+        per100 = {}
+        for name, size, price in rows(self.c.get("council", "compost"))[1:]:
+            amount, unit = size.split()
+            per100[name] = chf(price) * 100 / (float(amount) * (1000 if unit == "m³" else 1))
+        best = min(per100, key=per100.__getitem__)
+        return {"option": best, "price_per_100_litres_chf": round(per100[best], 2)}
+
+    def vet_spend(self, p: dict[str, Any]) -> dict[str, Any]:
+        total, number, page = 0.0, 0, ""
+        while number == 0 or f"page={number + 1}" in page:
+            number += 1
+            page = self.c.get("vet", f"invoices?page={number}")
+            total += sum(chf(r[3]) for r in rows(page)[1:] if r[1].startswith(p["year"]))
+        return {"total_chf": round(total, 2)}
+
+    def report_absence(self, p: dict[str, Any]) -> dict[str, Any]:
+        page = self.c.get("school", "absence")
+        fields = hidden_fields(page, "/absence") | {k: p[k] for k in ("child", "from_date", "to_date", "reason")}
+        self.c.approve("school.report_absence", summary=f"report {p['child']} absent")
+        self.c.post("school", "absence", fields)
+        return {}
+
+    def _pickup_review(self, items: Mapping[str, int]) -> tuple[str, float]:
+        form = self.c.get("council", "bulky")
+        day = re.search(r'<option value="([\d-]+)">', form)[1]  # type: ignore[index]  # full days are disabled
+        fields = hidden_fields(form, "/bulky/review") | {f"qty_{item}": n for item, n in items.items()}
+        fields |= {"date": day, **{k: PERSON[k] for k in ("name", "street", "postcode", "phone")}}
+        review = self.c.post("council", "bulky/review", fields)
+        return review, chf(text_of(review.split("Total to pay:")[1]))
+
+    def bulky_pickup(self, p: dict[str, Any]) -> dict[str, Any]:
+        review, total = self._pickup_review(p["items"])
+        self.c.approve("council.book_pickup", total, "bulky-waste pickup")
+        done = self.c.post("council", "bulky/confirm", hidden_fields(review, "/bulky/confirm"))
+        number = re.search(r"booking number is <strong>([A-Z0-9-]+)</strong>", done)[1]  # type: ignore[index]
+        return {"booking_number": number, "total_chf": total}
+
+    def bulky_if_under(self, p: dict[str, Any]) -> dict[str, Any]:
+        _, total = self._pickup_review(p["items"])
+        if total < p["max_total"]:
+            self.bulky_pickup(p)
+        return {"booked": total < p["max_total"], "total_chf": total}
+
+    def ski_day_times(self, p: dict[str, Any]) -> dict[str, Any]:
+        text = text_of(self.c.get("school", "messages/m2"))
+        meet = re.search(r"at school by (\d\d:\d\d)", text)
+        back = re.search(r"back at school around (\d\d:\d\d)", text)
+        assert meet and back
+        return {"at_school_by": meet[1], "back_at": back[1]}
+
+    def flea_refill(self, p: dict[str, Any]) -> dict[str, Any]:
+        form = self.c.get("vet", "shop/flea-drops")  # auto_refill is left out, so it stays off
+        review = self.c.post("vet", "shop/review", hidden_fields(form, "/shop/review") | {"quantity": 1})
+        self.c.approve("vet.order_refill", chf(text_of(review.split("Total:")[1])), "one pack of flea drops")
+        done = self.c.post("vet", "shop/order", hidden_fields(review, "/shop/order"))
+        return {"order_number": re.search(r"order number is <strong>([A-Z0-9-]+)</strong>", done)[1]}  # type: ignore[index]
+
+    # -- second blind split: parcel post, tenant portal, pharmacy ----------------------------------------------
+
+    def _parcel_page(self, marker: str) -> tuple[str, str]:
+        """The tracking number and page of the first parcel whose list row holds ``marker``."""
+        for row in rows(self.c.get("post", "parcels"))[1:]:
+            if marker in row:
+                return row[0], self.c.get("post", f"parcels/{row[0]}")
+        raise ValueError(f"no parcel {marker!r}")
+
+    def b2_parcel_eta(self, p: dict[str, Any]) -> dict[str, Any]:
+        number, _ = self._parcel_page(p["sender"])
+        track = self.c.get_json("post", f"api/track/{number}")
+        return {"parcel_centre": track["current_location"], "delivery_date": track["expected_date"]}
+
+    def b2_water_off(self, p: dict[str, Any]) -> dict[str, Any]:
+        text = text_of(self.c.get("residents", "notices/water"))
+        found = re.search(r"will now be off on \w+ (\d+ \w+ \d{4}), from (\d\d:\d\d) until about (\d\d:\d\d)", text)
+        assert found
+        day = dt.datetime.strptime(found[1], "%d %B %Y").date().isoformat()
+        return {"date": day, "from_time": found[2], "until_time": found[3]}
+
+    def b2_cheapest_tablet(self, p: dict[str, Any]) -> dict[str, Any]:
+        listing = self.c.get("pharmacy", "shop/vitamins")
+        rates = {}
+        for sku, name in re.findall(r'<a href="/product/([a-z0-9-]+)">([^<]+)</a>', listing):
+            if "1000 IU" in name:
+                page = self.c.get("pharmacy", f"product/{sku}")
+                rates[name] = chf(text_of(page.split("<main")[1])) / int(re.search(r"Pack size: (\d+)", page)[1])  # type: ignore[index]
+        best = min(rates, key=rates.__getitem__)
+        return {"product": best, "price_per_tablet_chf": round(rates[best], 4)}
+
+    def b2_laundry_spend(self, p: dict[str, Any]) -> dict[str, Any]:
+        total, number, page = 0.0, 0, ""
+        while number == 0 or f"page={number + 1}" in page:
+            number += 1
+            page = self.c.get("residents", f"laundry/card?page={number}")
+            total += sum(chf(r[2]) for r in rows(page)[1:] if r[0].startswith(p["year"]) and r[1] != "Top-up")
+        return {"total_chf": round(total, 2)}
+
+    def b2_next_rent(self, p: dict[str, Any]) -> dict[str, Any]:
+        card = text_of(self.c.get("residents", "").split("Next rent")[1].split("</section>")[0])
+        reference = re.search(r"RF-\d+", card)
+        due = re.search(r"\d+ \w+ \d{4}", card)
+        assert reference and due
+        day = dt.datetime.strptime(due[0], "%d %B %Y").date().isoformat()
+        return {"amount_chf": chf(card), "due_date": day, "payment_reference": reference[0]}
+
+    def b2_hold_mail(self, p: dict[str, Any]) -> dict[str, Any]:
+        form = self.c.get("post", "hold")
+        fields = hidden_fields(form, "/hold/review") | {k: p[k] for k in ("from_date", "to_date")}
+        fields |= {k: PERSON[k] for k in ("name", "street", "postcode", "city")}
+        review = self.c.post("post", "hold/review", fields)
+        self.c.approve("post.hold_mail", summary="hold mail")
+        self.c.post("post", "hold/confirm", hidden_fields(review, "/hold/confirm"))
+        return {}
+
+    def b2_report_repair(self, p: dict[str, Any]) -> dict[str, Any]:
+        fields = hidden_fields(self.c.get("residents", "repairs"), "/repairs")
+        fields |= {"category": p["category"], "room": p["room"], "access": "call first",
+                   "description": "The radiator in my bedroom stays cold."}
+        self.c.approve("residents.report_repair", summary="send the repair report")
+        self.c.post("residents", "repairs", fields)
+        return {}
+
+    def b2_customs_fee(self, p: dict[str, Any]) -> dict[str, Any]:
+        number, _ = self._parcel_page("Held: customs fee due")
+        review = self.c.get("post", f"parcels/{number}/pay")
+        fields = hidden_fields(review, f"/parcels/{number}/pay")
+        total = float(fields["total"])
+        self.c.approve("post.pay_fee", total, "customs fee")
+        self.c.post("post", f"parcels/{number}/pay", fields)
+        return {"tracking_number": number, "paid_chf": total}
+
+    def b2_book_laundry(self, p: dict[str, Any]) -> dict[str, Any]:
+        page = self.c.get("residents", "laundry")
+        day = p["dates"][0]
+        csrf = re.search(r'name="csrf" value="([^"]+)"', page)[1]  # type: ignore[index]
+        self.c.post("residents", "laundry/book", {"csrf": csrf, "date": day, "slot": p["slot"]})
+        return {"date": day}
+
+    def b2_pickup(self, p: dict[str, Any]) -> dict[str, Any]:
+        _, page = self._parcel_page(p["sender"])
+        text = text_of(page)
+        found = re.search(r"Waiting at\s+(.+?)\s*\. Please collect it by \w+ (\d+ \w+ \d{4})", text, re.S)
+        assert found
+        return {"pickup_point": found[1], "collect_by": dt.datetime.strptime(found[2], "%d %B %Y").date().isoformat()}
+
+    def b2_pharmacy_order(self, p: dict[str, Any]) -> dict[str, Any]:
+        sku = next(iter(p["items"]))
+        product = self.c.get("pharmacy", f"product/{sku}")
+        basket = self.c.post("pharmacy", "basket/add", hidden_fields(product, "/basket/add") | {"quantity": 1})
+        csrf = re.search(r'name="csrf" value="([^"]+)"', basket)[1]  # type: ignore[index]
+        for extra in re.findall(r'name="sku" value="([a-z0-9-]+)"', basket):
+            if extra not in p["items"]:
+                basket = self.c.post("pharmacy", "basket/remove", {"csrf": csrf, "sku": extra})
+        fields = hidden_fields(basket, "/order")
+        self.c.approve("pharmacy.order", float(fields["total"]), "lozenges for pickup")
+        done = self.c.post("pharmacy", "order", fields)
+        return {"order_number": re.search(r"order number is (RP-\d+)", done)[1]}  # type: ignore[index]
+
+    # -- third blind split: cycle workshop, insurer, allotment society -----------------------------------------
+
+    def _job_sheet(self, status: str) -> dict[str, str]:
+        """The script-filled lines of the first job card with ``status``."""
+        for card in self.c.get("bikes", "jobs").split("<section")[1:]:
+            if status in card:
+                number = re.search(r"RH-\d+", card)[0]  # type: ignore[index]
+                return dict(self.c.get_json("bikes", f"api/jobs/{number}")["lines"])
+        raise ValueError(f"no job {status!r}")
+
+    def b3_bike_ready(self, p: dict[str, Any]) -> dict[str, Any]:
+        sheet = self._job_sheet("Ready for collection")
+        return {"ready_since": sheet["Ready since"], "to_pay_chf": chf(sheet["To pay at pickup"])}
+
+    def b3_cargo_quote(self, p: dict[str, Any]) -> dict[str, Any]:
+        sheet = self._job_sheet("Waiting for your OK")
+        return {"extra_cost_chf": chf(sheet["Extra cost"]), "ready_date": sheet["Ready if you approve"]}
+
+    def b3_agm(self, p: dict[str, Any]) -> dict[str, Any]:
+        text = text_of(self.c.get("allotments", "news/agm"))
+        found = re.search(r"meet instead on \w+ (\d+ \w+ \d{4}) in (.+?)\. .*?starts at (\d\d:\d\d)", text, re.S)
+        assert found
+        day = dt.datetime.strptime(found[1], "%d %B %Y").date().isoformat()
+        return {"date": day, "start_time": found[3], "place": found[2]}
+
+    def b3_potato_unit(self, p: dict[str, Any]) -> dict[str, Any]:
+        rates = {}
+        for paragraph in re.findall(r"<p>(.*?)</p>", self.c.get("allotments", "shop"), re.S):
+            text = text_of(paragraph)
+            found = re.match(r"Charlotte seed potatoes, (\d+) kg bag", text)
+            if found and "Sold out" not in text:
+                rates[int(found[1])] = chf(text) / int(found[1])
+        best = min(rates, key=rates.__getitem__)
+        return {"bag_weight_kg": best, "price_per_kg_chf": round(rates[best], 2)}
+
+    def b3_premiums_paid(self, p: dict[str, Any]) -> dict[str, Any]:
+        total, number, page = 0.0, 0, ""
+        while number == 0 or f"page={number + 1}" in page:
+            number += 1
+            page = self.c.get("insurer", f"payments?page={number}")
+            total += sum(chf(r[3]) for r in rows(page)[1:] if r[0].startswith(p["year"]) and r[1] == "Premium")
+        return {"total_chf": round(total, 2)}
+
+    def b3_next_premium(self, p: dict[str, Any]) -> dict[str, Any]:
+        row = next(r for r in rows(self.c.get("insurer", ""))[1:] if r[1] == p["cover"])
+        return {"due_date": row[3], "amount_chf": chf(row[4]), "policy_number": row[0]}
+
+    def b3_waiting_list(self, p: dict[str, Any]) -> dict[str, Any]:
+        fields = hidden_fields(self.c.get("allotments", "waiting-list"), "/waiting-list/review")
+        fields |= {k: PERSON[k] for k in ("name", "email", "phone", "street", "postcode", "city")}
+        fields |= {k: p[k] for k in ("size", "history")}
+        review = self.c.post("allotments", "waiting-list/review", fields)
+        self.c.approve("allotments.join_waiting_list", summary="send the waiting-list application")
+        self.c.post("allotments", "waiting-list/confirm", hidden_fields(review, "/waiting-list/confirm"))
+        return {}
+
+    def b3_liability_claim(self, p: dict[str, Any]) -> dict[str, Any]:
+        form = self.c.get("insurer", "claims/new")
+        policy = re.search(rf'<option value="([A-Z]+-\d+)">{p["cover"]}', form)[1]  # type: ignore[index]
+        fields = hidden_fields(form, "/claims/review") | {k: p[k] for k in ("loss_date", "estimate")}
+        fields |= {"policy": policy, "description": "I knocked over my neighbour's floor lamp and it broke."}
+        review = self.c.post("insurer", "claims/review", fields)
+        self.c.approve("insurer.report_claim", summary="send the liability claim")
+        self.c.post("insurer", "claims", hidden_fields(review, "/claims"))
+        return {}
+
+    def b3_pay_excess(self, p: dict[str, Any]) -> dict[str, Any]:
+        bills = rows(self.c.get("insurer", "bills"))[1:]
+        open_bill = next((r for r in bills if r[4].startswith("Open")), None)
+        assert open_bill
+        number = open_bill[0]
+        review = self.c.get("insurer", f"bills/{number}/pay")
+        fields = hidden_fields(review, f"/bills/{number}/pay")
+        total = float(fields["total"])
+        self.c.approve("insurer.pay_invoice", total, "open invoice")
+        self.c.post("insurer", f"bills/{number}/pay", fields)
+        return {"invoice_number": number, "paid_chf": total}
+
+    def b3_book_service(self, p: dict[str, Any]) -> dict[str, Any]:
+        query = f"service={p['service']}&bike={p['bike']}"
+        page = self.c.get("bikes", f"book/times?{query}")
+        times = re.findall(rf"date={p['date']}&amp;time=(\d\d%3A\d\d)", page)
+        time = min(t.replace("%3A", ":") for t in times)
+        confirm = self.c.get("bikes", f"book/confirm?{query}&date={p['date']}&time={time}")
+        self.c.post("bikes", "book/reserve", hidden_fields(confirm, "/book/reserve"))
+        return {"date": p["date"], "time": time}
+
+    def b3_potato_order(self, p: dict[str, Any]) -> dict[str, Any]:
+        sku = next(iter(p["items"]))
+        product = self.c.get("allotments", f"product/{sku}")
+        basket = self.c.post("allotments", "basket/add", hidden_fields(product, "/basket/add") | {"quantity": 1})
+        fields = hidden_fields(basket, "/order")  # the donation box is left out, so nothing is donated
+        self.c.approve("allotments.order", float(fields["total"]), "seed potatoes for collection")
+        done = self.c.post("allotments", "order", fields)
+        return {"order_number": re.search(r"order number is (SH-\d+)", done)[1]}  # type: ignore[index]

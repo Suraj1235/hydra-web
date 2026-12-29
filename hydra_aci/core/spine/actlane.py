@@ -18,13 +18,13 @@ from typing import Any, Literal
 
 from ..ports import BoundArg, ChooseReply, ChooseRequest, ElementCandidate, EventType, Option, Page, Snapshot
 from ..schema import (ActionSummary, BudgetExhaustedError, CheckOutcome, Evidence, Expectation, FreshnessClass,
-                      GoalRef, HumanStep, KernelUnit, NodeStatus, Observation, PageState, PauseCard, PauseReason,
+                      GoalRef, HumanStep, IdentityMode, KernelUnit, NodeStatus, Observation, PageState, PauseCard, PauseReason,
                       PauseState, PredicateOp, Rung, SideEffect, SourcePolicy, SourceRef, TaskState, TimedValue,
                       ValuePredicate, Verb, Verdict, WallKind, WallRecord, constants, jsonable,
                       meets_binding_threshold)
 from .ask import answer_for, open_card
 from .context import (approve, checkpoint, context_for, emit, identity_of, keep_evidence, origins_of,
-                      page_for)
+                      page_for, site_url)
 from .forms import (CHOICE_ROLES, CLICK_ROLES, TEXT_ROLES, NEXT_LABELS, actionable, commit_capability, consent_choice,
                     folded, is_secret_field, label_of, next_button, step_bindings, step_expectation, typeable)
 from .interfaces import Meter, SpineConfig, SpineDeps, StallCounts
@@ -102,6 +102,7 @@ class ActLane:
         try:
             committed = await self._steps(node_id, meter, page)
             if not committed:
+                page = await page_for(self.deps, self.state, site, identity_of(self.state, None)) or page
                 await self._answer(node_id, meter, page)
         finally:
             await self._drain()
@@ -117,6 +118,7 @@ class ActLane:
             if snapshot.state in (PageState.LOGIN, PageState.WALL):
                 walls += 1
                 await self._wall(node_id, meter, snapshot, walls)
+                page = await self._signed_in(page)
                 continue
             await self._compile_lane(page, snapshot)
             if await self._promote(node_id, meter) or await self._plan_form(snapshot):
@@ -267,6 +269,8 @@ class ActLane:
             if reply.choice == "not_done":
                 return Move("redo")
         if getattr(reply, "needs_person", False):
+            if self._agent_follows() and getattr(getattr(self.state.inputs, "intent", None), "read_only", False):
+                raise Stop("the step-by-step lane could not tell which to take")  # a question: look, do not ask
             return await self._ask_person_choice(node_id, meter, key, moves)
         if reply.choice == "done":
             return Move("done")
@@ -314,7 +318,13 @@ class ActLane:
             seen = await self._look(meter, page)
             if seen is not None:
                 return seen
+        if self._agent_follows():  # the step-by-step agent looks before the person is asked
+            raise Stop("the step-by-step lane found no next step")
         return await self._hand_over(node_id, meter, key)
+
+    def _agent_follows(self) -> bool:
+        return self.deps.takeover is not None and bool(getattr(self.deps.model, "supports_steps", False)) \
+            and not self.state.dry_run
 
     async def _look(self, meter: Meter, page: Page) -> Move | None:
         """The last rung (§12.5): a crop, answered with a box number or else a point in it."""
@@ -553,6 +563,19 @@ class ActLane:
             raise Unreachable(wall)
         await self.commands.wall(self.state, f"lane[{self.state.lane_steps}]", node_id, meter,
                                  "the step-by-step lane", wall)
+
+    async def _signed_in(self, page: Page) -> Page:
+        """A page opened before the person signed in stays signed out: open the site again as them."""
+
+        state = self.state
+        assert state.site is not None
+        signed = getattr(self.deps.browser, "signed_in", None)
+        if state.options.identity is not None or signed is None or page.identity is IdentityMode.PERSON_SESSION \
+                or not signed(site_url(state, state.site)):
+            return page
+        state.pages = {key: p for key, p in state.pages.items() if p is not page}
+        await page.close()
+        return await page_for(self.deps, state, state.site, identity_of(state, None)) or page
 
     async def _compile_lane(self, page: Page, snapshot: Snapshot) -> None:
         """Hand the settled page to the compile lane, which gets data, never the tab."""

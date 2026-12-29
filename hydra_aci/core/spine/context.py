@@ -102,7 +102,7 @@ def _run_record(state: RunState) -> dict[str, Any]:
         "options": {"identity": options.identity.value if options.identity else None,
                     "read_only": options.read_only, "show_plan_before_write": options.show_plan_before_write,
                     "asked_by": options.asked_by.to_dict(), "max_age_s": options.max_age_s,
-                    "answer_fields": [list(f) for f in options.answer_fields]},
+                    "answer_fields": [list(f) for f in options.answer_fields], "notes": options.notes},
         "answers": [{"value": c.value.to_dict(), "key": c.key, "field": c.field_path} for c in state.answers],
     })
 

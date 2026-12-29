@@ -12,10 +12,14 @@ from benchmarks.rivals.rival_common import extract_json, isolate
 
 
 def test_firecrawl_attempts_only_what_reading_can_do() -> None:
-    for task_id in ("read-shop-mug", "extract-portal-bills", "heldout-water-bills", "pub-webmcp-navigator"):
+    for task_id in ("read-shop-mug", "extract-portal-bills", "heldout-water-bills", "pub-webmcp-navigator",
+                    "blind-vet-dose"):
         assert firecrawl_local.not_attempted(task_id) is None
-    for task_id in ("write-shop-mug", "pub-graphql-book", "pub-openapi-renew", "pub-notes-api"):
+    for task_id in ("write-shop-mug", "pub-graphql-book", "pub-openapi-renew", "pub-notes-api",
+                    "blind-school-absence"):
         assert firecrawl_local.not_attempted(task_id).startswith("not attempted")
+    for task_id in ("blind-vet-dose", "blind-school-absence"):
+        assert "unknown task" not in (firecrawl_local.not_attempted(task_id) or "")
 
 
 def test_firecrawl_pages_are_listed_once_with_their_address() -> None:

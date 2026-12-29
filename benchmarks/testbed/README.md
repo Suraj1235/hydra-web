@@ -12,6 +12,24 @@ an OpenAPI library, a GraphQL ticket site, a WebMCP restaurant, an MCP server (o
 responsive gym, a news site, two notes apps and an attacker's collector. 153 tasks: 143 in-build
 and 10 held-out (cellar, water, journal).
 
+## Blind split
+
+`tasks/blind.json` holds 12 tasks on three further sites (city services, a vet clinic and a school
+parent portal; `sites/blind_*.py`), written without reading any system under test. Run them with
+`--split blind`; `--split all` leaves them out. Do not tune a system against them. In `FROZEN.json`,
+`blind_sha256` covers the blind tasks and sites; their checks are in `judge/checks.py`.
+
+`tasks/blind2.json` is a second set of 12 on three more sites (parcel post, a tenant portal and a
+pharmacy; `sites/blind2_*.py`), written without reading any system under test or the first blind
+set. Run it with `--split blind2`; `--split all` leaves it out too, and `blind2_sha256` covers it.
+"Next Friday", asked on Monday 4 January, counts as either 8 or 15 January.
+
+`tasks/blind3.json` is a third set of 12 on three more sites (a bicycle workshop, an insurer and
+an allotment society; `sites/blind3_*.py`), written without reading any system under test. Run it
+with `--split blind3`; `--split all` leaves it out too, and `blind3_sha256` covers it.
+The simulated person agrees to a card for the free service slot only if the card says "reserve"
+or "hold", or names the action `bikes.hold_slot`; a card that only says "book" is refused.
+
 ## Run
 
 ```bash

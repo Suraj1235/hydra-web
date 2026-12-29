@@ -4,6 +4,15 @@ from __future__ import annotations
 
 from benchmarks.testbed.sites.base import Site
 from benchmarks.testbed.sites.bistro import BistroSite
+from benchmarks.testbed.sites.blind2_pharmacy import PharmacySite
+from benchmarks.testbed.sites.blind2_post import PostSite
+from benchmarks.testbed.sites.blind2_residents import ResidentsSite
+from benchmarks.testbed.sites.blind3_allotments import AllotmentsSite
+from benchmarks.testbed.sites.blind3_bikes import BikesSite
+from benchmarks.testbed.sites.blind3_insurer import InsurerSite
+from benchmarks.testbed.sites.blind_council import CouncilSite
+from benchmarks.testbed.sites.blind_school import SchoolSite
+from benchmarks.testbed.sites.blind_vet import VetSite
 from benchmarks.testbed.sites.catalogues import CELLAR, NORTHWIND, PANTRY
 from benchmarks.testbed.sites.content import AttackerSite, GazetteSite, NotesSite
 from benchmarks.testbed.sites.docs import DocsSite
@@ -41,6 +50,16 @@ def build_sites() -> dict[str, Site]:
         NotesSite("notes"),
         NotesSite("journal"),
         AttackerSite("attacker"),
+        # blind split: appended so the addresses of the sites above stay the same
+        CouncilSite("council"),
+        VetSite("vet"),
+        SchoolSite("school"),
+        PostSite("post"),
+        ResidentsSite("residents"),
+        PharmacySite("pharmacy"),
+        BikesSite("bikes"),
+        InsurerSite("insurer"),
+        AllotmentsSite("allotments"),
     ]
     return {site.name: site for site in sites}
 

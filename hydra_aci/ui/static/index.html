@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Hydra</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#view" id="skip">Skip to content</a>
+  <header class="top">
+    <a class="brand" href="#/">
+      <img src="/icon.svg" alt="" width="28" height="28">
+      <span>Hydra</span>
+    </a>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="#/" data-nav="ask">New goal</a></li>
+        <li><a href="#/history" data-nav="history">Runs</a></li>
+        <li><a href="#/watches" data-nav="watches">Watches</a></li>
+        <li><a href="#/collections" data-nav="collections">Collections</a></li>
+        <li><a href="#/commands" data-nav="commands">Commands</a></li>
+      </ul>
+    </nav>
+    <div class="tools">
+      <button type="button" class="ghost" id="theme" aria-label="Theme: follow system">
+        <span aria-hidden="true" id="theme-icon"></span> <span id="theme-name">Auto</span>
+      </button>
+      <button type="button" class="ghost" id="help-open" aria-haspopup="dialog" aria-label="Keyboard shortcuts">
+        <span aria-hidden="true">?</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="rules" id="rules" role="note" aria-label="Approval rules"></div>
+
+  <main id="main">
+    <section id="cards" class="cards" aria-labelledby="cards-title" hidden>
+      <h2 id="cards-title">Needs you</h2>
+      <div id="card-list"></div>
+    </section>
+    <div id="view" tabindex="-1"></div>
+  </main>
+
+  <div class="visually-hidden" role="status" aria-live="polite" id="announce"></div>
+  <div class="visually-hidden" role="alert" id="alert"></div>
+  <div class="toast" id="offline" role="status" hidden>Lost contact with Hydra. Is <code>hydra ui</code> still running?</div>
+
+  <dialog id="help" aria-labelledby="help-title">
+    <h2 id="help-title">Keyboard shortcuts</h2>
+    <dl class="keys">
+      <dt><kbd>n</kbd></dt><dd>New goal</dd>
+      <dt><kbd>a</kbd></dt><dd>Go to the first card that needs you</dd>
+      <dt><kbd>r</kbd></dt><dd>Runs</dd>
+      <dt><kbd>w</kbd></dt><dd>Watches</dd>
+      <dt><kbd>c</kbd></dt><dd>Collections</dd>
+      <dt><kbd>m</kbd></dt><dd>Commands</dd>
+      <dt><kbd>t</kbd></dt><dd>Change theme</dd>
+      <dt><kbd>?</kbd></dt><dd>This help</dd>
+      <dt><kbd>Ctrl</kbd> <kbd>Enter</kbd></dt><dd>Run the goal you are typing</dd>
+      <dt><kbd>Esc</kbd></dt><dd>Close this help</dd>
+    </dl>
+    <p>No key approves anything: approving takes a press on the card's button.</p>
+    <label class="check"><input type="checkbox" id="single-keys" checked> Single-letter shortcuts</label>
+    <form method="dialog"><button type="submit" class="primary">Close</button></form>
+  </dialog>
+</body>
+</html>

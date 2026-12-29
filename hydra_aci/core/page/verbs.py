@@ -473,6 +473,20 @@ _VERBS = {
 }
 
 
+async def enter(page: HydraPage, handle: str) -> tuple[bool, str]:
+    """Press Enter in a text field, as a person submitting it does."""
+
+    frame, ref, state = await live(page, handle)
+    actionable(state)
+    await page.mark("enter")
+    await page.remember_before()
+    if not await page.frames.call(frame, "focus", ref, False):
+        raise Refused("the field did not take focus")
+    await page.pw.keyboard.press("Enter")
+    await asyncio.sleep(config.ACT_GRACE_S)
+    return True, "pressed Enter"
+
+
 async def report(page: HydraPage, secret: bool, timeout_s: float, coroutine: Any) -> ActReport:
     """Run one act under its deadline and report what happened and what it sent."""
 

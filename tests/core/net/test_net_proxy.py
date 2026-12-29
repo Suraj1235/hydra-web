@@ -40,6 +40,16 @@ async def test_closing_does_not_wait_for_a_browser_that_stopped_reading(serve: C
             await proxy.close()
 
 
+async def test_closing_never_waits_forever_for_the_server(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Python 3.12+ waits for every transport to detach; on Windows one can be lost and never does."""
+
+    proxy = PinningProxy(AddressGuard())
+    await proxy.start()
+    monkeypatch.setattr(proxy._server, "wait_closed", lambda: asyncio.get_running_loop().create_future())
+    async with asyncio.timeout(5):
+        await proxy.close()
+
+
 async def _ask(proxy: PinningProxy, raw: bytes) -> bytes:
     reader, writer = await asyncio.open_connection("127.0.0.1", int(proxy.url.rsplit(":", 1)[1]))
     writer.write(raw)

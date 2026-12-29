@@ -332,7 +332,10 @@ class _Parser:
             return self.human_statement(cursor, bind)
         if cursor.peek_kind() == "word" and cursor.peek(1) == "(":
             return self.call_statement(cursor, bind)
-        raise PlanSyntaxError(line.number, f"unknown statement {line.first()!r}; use {_STATEMENT_WORDS}")
+        hint = ""
+        if bind is not None:  # "total = 0": the planner tried to add up
+            hint = '; there is no arithmetic: for a sum of listed figures write r2 = observe r1 : total "which figures", then write {r2}'
+        raise PlanSyntaxError(line.number, f"unknown statement {line.first()!r}; use {_STATEMENT_WORDS}{hint}")
 
     def call_statement(self, cursor: _Cursor, bind: str | None) -> _Parsed:
         token = cursor.next()

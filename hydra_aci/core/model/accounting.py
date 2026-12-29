@@ -10,9 +10,10 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Awaitable, Mapping
+from datetime import date
 from typing import Any, TypeVar
 
-from ..ports import (ChooseReply, ChooseRequest, Extractor, ModelProvider, ModelUsage, PlanReply, PlanRequest,
+from ..ports import (StepReply, StepRequest, ChooseReply, ChooseRequest, Extractor, ModelProvider, ModelUsage, PlanReply, PlanRequest,
                      RepairReply, RepairRequest, WriteReply, WriteRequest)
 from ..schema import BudgetExhaustedError, Cost, HydraError
 from .prompts import CallKind
@@ -60,6 +61,7 @@ class MeteredModel:
         self.meter = meter or UsageMeter()
         self.name = inner.name
         self.supports_images = inner.supports_images
+        self.supports_steps = bool(getattr(inner, "supports_steps", False))
 
     async def _metered(self, kind: CallKind, call: Awaitable[_Reply]) -> _Reply:
         try:
@@ -90,6 +92,10 @@ class MeteredModel:
     async def choose(self, request: ChooseRequest) -> ChooseReply:
         self.meter.check()
         return await self._metered(CallKind.CHOOSE, self.inner.choose(request))
+
+    async def step(self, request: StepRequest, *, today: date | None = None) -> StepReply:
+        self.meter.check()
+        return await self._metered(CallKind.STEP, self.inner.step(request, today=today))  # type: ignore[attr-defined]
 
     async def write(self, request: WriteRequest) -> WriteReply:
         self.meter.check()

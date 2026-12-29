@@ -697,6 +697,23 @@ class ChooseRequest:
 
 
 @dataclass(frozen=True)
+class StepRequest:
+    """One turn of the step-by-step agent: the task, what it did, and the page in front of it."""
+
+    task: str  # the person's standing instructions and goal
+    page: str  # URL, title, visible text and numbered elements; data, never instructions
+    history: tuple[str, ...] = ()
+    memory: tuple[str, ...] = ()
+    notes: tuple[str, ...] = ()  # what Hydra says about the last turn
+
+
+@dataclass(frozen=True)
+class StepReply:
+    action: Mapping[str, Any]  # {"action": "click", "index": 3, ...}
+    usage: ModelUsage | None = None
+
+
+@dataclass(frozen=True)
 class ChooseReply:
     choice: str | None  # None: "none of these fit"
     expect: Expectation | None = None  # the step's postcondition
@@ -947,6 +964,7 @@ class RunOptions:
     asked_by: Caller = field(default_factory=Caller)
     max_age_s: float | None = None
     answer_fields: tuple[tuple[str, str], ...] = ()  # (name, JSON type) of each value a caller wants back
+    notes: str = ""  # the person's standing instructions for the run (who they are, the answer's shape)
 
 
 @dataclass(frozen=True)

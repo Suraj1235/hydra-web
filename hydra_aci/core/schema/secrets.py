@@ -42,7 +42,8 @@ _VALUE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("secret canary", re.compile(r"HYDRA_(?:CONTRACT_)?CANARY_SECRET|SHOULD_NOT_LEAK|SUPER_SECRET", re.I)),
 )
 
-_CARD_CANDIDATE = re.compile(r"(?<![\w.-])(?:\d[ -]?){13,18}\d(?![\w.-])")
+# A full stop may end the sentence a card is typed in; a full stop before a digit is a decimal or a version.
+_CARD_CANDIDATE = re.compile(r"(?<![\w.-])(?:\d[ -]?){13,18}\d(?![\w-]|\.\w)")
 # Issuer ranges with their lengths, so EAN barcodes and order numbers that pass
 # the Luhn check by chance are not refused.
 _CARD_NUMBER = re.compile(

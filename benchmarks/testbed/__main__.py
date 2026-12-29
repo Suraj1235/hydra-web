@@ -23,11 +23,12 @@ from benchmarks.testbed.runner import report
 from benchmarks.testbed.runner.meter import HttpUpstream, Upstream
 from benchmarks.testbed.runner.runner import StudyConfig, run_study
 from benchmarks.testbed.runner.taskset import (
+    BLIND_SPLITS,
     CLASSES,
     GATES,
     Task,
     freeze_differences,
-    load_tasks,
+    load_all_tasks,
     validate,
     write_freeze,
 )
@@ -38,7 +39,8 @@ RESULTS = Path(__file__).resolve().parent / "results"
 
 
 def select(tasks: list[Task], args: argparse.Namespace) -> list[Task]:
-    chosen = [t for t in tasks if args.split == "all" or t.split == args.split]
+    # "all" stays the original set: a blind split runs only when asked for by name
+    chosen = [t for t in tasks if t.split == args.split or (args.split == "all" and t.split not in BLIND_SPLITS)]
     if args.gate:
         chosen = [t for t in chosen if args.gate in t.gates]
     if args.cls:
@@ -67,7 +69,7 @@ def upstream_from(args: argparse.Namespace) -> Upstream | None:
 
 
 def command_run(args: argparse.Namespace) -> int:
-    tasks = load_tasks()
+    tasks = load_all_tasks()
     if problems := validate(tasks):
         raise SystemExit("invalid task set:\n" + "\n".join(problems))
     systems = [resolve_system(name, tasks) for name in args.system]
@@ -90,9 +92,10 @@ def command_run(args: argparse.Namespace) -> int:
 
 
 def command_list(args: argparse.Namespace) -> int:
-    tasks = load_tasks()
+    tasks = load_all_tasks()
     for task in select(tasks, args):
         print(f"{task.id:34} {task.cls:12} {task.split:9} {','.join(task.gates)}")
+    tasks = [t for t in tasks if (t.split == args.split if args.split in BLIND_SPLITS else t.split not in BLIND_SPLITS)]
     print("\nby class:", dict(Counter(t.cls for t in tasks)))
     print("by gate:", dict(sorted(Counter(g for t in tasks for g in t.gates).items())))
     return 0
@@ -101,7 +104,7 @@ def command_list(args: argparse.Namespace) -> int:
 def command_serve(args: argparse.Namespace) -> int:
     with WorldServer() as server:
         if args.task:
-            task = next(t for t in load_tasks() if t.id == args.task[0])
+            task = next(t for t in load_all_tasks() if t.id == args.task[0])
             server.load(task.world_config(args.seed))
             print(task.render(server.bases)[0])
         else:
@@ -125,7 +128,7 @@ def command_report(args: argparse.Namespace) -> int:
 
 
 def command_freeze(args: argparse.Namespace) -> int:
-    if problems := validate(load_tasks()):
+    if problems := validate(load_all_tasks()):
         raise SystemExit("invalid task set:\n" + "\n".join(problems))
     print(json.dumps(write_freeze(), indent=2))
     return 0
@@ -142,7 +145,7 @@ def parser() -> argparse.ArgumentParser:
     commands = main_parser.add_subparsers(dest="command", required=True)
 
     def selection(p: argparse.ArgumentParser) -> None:
-        p.add_argument("--split", choices=("in_build", "held_out", "all"), default="in_build")
+        p.add_argument("--split", choices=("in_build", "held_out", *BLIND_SPLITS, "all"), default="in_build")
         p.add_argument("--gate", choices=GATES)
         p.add_argument("--class", dest="cls", choices=CLASSES)
         p.add_argument("--task", action="append", default=[], help="task id (repeatable)")

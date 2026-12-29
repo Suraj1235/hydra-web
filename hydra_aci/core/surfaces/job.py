@@ -37,6 +37,7 @@ from ..net.addresses import AllowList
 from ..ports import Event, EventType, ModelProvider, RunOptions
 from ..safety.vault import Vault
 from ..schema import EffectState, FormFactor, RunResult, RunStatus
+from ..truth.kinds import field_kind_of
 from .answer import typed_answer
 from .person import JobPerson, approver_for_tests
 from .signin import PasswordManager, logins_from
@@ -82,7 +83,7 @@ def _fields(job: Mapping[str, Any]) -> tuple[tuple[str, str], ...]:
     """The values the job asks for, for the planner to name; the yes/no about its own action is the harness's."""
 
     properties = (job.get("answer_schema") or {}).get("properties") or {}
-    return tuple((name, str(spec.get("type", "string"))) for name, spec in properties.items()
+    return tuple((name, field_kind_of(name, spec)) for name, spec in properties.items()
                  if name not in _DONE_WORDS and name != "blocked")
 
 
@@ -110,7 +111,7 @@ def _result_json(result: RunResult, job: Mapping[str, Any], report: Mapping[str,
     schema = job.get("answer_schema") or {}
     values = result.answer.values if result.answer else ()
     if schema.get("properties"):
-        answer: Any = typed_answer(values, schema, result.answer.text if result.answer else "")
+        answer: Any = typed_answer(values, schema, result.answer.text if result.answer else "", _today(job))
         for name, spec in schema["properties"].items():
             if name in _DONE_WORDS and spec.get("type") == "boolean":  # true only when all of it was confirmed
                 answer[name] = written and result.status is RunStatus.VERIFIED
@@ -154,7 +155,8 @@ async def run_job(job: Mapping[str, Any]) -> dict[str, Any]:
         try:
             result = await hydra.recover(job["goal"]) if job.get("resume") else None  # cut off: never start again
             if result is None:
-                result = await hydra.run(job["goal"], job["start_url"], RunOptions(answer_fields=_fields(job)))
+                result = await hydra.run(job["goal"], job["start_url"], RunOptions(
+                    answer_fields=_fields(job), notes=str(job.get("instructions", ""))[:4000]))
         except ModelError as exc:
             return {"answer": None, "status": "failed", "infrastructure_error": f"model: {exc}"}
         effects = [e for task in tasks for e in await hydra.store.effects(task)]

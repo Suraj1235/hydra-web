@@ -29,6 +29,10 @@ from .decide.choose import narrowed
 from .decide.layer import LocalDecisionLayer
 from .decide.retrieval import HybridRetriever
 from .completion import unmet
+from .stepper import replay_trail, take_over
+from .contents import checked
+from .extreme import ranked_rows
+from .filling import complete_answer
 from .execute import HydraExecutor
 from .execute.mcp import EgressMcpCaller
 from .kernel.states import SqliteKernel
@@ -280,7 +284,7 @@ class Hydra:
             quoter=quoter,
             readback=CapabilityReadBack(self.store, executor, credentials=self.sessions, forms=forms),
             inverses=StoreInverses(self.store, forms),
-            executor=executor, vault=self.sessions.vault, events=self.events)
+            executor=executor, vault=self.sessions.vault, events=self.events, today=today)
         extractor = QuarantinedExtractor(self.model) if isinstance(self.model, BaseProvider) else None
         explorer = compile_lane = points = None
         if browser is not None:
@@ -309,7 +313,9 @@ class Hydra:
             leases=self.kernel.leases, limiter=self.kernel.rates,
             gate_factory=lambda: gate, discovery=discovery, extractor=extractor, grounder=EvidenceGrounder(),
             learner=learner, admissions=ServerAdmissions(self.store, self.store, clock=clock),
-            inputs=lambda goal: read_goal(goal, today), completion=unmet, meters=self.kernel, stalls=self.kernel.stall,
+            inputs=lambda goal: read_goal(goal, today), completion=unmet, fill=complete_answer,
+            takeover=take_over, replay=replay_trail,
+            rank=ranked_rows, compose=checked, meters=self.kernel, stalls=self.kernel.stall,
             browser=browser, explorer=explorer, compile_lane=compile_lane, narrow=narrowed,
             waiter=waiter, points=points,
             routines=self.store))
@@ -432,6 +438,14 @@ class Hydra:
                 finally:
                     self.timings.seconds["total"] = time.monotonic() - start
         return None
+
+    async def cancel(self, task_id: str) -> RunResult | None:
+        """Stop a run at its next step (the person's Stop button); a prepared write is not sent."""
+
+        if self._spine is None:
+            await self.open()
+        assert self._spine is not None
+        return await self._spine.cancel(task_id)
 
     async def resume(self, pause_id: str, *, withdraw: bool = False, asked_by: Caller | None = None) -> RunResult:
         """Collect the rest of a run once the person answers on their own surface; never answers for them.

@@ -50,8 +50,9 @@ _URLENCODED = "application/x-www-form-urlencoded"
 _SLOT = re.compile(r"\{([^{}\s]+)\}")
 _REFERENCE = re.compile(r"\b[A-Z]{1,5}-[A-Z]?\d{3,12}\b")
 _SUCCESS = re.compile(r"\b(?:thank you|confirmed|received|sent|saved|placed|booked|created|updated|cancell?ed|"
-                      r"is now|removed|added)\b", re.I)
-_DOUBT = re.compile(r"\b(?:not (?:processed|sent|saved|placed|booked|changed)|intercepted|could not|cannot|failed|"
+                      r"is now|removed|added|ordered|reported|recorded|registered|submitted)\b", re.I)
+_DOUBT = re.compile(r"\b(?:not (?:processed|sent|saved|placed|booked|changed|ordered|reported|recorded|registered|"
+                    r"submitted)|intercepted|could not|cannot|failed|"
                     r"error|expired|nothing was)\b", re.I)
 # A conflict page that says so plainly ("you have not been charged") is a refusal; the read-back still decides.
 _NOTHING_DONE = re.compile(r"\b(?:not (?:been )?charged|no (?:payment|charge) (?:was |has been )?(?:taken|made)|"

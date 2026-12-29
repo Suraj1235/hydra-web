@@ -366,6 +366,15 @@ class SqliteStore:
 
         return await self.db.read(job)
 
+    async def tasks(self, limit: int = 50) -> list[TaskRecord]:
+        """The newest tasks first, for the person's history."""
+
+        def job(conn: sqlite3.Connection) -> list[TaskRecord]:
+            rows = conn.execute("SELECT record FROM tasks ORDER BY created_at DESC LIMIT ?", (limit,))
+            return [self.codec.decode(TaskRecord, "task", row[0]) for row in rows]
+
+        return await self.db.read(job)
+
     async def put_node(self, task_id: str, node: TaskNode) -> None:
         def job(conn: sqlite3.Connection) -> None:
             row = conn.execute("SELECT task_id FROM nodes WHERE id = ? UNION ALL "

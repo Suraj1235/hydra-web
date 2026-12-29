@@ -32,6 +32,8 @@ class ScriptedProvider(BaseProvider):
         self._seen: set[tuple[str, ...]] = set()
         self._queues = None if callable(script) else {k: list(v) for k, v in script.items()}
         self._reply = script if callable(script) else None
+        # it steps only when the script holds steps; a callable script is told apart by ``supports_steps``
+        self.supports_steps = not callable(script) and CallKind.STEP in script
 
     async def complete(self, prompt: Prompt, *, schema: Mapping[str, Any] | None = None, grammar: str | None = None,
                        max_tokens: int, image: bytes | None = None) -> Completion:

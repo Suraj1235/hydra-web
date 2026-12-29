@@ -615,6 +615,12 @@ class HydraPage:
         async with self.act_lock:
             return await verbs.act(self, step, handle, value=value, timeout_s=timeout_s)
 
+    async def press_enter(self, handle: str) -> ActReport:
+        """Beyond the port: submit the form a text field belongs to, as its Enter key does."""
+
+        async with self.act_lock:
+            return await verbs.report(self, False, constants.STEP_TIMEOUT_S, verbs.enter(self, handle))
+
     async def component(self, element: ElementDescriptor, op: ComponentOp, args: Mapping[str, Any]) -> ActReport:
         async with self.act_lock:
             return await components.run(self, element, op, args)

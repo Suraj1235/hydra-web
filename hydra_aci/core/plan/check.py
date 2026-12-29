@@ -252,6 +252,7 @@ class Checker:
         self.write_results: list[str] = []  # result names of writes, for confirmations
         self.branches: tuple[IfOp, dict[str, _Var], dict[str, _Var]] | None = None  # the last if's results
         self.observed: dict[str, str] = {}  # observe binds -> the field they took
+        self.figures: set[str] = set()  # observe binds holding a sum or a count: the bare name is the figure
         self.before_done: list[PlanOp] = []  # sums and detail reads the next answer needs
         self.lists: dict[str, str] = {}  # observe binds still holding a read's whole list -> that read
         self.left_out: set[str] = set()  # results of actions removed from a question's plan
@@ -1058,6 +1059,8 @@ class Checker:
             op, schema = self.further(op, schema, path)
         source = self.state.env.get(of.name) if of is not None else None
         self.state.env[op.bind] = _Var(schema, source.capability if source else None)
+        if op.question.expect.lower() in ("total", "sum", "count"):
+            self.figures.add(op.bind)
         return op
 
     def further(self, op: ObserveOp, schema: Schema, path: str) -> tuple[ObserveOp, Schema]:
@@ -1366,6 +1369,10 @@ class Checker:
             var = self.state.env.get(ref.name)
             if var is None:
                 self.find(path, "unbound_ref", f"done uses {ref.name}: {self.unbound(ref.name)}")
+                continue
+            if ref.name in self.figures and ref.path in (("total",), ("sum",), ("count",)):
+                text = text.replace("{" + _ref(ref.name, ref.path) + "}", "{" + ref.name + "}")
+                self.fix(f"read {{{_ref(ref.name, ref.path)}}} as {{{ref.name}}} in the answer")
                 continue
             repaired = repair_path(var.schema, self.settled(ref.name, ref.path))
             if repaired != ref.path:

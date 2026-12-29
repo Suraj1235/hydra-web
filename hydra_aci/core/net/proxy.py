@@ -42,6 +42,7 @@ _AUTHORITY = re.compile(r"^(\[[0-9a-fA-F:.]+\]|[A-Za-z0-9._-]+):(\d{1,5})$")
 MAX_UPLOAD_BYTES = 64 * 1024 * 1024
 IDLE_S = 300.0
 CONNECT_S = 30.0
+CLOSE_S = 1.0
 
 
 @dataclass(frozen=True)
@@ -89,7 +90,11 @@ class PinningProxy:
         for writer in list(self._writers):
             writer.transport.abort()
         await asyncio.gather(*self._tasks, return_exceptions=True)
-        await self._server.wait_closed()
+        # Every connection is aborted and served. Python 3.12+ also waits here for each transport to
+        # detach, which on Windows can never happen for a socket the peer reset: bound it.
+        with contextlib.suppress(TimeoutError):
+            async with asyncio.timeout(CLOSE_S):
+                await self._server.wait_closed()
         release_person_only_port(self._port)
         self._server, self._port = None, 0
 

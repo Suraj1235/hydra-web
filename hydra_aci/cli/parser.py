@@ -12,7 +12,7 @@ import re
 
 from .. import __version__
 from ..core.surfaces import mcp_cli
-from . import collect, core_run, watch
+from . import collect, core_run, ui, watch
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -281,6 +281,10 @@ def build_parser() -> argparse.ArgumentParser:
     core_run.add_resume_arguments(subcommands.add_parser(
         "resume", help="Settle a paused run (approve in your browser, or sign in) and collect its result "
                        "(harness core)."))
+    ui.add_arguments(subcommands.add_parser(
+        "ui", help="Open Hydra in your web browser: goals, live runs, your approvals, watches, collections."),
+        web=True)
+    ui.add_arguments(subcommands.add_parser("tui", help="The same as `hydra ui`, in this terminal."), web=False)
     mcp_cli.add_arguments(subcommands.add_parser(
         "mcp", help="Serve Hydra to MCP clients (harness core), and pair or revoke their tokens."))
 

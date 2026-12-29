@@ -14,6 +14,7 @@ import logging
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from datetime import datetime
+from functools import partial
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -40,7 +41,7 @@ from .stall import LocalStallCounter
 from .state import Abandoned, Cancelled, Claimed, Pending, RunState, Stop, Suspended
 from .tree import TaskTree
 from .values import Result, digest
-from .routine import recall, remember
+from .routine import recall, recall_trail, remember
 from .writes import Writes
 
 logger = logging.getLogger("hydra_aci.core.spine")
@@ -48,6 +49,7 @@ logger = logging.getLogger("hydra_aci.core.spine")
 OTHER_SITES = 6  # sites one goal may name beside the start page
 PROBE_SOURCES = 2
 RESEARCH_SOURCES = 3
+LANE_READ_STEPS = 2  # the step lane's steps for a question when the step-by-step agent can take over
 _TERMINAL = (TaskState.DONE, TaskState.PARTIAL, TaskState.FAILED, TaskState.CANCELLED)
 
 
@@ -114,8 +116,13 @@ class Spine:
             await self._given(state, program)
         elif (saved := await recall(self.deps, state)) is not None:
             await self._routine(state, saved)
+        elif (trail := await recall_trail(self.deps, state)) is not None:
+            state.replaying, state.undecided = trail, True
+            await emit(self.deps, state, EventType.LOOP_CHOSEN, "reading it the way that worked last time",
+                       loop=Loop.PROCEDURE.value)
+            await emit(self.deps, state, EventType.RUN_STARTED, goal=state.goal)
         else:
-            await self._choose_loop(state)
+            state.undecided = True
         result = await self._drive(state)
         await remember(self.deps, state, result)
         return result
@@ -329,7 +336,8 @@ class Spine:
 
     async def _drive(self, state: RunState) -> RunResult:
         try:
-            await self._loops(state)
+            if state.journal.get("stepper") is None:  # cut off while stepping: go on stepping
+                await self._start_work(state)
         except Suspended as stop:
             self._parked[stop.record.id] = state
             return await self.finisher.suspend(state, stop.record)
@@ -349,7 +357,37 @@ class Spine:
         except Exception as error:  # reported as a failed run, never swallowed as success
             logger.exception("run %s failed", state.task.id)
             state.errors.append(f"{type(error).__name__}: {error}"[:500])
-        return await self.finisher.finish(state)
+        try:
+            takeover = self.deps.takeover
+            return await self.finisher.finish(state, takeover=None if takeover is None else partial(takeover, self))
+        except Suspended as stop:
+            self._parked[stop.record.id] = state
+            return await self.finisher.suspend(state, stop.record)
+        except Cancelled:
+            return await self.finisher.finish(state, cancelled=True)
+
+    async def _start_work(self, state: RunState) -> None:
+        """A kept way first (no model call); else the loops."""
+
+        if state.replaying is not None and self.deps.replay is not None \
+                and await self.deps.replay(self, state, state.replaying):
+            return
+        if state.undecided:
+            state.undecided = False
+            await self._choose_loop(state)
+        await self._loops(state)
+
+    def _asks_only(self, state: RunState) -> bool:
+        """A question by the person's words: nothing on the site is to be changed."""
+
+        self._read_inputs(state)
+        return bool(getattr(getattr(state.inputs, "intent", None), "read_only", False))
+
+    def _steps_after(self, state: RunState) -> bool:
+        """Whether the step-by-step agent can take this run over when its loops give up."""
+
+        return self.deps.takeover is not None and self._can_step(state) and not state.dry_run \
+            and bool(getattr(self.deps.model, "supports_steps", False))
 
     def _stall(self, task_id: str, node_id: str) -> StallCounts:
         if self.deps.stalls is not None:
@@ -387,6 +425,8 @@ class Spine:
                            f"{why.reason}: {'moving to ' + target.value if target else 'asking you'}",
                            node=state.root, decision="loop", left=left.value,
                            to=target.value if target else None, signs=list(why.signs))
+                if target is None and self._steps_after(state):
+                    raise Stop(why.reason) from None  # the step-by-step agent goes on before the person is asked
                 if target is None:
                     await self._stuck(state, left, why.reason)
                     tried = set()  # new words from the person are new information, not a retry
@@ -457,6 +497,11 @@ class Spine:
         state.inputs = outcome.inputs
         checked = outcome.checked
         if checked.question:
+            if self._steps_after(state) and state.journal.get("clarify") is None:  # look first, then ask
+                state.journal.record("look_first", question=checked.question)
+                if node != state.root:
+                    await state.tree.finish(node, NodeStatus.PARTIAL, detail="the plan asked a question")
+                raise Stop(f"still missing: {checked.question}")
             await self._clarify(state, node, meter, checked.question)
             if node != state.root:
                 await state.tree.finish(node, NodeStatus.DONE)
@@ -796,7 +841,8 @@ class Spine:
         found = [] if explored else await self._discover(state)
         dead = 0
         exploration = None
-        if not explored and self.deps.explorer is not None and state.site \
+        compiled = any(c.source is Source.DOM for c in found) and self._steps_after(state) and self._asks_only(state)
+        if not explored and self.deps.explorer is not None and state.site and not compiled \
                 and not any(c.source.is_published for c in [*found, *known]):
             try:
                 exploration = await self.deps.explorer.explore(state.site, state.goal, url=state.target,
@@ -832,9 +878,18 @@ class Spine:
 
     async def _act_lane(self, state: RunState, node_id: str, meter: Meter) -> None:
         self._read_inputs(state)
-        lane = ActLane(self.deps, self.config, state, self.commands, self.writes, self.pauses, self._runner(state),
+        config = self.config
+        if self._steps_after(state) and self._asks_only(state):
+            # a lane lost on a question costs a call a step; the agent that reads the whole page goes on sooner
+            config = replace(config, act_max_steps=min(config.act_max_steps, LANE_READ_STEPS))
+        lane = ActLane(self.deps, config, state, self.commands, self.writes, self.pauses, self._runner(state),
                        lambda node: self._stall(state.task.id, node))
-        await lane.run(node_id, meter)
+        try:
+            await lane.run(node_id, meter)
+        except Abandoned as why:
+            if self._steps_after(state) and self._asks_only(state):  # a lost question: no research, look
+                raise Stop(why.reason) from None
+            raise
         state.value_seeking = not state.writes
 
     # --- resume after a restart ----------------------------------------------------------
@@ -851,7 +906,8 @@ class Spine:
         options = RunOptions(identity=IdentityMode(saved["identity"]) if saved["identity"] else None,
                              read_only=saved["read_only"], show_plan_before_write=saved["show_plan_before_write"],
                              asked_by=Caller.model_validate(dict(saved["asked_by"])), max_age_s=saved["max_age_s"],
-                             answer_fields=tuple((str(n), str(t)) for n, t in saved.get("answer_fields", ())))
+                             answer_fields=tuple((str(n), str(t)) for n, t in saved.get("answer_fields", ())),
+                             notes=str(saved.get("notes", "")))
         tree = TaskTree(task.id, deps.store, deps.kernel, deps.ids)
         await tree.load()
         root = str(run["root"])

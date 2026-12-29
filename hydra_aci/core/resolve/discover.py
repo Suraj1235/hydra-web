@@ -76,6 +76,16 @@ GUESSES: tuple[tuple[str, str], ...] = (
     ("spec", "/api/swagger.json"),
 )
 _LIKELY_GUESSES = 4  # guessed before a site's own pages are compiled
+#: What a start page says when the file is worth asking for before its own pages are read (by file name
+#: or guess kind); a name not listed is always asked for.
+_HINTS: dict[str, re.Pattern[str]] = {
+    "ucp": re.compile(r"\bucp\b|checkout|add to (?:cart|basket|bag)|/cart\b"),
+    "agent-card.json": re.compile(r"\ba2a\b|agent[- ]card|\bai agents?\b"),
+    "mcp.json": re.compile(r"\bmcp\b|model context protocol"),
+    "wp": re.compile(r"wp-content|wp-includes|wp-json|wordpress"),
+    "spec": re.compile(r"openapi|swagger|\bapi\b"),
+    "graphql": re.compile(r"graphql"),
+}
 _SLOT_S = 1.0 / constants.AGENT_REQUESTS_PER_S  # one anonymous request per host in this time (SAF-20)
 _BLOCKING = (WallKind.RATE_LIMIT, WallKind.INTERACTIVE_CHECK, WallKind.REFUSAL)
 _SPEC_TYPES = ("application/openapi+json", "application/openapi+yaml", "application/vnd.oai.openapi",
@@ -389,16 +399,32 @@ class DiscoveryService:
         if run.blocked:
             return
         await self._advertised(run)
+        # A start page that asks to sign in hides the site from a stranger: what it links, llms.txt, the API
+        # catalogue and the likeliest specification are read, and the rest is swept after sign-in.
+        walled = run.prober.credential is None and any(w.kind is WallKind.SIGN_IN for w in run.walls)
         well_known = urljoin(run.origin, "/.well-known/")
-        jobs = [
-            self._job(self._catalog, run, f"{well_known}api-catalog"),
-            self._job(self._ai_catalog, run, f"{well_known}ai-catalog.json"),
-            self._job(self._ucp, run, f"{well_known}ucp"),
-            self._job(self._a2a, run, f"{well_known}agent-card.json"),
+        wanted: list[tuple[Callable[..., Awaitable[None]], str]] = [
+            (self._catalog, f"{well_known}api-catalog"),
+            (self._ai_catalog, f"{well_known}ai-catalog.json"),
+            (self._ucp, f"{well_known}ucp"),
+            (self._a2a, f"{well_known}agent-card.json"),
         ]
         if not run.published:  # not a standard file, so it is only a guess once something published answers
-            jobs.append(self._job(self._mcp_json, run, f"{well_known}mcp.json"))
-        await self._phase(run, jobs)
+            wanted.append((self._mcp_json, f"{well_known}mcp.json"))
+        if walled:
+            await self._phase(run, [self._job(self._catalog, run, f"{well_known}api-catalog"),
+                                    self._job(self._guess, run, urljoin(run.origin, "/openapi.json"), kind="spec")])
+            await self._advertised(run)
+            return
+        # A server-rendered start page is read for its commands before files nothing hints at are guessed.
+        compile_first = self.pages and run.root is not None
+        if compile_first:
+            html = run.root[1].lower() if run.root else ""
+            hinted = [(probe, url) for probe, url in wanted
+                      if (hint := _HINTS.get(url.rsplit("/", 1)[-1])) is None or hint.search(html)]
+        else:
+            hinted = wanted
+        await self._phase(run, [self._job(probe, run, url) for probe, url in hinted])
         await self._advertised(run)
         if self.registries and not any(i.source is Source.MCP and not i.detail.get("delegated")
                                        for i in run.interfaces):
@@ -407,6 +433,19 @@ class DiscoveryService:
             if self.pages and run.root is not None and any(_withheld(d) for d in run.drafts):
                 await self._compile_pages(run)  # a quarantined tool leaves the pages as the way to what it read
             return
+        if compile_first:
+            likely = [(kind, urljoin(run.origin, path)) for kind, path in GUESSES[:_LIKELY_GUESSES]
+                      if path == "/openapi.json" or _HINTS[kind].search(html)]
+            await self._phase(run, [self._job(self._guess, run, u, kind=k) for k, u in likely],
+                              until=lambda: run.answered)
+            if run.answered or await self._compile_pages(run):
+                return
+            # The pages gave nothing: every well-known file and path not yet asked for is swept.
+            await self._phase(run, [self._job(probe, run, url) for probe, url in wanted
+                                    if (probe, url) not in hinted])
+            await self._advertised(run)
+            if run.published:
+                return
         have = {i.source for i in run.interfaces}
         guesses = []
         for kind, path in GUESSES:
@@ -414,13 +453,6 @@ class DiscoveryService:
             if (kind == "sitemap" and Source.SITEMAP in have) or (kind == "feed" and Source.FEED in have):
                 continue
             guesses.append(self._job(self._guess, run, url, kind=kind))
-        if self.pages and run.root is not None:
-            # The likeliest paths first; if they are silent the site's own pages are compiled, and only a
-            # site whose pages give nothing is swept further.
-            await self._phase(run, guesses[:_LIKELY_GUESSES], until=lambda: run.answered)
-            if run.answered or await self._compile_pages(run):
-                return
-            guesses = guesses[_LIKELY_GUESSES:]
         await self._phase(run, guesses, until=lambda: run.answered)
 
     async def _compile_pages(self, run: _Run) -> bool:

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import logging
 import re
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Collection, Mapping, Sequence
 from typing import Any, Protocol, runtime_checkable
 
 from ..ports import BoundArg, EventType, ExecutionContext, RunTrace, Sentence
@@ -39,6 +39,8 @@ class Rereader(Protocol):
     async def reread(self, values: Sequence[TimedValue], context: ExecutionContext, *,
                      write_bound: Collection[str] = (), max_age_s: float | None = None) -> Any: ...
 
+
+Takeover = Callable[[RunState, StatusReport, list[TimedValue], str], Awaitable[bool]]
 
 _TASK_END = {RunStatus.VERIFIED: TaskState.DONE, RunStatus.FAILED: TaskState.FAILED}
 _NODE_END = {RunStatus.VERIFIED: NodeStatus.DONE, RunStatus.PARTIAL: NodeStatus.PARTIAL,
@@ -302,14 +304,20 @@ class Finisher:
 
     # --- the end ------------------------------------------------------------------
 
-    async def finish(self, state: RunState, *, cancelled: bool = False) -> RunResult:
+    async def finish(self, state: RunState, *, cancelled: bool = False,
+                     takeover: Takeover | None = None) -> RunResult:
+        """``takeover`` may still do the task step by step; True means the state changed and is judged anew."""
+
         now = self.deps.clock.now()
+        said_before = list(state.dropped)
         origins: dict[str, str] = {}
         text, values, claims, apart, said = ("", [], [], "", []) if cancelled else self._answer(state, origins)
         values += await self._said(state, said)
         if not cancelled and values:
             values = await self._reread(state, values, origins)
             now = self.deps.clock.now()
+        if self.deps.fill and not (cancelled or state.dry_run or state.report or state.stepped):
+            text, apart, values = await self.deps.fill(self.deps, state, text, apart, values)
         values = [v.at_return(now) for v in values]
         if state.options.max_age_s is not None:
             values = [v.evolve(status="stale", fresh_until=None)
@@ -318,13 +326,23 @@ class Finisher:
         if text and state.written_by_others:
             sites = ", ".join(sorted(state.written_by_others))
             text = f"{text} (a write by another task was in progress on {sites} while this was read)"
-        await self._close_nodes(state)
         if state.held:  # stopped before the set was complete
             await self._held(state)
         report = compute_status(self._facts(state, claims, cancelled))
         if report.status is RunStatus.VERIFIED and self.deps.completion and not (state.dry_run or state.report):
             state.dropped += self.deps.completion(state, values, text)
             report = compute_status(self._facts(state, claims, cancelled))
+        if takeover is not None and not cancelled:
+            found, state.dropped = state.dropped, list(said_before)
+            if await takeover(state, report, values, text):
+                return await self.finish(state)
+            state.dropped = found
+        await self._close_nodes(state)
+        if report.status is RunStatus.VERIFIED:
+            for node_id in state.superseded:  # what it left open was done step by step instead
+                if state.tree.nodes[node_id].status is not NodeStatus.DONE:
+                    state.tree.failures.pop(node_id, None)
+                    await state.tree.set(node_id, status=NodeStatus.DONE)
         await self.writes.release(state)  # before the task ends: the kernel frees a finished task's leases
         await self._end_task(state, report.status, cancelled)  # the result shows the final tree
         result = self._result(state, report, Answer(text=text, values=tuple(values)) if text or values else None,
@@ -341,7 +359,7 @@ class Finisher:
         return result
 
     def _facts(self, state: RunState, claims: list[Claim], cancelled: bool) -> RunFacts:
-        nodes = [n for n in state.tree.outcomes() if n.id != state.root]
+        nodes = [n for n in state.tree.outcomes() if n.id != state.root and n.id not in state.superseded]
         unsure_writes = any(w.state is WriteState.UNCONFIRMED for w in state.writes.values())
         in_force = (f"p{state.generation}.", "sub.")  # a replaced plan's branches no longer count
         left_out = [why for path, why in state.left_out.items()
@@ -398,7 +416,8 @@ class Finisher:
         if self.deps.learner is None:
             return result
         task = await self.deps.store.get_task(state.task.id) or state.task
-        nodes = tuple(n for n in state.tree.nodes.values() if n.status is NodeStatus.DONE)
+        nodes = tuple(n for n in state.tree.nodes.values()
+                      if n.status is NodeStatus.DONE and n.id not in state.superseded)
         wanted = {e for n in nodes for e in n.evidence}
         trace = RunTrace(task=task, nodes=nodes,
                          evidence=tuple(e for i, e in state.evidence.items() if i in wanted),

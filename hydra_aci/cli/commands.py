@@ -37,6 +37,7 @@ from typing import Any
 from ..core.surfaces.mcp_cli import run_mcp
 from .collect import run_collect
 from .core_run import resume_core, run_core
+from .ui import run_tui, run_ui
 from .watch import run_watch_command, scheduled
 from .parser import build_parser, require_run_goal
 
@@ -582,6 +583,13 @@ def main(argv: Iterable[str] | None = None) -> int:
             if remainder:
                 parser.error(f"unrecognized arguments: {' '.join(remainder)}")
             return asyncio.run(run_collect(args))
+        if args.command in ("ui", "tui"):
+            if remainder:
+                parser.error(f"unrecognized arguments: {' '.join(remainder)}")
+            try:
+                return asyncio.run(run_ui(args) if args.command == "ui" else run_tui(args))
+            except KeyboardInterrupt:
+                return 0
         if args.command == "mcp":
             if remainder:
                 parser.error(f"unrecognized arguments: {' '.join(remainder)}")
