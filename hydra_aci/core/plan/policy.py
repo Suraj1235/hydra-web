@@ -33,7 +33,8 @@ def pause_for(capability: Capability, *, asked_by: Caller, validated: bool, conf
     if not effect.is_write:
         return None
     if policy is not None:
-        decided = policy.pause_for(capability, validated=validated, asked_by=asked_by)
+        waived = policy.waives(capability, validated=validated)
+        decided = None if waived else policy.pause_for(capability, validated=validated, asked_by=asked_by)
         if decided is not None:
             return decided
         return PauseReason.UNVALIDATED_ACT if confirm_reversible else None

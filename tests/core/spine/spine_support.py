@@ -214,6 +214,9 @@ class FakePolicy:
     def __init__(self) -> None:
         self.acts: list[ActRequest] = []
 
+    def waives(self, capability: Capability, **_: Any) -> bool:
+        return False
+
     def pause_for(self, capability: Capability, *, validated: bool, asked_by: Any) -> PauseReason | None:
         by_class = PauseKind.for_side_effect(capability.side_effect)
         if by_class is not None:
@@ -222,7 +225,7 @@ class FakePolicy:
             return PauseReason.UNVALIDATED_ACT
         return None
 
-    def check_act(self, act: ActRequest) -> PolicyDecision:
+    def check_act(self, act: ActRequest, **_: Any) -> PolicyDecision:
         self.acts.append(act)
         by_class = PauseKind.for_side_effect(act.side_effect)
         if by_class is not None and act.approval is None:

@@ -100,3 +100,91 @@ def column_for(value: Any, param: str, options: Sequence[Any], rows: Sequence[Ro
         return next(iter(held)) if len(held) == 1 else value
     record = shown[0].get("id")
     return record.value if record is not None else value
+
+
+_EVERY = re.compile(r"(?i)\b(?:all|every|each|both|everything)\b|\b(?:cancel|renew|return|delete|remove|pay|send|book|"
+                    r"archive)\s+(?:my|the|these|those|any)\s+(?:\w+\s+)?\w{3,}[^s\W]s\b")
+_CHEAPEST = re.compile(r"(?i)\b(?:cheapest|lowest[- ]priced?|lowest (?:total|fare|cost|rate))\b")
+_PRICE = re.compile(r"(?i)(?:^|_)(?:price|fare|total|cost)(?:_|$)|^(?:price|fare|total|cost)")
+
+
+def one_asked(goal: str) -> bool:
+    """The goal asks for one thing done, so a loop that writes stops at the first row it reaches."""
+
+    return _EVERY.search(goal) is None
+
+
+def in_question(goal: str, rows: Sequence[Row], dates: Sequence[str] = ()) -> list[int]:
+    """The rows a single write may be about, best first: the ones the goal states, cheapest first when asked."""
+
+    cheapest = _CHEAPEST.search(goal) is not None
+    stated = None
+    if not _EXTREME.search(goal):
+        stated = stated_rows(goal, rows, dates)
+    elif dates:  # "the cheapest ... on 14 January": only the day narrows; names must not hide the cheapest
+        stated = [i for i, row in enumerate(rows)
+                  if any(isinstance(v.value, str) and v.value.startswith(tuple(dates)) for v in row.values())] or None
+    kept = list(range(len(rows))) if stated is None else list(stated)
+    if cheapest and kept:
+        columns = [name for name, v in rows[kept[0]].items()
+                   if _PRICE.search(name) and isinstance(v.value, (int, float))]
+        if len(columns) == 1 and all(isinstance(rows[i].get(columns[0]) and rows[i][columns[0]].value, (int, float))
+                                     for i in kept):
+            kept.sort(key=lambda i: rows[i][columns[0]].value)
+    return kept
+
+
+_SERIES = re.compile(r"^(.*\D)\d{1,2}$")
+_WHOLE = re.compile(r"(?i)\b(?:all|every|whole|full|entire)\b")
+
+
+def whole_series(goal: str, fields: Sequence[str], held: Sequence[str]) -> list[str]:
+    """Every column of one numbered series (``m_01`` .. ``m_12``) when the goal asks for all of it and the
+    plan named only some; else ``fields`` as they are."""
+
+    stems = {found.group(1) for name in fields if (found := _SERIES.match(name))}
+    if len(stems) != 1 or len(fields) < 2 or not all(_SERIES.match(n) for n in fields) or not _WHOLE.search(goal):
+        return list(fields)
+    stem = next(iter(stems))
+    every = sorted((n for n in held if (found := _SERIES.match(n)) and found.group(1) == stem),
+                   key=lambda n: int(n[len(stem):]))
+    return every if set(fields) <= set(every) else list(fields)
+
+
+_NTH = re.compile(r"(?i)\b(?:item|line|entry|step|point)\s+(?:number\s+|#\s*)?(\d{1,3})\b")
+_NUMBERED = re.compile(r"(?m)^[ \t]*(\d{1,3})[.)][ \t]+(\S.*?)[ \t\r]*$")
+
+
+def numbered_entry(goal: str, text: str) -> str | None:
+    """Line ``N`` of a numbered list in ``text`` when the goal asks for "item N"; None when it does not."""
+
+    asked = _NTH.search(goal)
+    if asked is None:
+        return None
+    found = [body for number, body in _NUMBERED.findall(text) if int(number) == int(asked.group(1))]
+    return found[0] if len(found) == 1 else None
+
+
+_COUNT = re.compile(r"(?i)\ball (?:twelve|12) months\b")
+_QUANTITY = re.compile(r"^\s*(-?\d+(?:\.\d+)?)\s*(?:[A-Za-z]{1,4}|%)?\s*$")
+
+
+def stated_count(goal: str) -> int | None:
+    """How many entries the goal says there are to add ("all twelve months")."""
+
+    return 12 if _COUNT.search(goal) else None
+
+
+def quantities(rows: Sequence[Row]) -> list[dict[str, Any]] | None:
+    """The one column of figures written with a unit ("287 GB"), as numbers; None unless exactly one is."""
+
+    found = {}
+    for name in rows[0] if rows else ():
+        cells = [row[name] for row in rows if name in row]
+        read = [m for c in cells if (m := _QUANTITY.match(str(c.value)))]
+        if len(read) == len(rows):
+            found[name] = [c.evolve(value=float(m.group(1))) for c, m in zip(cells, read, strict=True)]
+    if len(found) != 1:
+        return None
+    name, values = next(iter(found.items()))
+    return [{name: value} for value in values]

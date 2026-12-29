@@ -54,7 +54,7 @@ from .resolve.admission import ServerAdmissions
 from .resolve.template import TrafficTemplater
 from .safety.effects import EffectClassifier
 from .safety.gate import CommitGate
-from .safety.policy import HydraPolicy
+from .safety.policy import ApprovalMode, HydraPolicy
 from .safety.vault import HANDLE_PREFIX, Vault, protect_goal
 from .schema import (AnswerTemplate, CallOp, Caller, Capability, DoneOp, ExpiredPause, FormFactor, Grant, LiteralValue,
                      IdentityMode, PauseRecord, PlanProgram, RunResult, SiteProfile, SourcePolicy, UnknownCapability)
@@ -188,7 +188,10 @@ class Hydra:
                  allow: AllowList | None = None, person: PauseChannel | None = None,
                  on_event: Callable[[Event], None] | None = None, today: date | None = None,
                  sessions: SignIns | None = None, screen: FormFactor = FormFactor.WIDE,
-                 person_browser: str | None = None, gate: CommitGate | None = None) -> None:
+                 person_browser: str | None = None, gate: CommitGate | None = None,
+                 approvals: ApprovalMode = "all") -> None:
+        #: which writes ask the person: "all", or "payments" only. Set here by the program, never by a run
+        self.approvals: ApprovalMode = approvals
         self.gate = gate
         self.model = model
         self.store_path = store_path
@@ -226,7 +229,7 @@ class Hydra:
         self._upkeep = (stop, asyncio.create_task(self.kernel.maintain(stop)))
         gate = self.gate or CommitGate()  # one gate for egress and executor, so only an armed request is sent
         classifier = EffectClassifier()
-        policy = HydraPolicy(clock=clock, grants=self._grant_of)
+        policy = HydraPolicy(clock=clock, grants=self._grant_of, approvals=self.approvals)
         await self.refresh_grants()
         self.egress = HttpEgress(allow=self.allow, gate=gate, limiter=self.kernel.rates, clock=clock,
                                  vault=self.sessions.vault)

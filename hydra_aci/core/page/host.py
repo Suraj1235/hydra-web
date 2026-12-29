@@ -25,6 +25,8 @@ import os
 import re
 import shutil
 import signal
+import subprocess
+import sys
 import tempfile
 import uuid
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -603,17 +605,22 @@ class ChromiumHost:
             if self._own_proxy is not None:
                 await self._own_proxy.close()
                 self._own_proxy = None
-        for pid in self.processes():  # anything that ignored the close
+        stop = signal.SIGTERM  # Windows has no SIGKILL; there this ends a process outright
+        if sys.platform != "win32":
+            stop = signal.SIGKILL
+        for pid in await asyncio.to_thread(self.processes):  # anything that ignored the close
             logger.warning("killing leftover browser process %d", pid)
-            with contextlib.suppress(ProcessLookupError, PermissionError):
-                os.kill(pid, signal.SIGKILL)
+            with contextlib.suppress(OSError):
+                os.kill(pid, stop)
         if self._scratch is not None:
             shutil.rmtree(self._scratch, ignore_errors=True)
             self._scratch = None
 
     def processes(self) -> list[int]:
-        """Live processes carrying this host's marker (Linux)."""
+        """Live processes carrying this host's marker."""
 
+        if sys.platform != "linux":
+            return _listed_processes(self.marker)
         found: list[int] = []
         proc = Path("/proc")
         if not proc.is_dir():
@@ -630,6 +637,27 @@ class ChromiumHost:
             if marker in command and status.rsplit(")", 1)[-1].split()[0] != "Z":
                 found.append(int(entry.name))
         return found
+
+
+def _listed_processes(marker: str) -> list[int]:
+    """The same without /proc (macOS, Windows), from the system's process list."""
+
+    if sys.platform == "win32":  # $PID is the asking shell, whose own command line holds the marker
+        query = ("Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and "
+                 f"$_.CommandLine -like '*{marker}*' }} | ForEach-Object ProcessId")
+        command = ["powershell", "-NoProfile", "-NonInteractive", "-Command", query]
+    else:
+        command = ["ps", "-axww", "-o", "pid=,stat=,command="]
+    try:
+        listing = subprocess.run(command, capture_output=True, text=True, errors="replace",
+                                 timeout=30, check=True).stdout
+    except (OSError, subprocess.SubprocessError) as error:
+        logger.warning("cannot list browser processes: %s", type(error).__name__)
+        return []
+    if sys.platform == "win32":
+        return [int(line) for line in listing.split() if line.isdigit()]
+    rows = (line.split(None, 2) for line in listing.splitlines())
+    return [int(row[0]) for row in rows if len(row) == 3 and marker in row[2] and not row[1].startswith("Z")]
 
 
 def _write_private(path: Path, state: Any) -> None:

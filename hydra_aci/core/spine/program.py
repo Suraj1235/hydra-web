@@ -24,7 +24,8 @@ from ..schema import (ArgValue, FRESHNESS_WINDOWS_S, ActionSummary, BudgetExhaus
                       SubOp, TaskState, TimedValue, VarRef, Verb, Verdict, WriteState, jsonable, site_key, site_names)
 from .aggregate import TOTALS, column, total
 from .ask import answer_for, open_card
-from .choice import column_for, none_named, one_day, stated_rows
+from .choice import (column_for, in_question, none_named, one_asked, one_day, quantities, stated_count,
+                     stated_rows, whole_series)
 from .context import approve, checkpoint, context_for, emit, identity_of, keep_evidence, origins_of, page_for
 from .forms import commit_capability, step_bindings, step_expectation
 from .interfaces import Meter, SpineConfig, SpineDeps, StallCounts
@@ -36,7 +37,7 @@ from .textread import SPAN_CHARS, listed, lookup, needs_reading, passage, scalar
 from .state import Abandoned, Cancelled, Pending, RunState, Stalled, Stop, Suspended
 from .together import AllOrNone
 from .values import (Cell, Result, Unbound, bind_args, describe_condition, digest, evaluate, page_digest, resolve,
-                     show)
+                     show, rows_name)
 from .writes import Writes
 
 PICK_OPTIONS = 20
@@ -148,6 +149,7 @@ class ProgramRunner:
         self.together = AllOrNone(self)
 
     # --- entry ---------------------------------------------------------------
+        self._acted = 0  # writes sent or declined so far
 
     async def run(self, node_id: str, meter: Meter, program: PlanProgram) -> None:
         """Run ``program`` in ``node_id``; finished operations are replayed from the journal."""
@@ -485,6 +487,8 @@ class ProgramRunner:
             await self.together.write(op, capability, key, scope, node_id, meter, args)
             return
         done = await self.writes.perform(self.state, key, node_id, meter, capability, args)
+        if done.state not in (WriteState.PREPARED, WriteState.FAILED):
+            self._acted += 1
         if done.state is WriteState.CONFIRMED and op.bind:
             scope[op.bind] = self._confirmed(done.evidence, capability)
         await self._after_step(key, node_id, meter, digest([capability.id, key]), done.state.value,
@@ -592,12 +596,17 @@ class ProgramRunner:
             expect = op.question.expect.lower()
             wanted = scalar_type(expect)
             single = next(iter(cell.values())) if isinstance(cell, dict) and len(cell) == 1 else cell  # one document
-            if len(result.rows) == 1 and not op.question.also and expect not in TOTALS \
+            # "observe r1 : Rooms" names the list itself: no row is picked from it
+            whole = bool(result.rows) and not op.question.also and op.question.question is None \
+                and self._looped(op.bind) and self._the_list(expect, result)
+            if len(result.rows) == 1 and not whole and not op.question.also and expect not in TOTALS \
                     and expect != "count" and not _LISTY.match(expect):
                 result.values, result.rows = result.rows[0], []  # one record was asked for, not a list
             if expect in TOTALS:
-                more = [resolve_or_empty(ref, scope) for ref in op.question.also]
-                result = await self._total(op, node_id, [result, *(self._as_result(c, None) for c in more)])
+                refs = self._series([of, *op.question.also], scope)
+                more = [resolve_or_empty(ref, scope) for ref in refs[1:]]
+                lists = [result, *(self._as_result(c, None) for c in more)]
+                result = await self._total(op, node_id, self._paged(refs, scope) or lists)
             elif op.question.also:
                 result = await self._pick_across(op, key, node_id, meter, scope, [of, *op.question.also])
             elif result.timed() and (expect == "count" or wanted in ("integer", "number")
@@ -608,7 +617,7 @@ class ProgramRunner:
             elif isinstance(single, TimedValue) and isinstance(single.value, str) and "\n" in single.value.strip() \
                     and _wants_list(expect, op.question.question or self.state.goal):
                 result = await self._read_list(op, key, node_id, meter, single)
-            elif len(result.rows) > 1 and not _LISTY.match(expect):
+            elif len(result.rows) > 1 and not whole and not _LISTY.match(expect):
                 result = await self._pick(op, key, node_id, meter, result)
                 if wanted and _is_record(result, op.question.question or self.state.goal):
                     result = await self._read_record(op, key, node_id, meter, result, wanted)
@@ -620,6 +629,41 @@ class ProgramRunner:
         self.state.journal.record(key, result, kind="observe", stage="done", verdict=Verdict.PASSED.value)
         await self._after_step(key, node_id, meter, digest(["observe", key]),
                                digest([plain_row(v) for v in result.timed()]), progressed=not result.empty)
+
+    def _looped(self, bind: str) -> bool:
+        """Does a loop walk what ``bind`` holds? Otherwise the plan reads one row's fields from it."""
+
+        return self.state.program is not None and any(isinstance(op, ForEachOp) and op.over.name == bind
+                                                      for _, op in self.state.program.walk())
+
+    def _the_list(self, expect: str, result: Result) -> bool:
+        command = self.state.commands.get(result.capability or "")
+        names = [rows_name(result.rows) or "", command.op_key.entity.lower() if command else ""]
+        return any(expect == (n if n.endswith("s") else f"{n}s") for n in names if n and n != "items")
+
+    def _series(self, refs: list[VarRef], scope: Scope) -> list[VarRef]:
+        """A total over some columns of one numbered series, when all of it was asked, takes every column."""
+
+        first = refs[0]
+        if any(r.name != first.name or len(r.path) != 1 or not isinstance(r.path[0], str) for r in refs) \
+                or (result := scope.get(first.name)) is None:
+            return refs
+        fields = [str(r.path[0]) for r in refs]
+        held = list(result.values or (result.rows[0] if len(result.rows) == 1 else {}))
+        every = whole_series(self.state.goal, fields, held)
+        return refs if every == fields else [VarRef(name=first.name, path=(name,)) for name in every]
+
+    def _paged(self, refs: list[VarRef], scope: Scope) -> list[Result] | None:
+        """The rows' own column, when a series of fields holds fewer entries than the goal counts and the
+        list holds them all (a paged table whose first page also reads as named figures)."""
+
+        asked = stated_count(self.state.goal)
+        result = scope.get(refs[0].name)
+        if asked is None or result is None or len(refs) >= asked or len(result.rows) != asked \
+                or not all(len(r.path) == 1 and r.name == refs[0].name and r.path[0] in result.values for r in refs):
+            return None
+        rows = quantities(result.rows)
+        return None if rows is None else [Result(rows=rows, capability=result.capability)]
 
     async def _total(self, op: ObserveOp, node_id: str, lists: Sequence[Result]) -> Result:
         """Add up one column of each list in code and record how (§14.6.3)."""
@@ -638,6 +682,10 @@ class ProgramRunner:
             parts.append(total(rows, name))
             cells += [row[name] for row in rows]
             names.append(name)
+        asked = stated_count(self.state.goal)
+        if asked is not None and len(cells) < asked:
+            self._drop(node_id, f"the goal counts {asked} figures and only {len(cells)} were added")
+            return Result(capability=result.capability)
         summed = round(sum(p[0] for p in parts), 6)
         summed = int(summed) if summed == int(summed) else summed
         records = tuple(dict.fromkeys(r for p in parts for r in p[1]))
@@ -1000,10 +1048,17 @@ class ProgramRunner:
         if independent and len(items) > 1:
             await self._fan_out(calls, path, loop_key, scope, node_id, meter, op.item, items)
             return False
+        once = bool(self._write_names(op.body)) and one_asked(self.state.goal)
+        if once and items and all(item.values for item in items):  # which row first: as the goal states
+            rows = [item.values for item in items]
+            items = [items[i] for i in in_question(self.state.goal, rows, one_day(self.state.inputs))]
+        acted = self._acted
         for index, item in enumerate(items):
             scope[op.item] = item
             if await self._block(op.body, f"{path}.body", f"{loop_key}#{index}", scope, node_id, meter):
                 return True
+            if once and self._acted > acted:  # sent or declined: the next row would be a second one
+                break
         return False
 
     def _items(self, cell: Cell, source: Result | None, name: str) -> list[Result]:

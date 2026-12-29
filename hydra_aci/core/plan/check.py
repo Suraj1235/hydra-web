@@ -60,6 +60,7 @@ _PROPER_NAME = re.compile(r"\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+\b")
 _QUOTED = re.compile(r"(?<![a-zA-Z])['\"\u2018\u201c][A-Z0-9][^'\"\u2019\u201d\n]{1,80}['\"\u2019\u201d](?![a-zA-Z])")
 _RANKED = re.compile(r"(?<![a-z])(?:highest|lowest|most expensive|least expensive|biggest|largest|smallest)(?![a-z])")
 _DISPLAY_NAME = re.compile(r"[A-Z][a-z]+(?: [A-Za-z]+)*")
+_ISO_DAY = re.compile(r"\d{4}-\d{2}-\d{2}")  # "to" beside a day is the range's end
 _SUM_ALL = re.compile(r"(?<![a-z])all (?:of )?(?:my |the )?(?:\d{4} )?(?:[a-z]+ )?[a-z-]+s(?![a-z])")
 _LIST_ALL = re.compile(r"(?<![a-z])list (?:all|every)(?![a-z])")
 _COUNTED = re.compile(r"how (?:many|much) ([a-z]+)")
@@ -809,7 +810,7 @@ class Checker:
     def goal_argument(self, param: Any, ref: GoalRef, capability: Capability, path: str) -> Any:
         value = self.goal_value(ref.key)
         if (value is not None and capability.side_effect.is_write and concept(param.name) in _ADDRESSEES
-                and not self.names_someone(param, ref.key)):
+                and not self.names_someone(param, ref.key) and not _ISO_DAY.fullmatch(str(value))):
             self.find(path, "source_policy", f"goal.{ref.key} is not who {capability.name} goes to; write the name "
                       "or address exactly as the goal does, or pause clarification")
             return ref
@@ -981,6 +982,15 @@ class Checker:
         return any(value == v or isinstance(v, str) and isinstance(value, str) and fold(v) == fold(value)
                    for v in self.values.values())
 
+    def listed(self, ref: VarRef) -> bool:
+        """Does the reference name a whole list (every row of it would be written out)?"""
+
+        schema = self.state.env[ref.name].schema
+        if not schema:
+            return False
+        found, problem = walk(schema, ref.path)
+        return not problem and found is not None and "array" in types_of(found)
+
     def composed(self, param: Any, value: str, path: str) -> Any:
         """A text with ``{result.field}`` parts is composed by the model: allowed only
         where the parameter takes the model's choice, and shown on the pause card."""
@@ -994,6 +1004,9 @@ class Checker:
                 self.state.referenced.add(ref.name)
                 if ref.name not in self.state.env:
                     self.find(path, "unbound_ref", self.unbound(ref.name))
+                elif self.listed(ref):
+                    self.find(path, "expression", f"{_ref(ref.name, ref.path)} is a list, not text to send; for a "
+                              f"total use `t = observe {ref.name} : total` first and write {{t}}")
         if param.source_policy is not SourcePolicy.MODEL_CHOICE:
             self.find(path, "source_policy", f"{param.name} cannot be composed text; use goal.<name>")
         return LiteralValue(value=value.replace("{$", "{"), policy=SourcePolicy.MODEL_CHOICE)

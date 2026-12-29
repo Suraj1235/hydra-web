@@ -45,6 +45,12 @@ def add_arguments(run_parser: argparse.ArgumentParser) -> None:
     group.add_argument("--store", metavar="PATH", help="With --core: the store file (default: your data folder).")
     group.add_argument("--no-input", action="store_true",
                        help="With --core: never wait for you; exit needs-confirmation or needs-auth with the pause id.")
+    _approvals_argument(group)
+
+
+def _approvals_argument(parser: Any) -> None:
+    parser.add_argument("--approvals", choices=("payments", "all"), default="payments",
+                        help="Which changes ask you: payments (default; and a command's first use) or all.")
 
 
 def add_resume_arguments(resume_parser: argparse.ArgumentParser) -> None:
@@ -57,6 +63,7 @@ def add_resume_arguments(resume_parser: argparse.ArgumentParser) -> None:
                                help="The hand-written plan the run used (wiring checks only).")
     resume_parser.add_argument("--allow-private", action="append", default=[], metavar="CIDR")
     resume_parser.add_argument("--json", action="store_true", help="Emit a single JSON object.")
+    _approvals_argument(resume_parser)
 
 
 def _addresses(goal: str) -> list[str]:
@@ -188,7 +195,7 @@ async def _drive(args: argparse.Namespace, model: Any, allow: Any, person: Any,
     try:
         async with api.Hydra(model, store_path=args.store, allow=allow, person=person,
                              on_event=None if args.json else progress, sessions=sessions,
-                             person_browser=args.my_browser) as hydra:
+                             person_browser=args.my_browser, approvals=args.approvals) as hydra:
             result = await call(hydra)
             report = await _report(hydra, result, args.store)
     finally:
@@ -244,6 +251,8 @@ async def resume_core(args: argparse.Namespace) -> int:
     async with SqliteStore(args.store) as store:
         task = await store.get_task(record.task)
     named: list[str] = []
+    if record.card.asked_by.outside:  # the server's mode is not stored, so a caller's run asks for every change
+        args.approvals = "all"
     if record.card.asked_by.outside:  # a caller's run goes on without your sign-ins, whoever finishes it (§20.5.6)
         from ..core.access.signin import SignIns
         from ..core.safety.vault import Vault

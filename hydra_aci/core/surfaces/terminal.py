@@ -176,6 +176,8 @@ class TerminalPerson:
         return True
 
     def _drop_typeahead(self) -> None:
+        if sys.platform == "win32":  # no termios there
+            return
         try:
             import termios
 

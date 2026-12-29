@@ -26,7 +26,7 @@ from ..ports import (ActRequest, BoundArg, Clock, CommandStore, CommitResult, Ev
 from ..safety import GuardedRequest, compare
 from ..schema import (AccountRef, ActionSummary, Approval, ArgSource, Capability, CapabilityCall, DescriptorState,
                       EffectEntry, EffectState, Evidence, Expectation, FreshnessClass, GoalRef, HumanStep, LeaseState, LiteralValue,
-                      Observation, OfferLevel, OperationVerb, PauseReason, PauseRecord, PauseState, SecretRef,
+                      Observation, OfferLevel, OperationVerb, PauseCard, PauseReason, PauseRecord, PauseState, SecretRef,
                       SideEffect, SourcePolicy, SourceRef, TimedValue, VarRef, Verb, Verdict, WebMcpBinding, WriteState,
                       commit_decision, constants, jsonable, origin_of, thaw_json)
 from .approvals import ApprovalDesk
@@ -370,9 +370,10 @@ class HydraWriter:
         return replace(fresh, card=with_previous(fresh.card, prepared.card))
 
     def needs_pause(self, prepared: Prepared, context: ExecutionContext) -> PauseReason | None:
-        """Which pause this write takes; None only for a validated reversible write from the person."""
+        """Which pause this write takes; None for a validated reversible write from the person, or one the
+        approval mode waives."""
 
-        return self._reason(prepared.capability, prepared.args, context, prepared.warnings)
+        return self._reason(prepared.capability, prepared.args, context, prepared.warnings, prepared.card)
 
     async def ask_person(self, prepared: Prepared, context: ExecutionContext, *,
                          timeout_s: float = constants.PAUSE_WAIT_S) -> tuple[Approval | None, PauseState]:
@@ -457,7 +458,9 @@ class HydraWriter:
                     capability.op_key.verb not in _CREATING
                     or self._like(expected_fields(visible, _quoted(fresh)), done.record)):
                 return await self._done_elsewhere(item, context, done)
-        decision = self.policy.check_act(self._act(capability, args, context, approval=approval))
+        act = self._act(capability, args, context, approval=approval)
+        decision = self.policy.check_act(act, waived=self.policy.waives(
+            capability, validated=act.validated, args=args, card=item.card))
         if decision.outcome != "allow":
             state = WriteState.PREPARED if decision.outcome == "pause" else WriteState.FAILED
             return CommitResult(state, detail=f"nothing sent: {decision.reason}")
@@ -741,16 +744,18 @@ class HydraWriter:
                           validated=validated, read_origins=read, write_origins=write)
 
     def _reason(self, capability: Capability, args: Mapping[str, BoundArg], context: ExecutionContext,
-                warnings: tuple[str, ...]) -> PauseReason | None:
+                warnings: tuple[str, ...], card: PauseCard | None = None) -> PauseReason | None:
         act = self._act(capability, args, context, approval=None)
-        decision = self.policy.check_act(act)
+        waived = self.policy.waives(capability, validated=act.validated, args=args, card=card)
+        decision = self.policy.check_act(act, waived=waived)
         if decision.outcome == "pause" and decision.pause is not None:
             return decision.pause
-        declared = self.policy.pause_for(capability, validated=act.validated, asked_by=context.asked_by)
+        declared = None if waived else self.policy.pause_for(capability, validated=act.validated,
+                                                             asked_by=context.asked_by)
         if declared is not None:
             return declared
-        if warnings or capability.side_effect is not SideEffect.REVERSIBLE or any(
-                a.source is SourcePolicy.MODEL_CHOICE for a in args.values()):
+        if warnings or not waived and (capability.side_effect is not SideEffect.REVERSIBLE or any(
+                a.source is SourcePolicy.MODEL_CHOICE for a in args.values())):
             return PauseReason.UNVALIDATED_ACT
         return None
 

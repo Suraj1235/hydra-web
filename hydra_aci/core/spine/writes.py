@@ -238,8 +238,11 @@ class Writes:
         capability, args = prepared.capability, prepared.args
         now = self.deps.clock.now()
         validated = is_validated(capability, now)
-        reason = self.deps.policy.pause_for(capability, validated=validated, asked_by=state.options.asked_by)
-        decision = self.deps.policy.check_act(self._act(state, capability, args, validated, origins_of(state, capability)))
+        waived = self.deps.policy.waives(capability, validated=validated, args=args, card=prepared.card)
+        reason = None if waived else self.deps.policy.pause_for(capability, validated=validated,
+                                                                asked_by=state.options.asked_by)
+        decision = self.deps.policy.check_act(
+            self._act(state, capability, args, validated, origins_of(state, capability)), waived=waived)
         if decision.outcome == "refuse":
             return await self._finish(state, key, node_id, capability, WriteDone(
                 WriteState.FAILED, prepared.intent_id, f"refused: {decision.reason}"))
@@ -253,12 +256,15 @@ class Writes:
         if over and over[1]:
             return await self._finish(state, key, node_id, capability, WriteDone(
                 WriteState.FAILED, prepared.intent_id, f"{over[0]}; nothing was sent"))
-        reason = reason or state.required_pause.get(key)  # a pause the plan asks for is never dropped
+        planned = state.required_pause.get(key)
+        if waived and planned in (PauseReason.SEND, PauseReason.DESTRUCTIVE, PauseReason.IDENTITY):
+            planned = None  # the check's class pause, which the person's approval mode waives
+        reason = reason or planned  # otherwise a pause the plan asks for is never dropped
         if over:
             reason = reason or PauseReason.UNVALIDATED_ACT  # never sent without the person seeing both figures
         if reason is None and (changed or state.options.show_plan_before_write or not (
-                state.options.asked_by.is_person and capability.side_effect is SideEffect.REVERSIBLE and validated)):
-            reason = PauseReason.UNVALIDATED_ACT  # only a validated reversible write of the person's skips the pause
+                waived or state.options.asked_by.is_person and capability.side_effect is SideEffect.REVERSIBLE and validated)):
+            reason = PauseReason.UNVALIDATED_ACT  # else only a validated reversible write of the person's skips it
         return Made(prepared, reason, tuple(earlier), over[0] if over else None)
 
     async def offer(self, state: RunState, key: str, node_id: str, meter: Meter, made: Made, *,
@@ -434,9 +440,12 @@ class Writes:
                 WriteState.FAILED, prepared.intent_id, "the approval expired; nothing was sent"))
         if await self.deps.store.effect_by_intent(prepared.intent_id) is not None:
             return await self._reconcile(state, key, node_id, meter, prepared)
-        final = self.deps.policy.check_act(self._act(state, prepared.capability, prepared.args,
-                                                     is_validated(prepared.capability, now),
-                                                     origins_of(state, prepared.capability), approval))
+        validated = is_validated(prepared.capability, now)
+        final = self.deps.policy.check_act(
+            self._act(state, prepared.capability, prepared.args, validated, origins_of(state, prepared.capability),
+                      approval),
+            waived=self.deps.policy.waives(prepared.capability, validated=validated, args=prepared.args,
+                                           card=prepared.card))
         if final.outcome != "allow":
             return await self._finish(state, key, node_id, prepared.capability, WriteDone(
                 WriteState.FAILED, prepared.intent_id, f"refused at commit: {final.reason}"))

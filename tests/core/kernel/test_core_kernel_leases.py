@@ -96,24 +96,23 @@ async def test_a_waiter_that_stops_asking_loses_its_place(kernel: SqliteKernel, 
 @pytest.mark.parametrize("attended,cap", [(True, s.constants.LEASE_WAIT_ATTENDED_S),
                                           (False, s.constants.LEASE_WAIT_UNATTENDED_S)])
 async def test_waiting_ends_at_the_cap_naming_the_holder(store: SqliteStore, clock: FakeClock,
-                                                         sink: RecordingSink, attended: bool, cap: float) -> None:
+                                                         sink: RecordingSink, attended: bool, cap: float,
+                                                         monkeypatch: pytest.MonkeyPatch) -> None:
     """SPN-100: 30 minutes attended, 6 hours unattended."""
 
     kernel = SqliteKernel(store, events=sink, poll_s=60)
     await kernel.leases.try_acquire(account(), "holder", attended=True)
     clock_before = clock.monotonic()
+    advance = clock.sleep
 
-    async def keep_holding() -> None:
-        while True:
-            await asyncio.sleep(0.001)
-            await kernel.leases.renew(account(), "holder")
+    async def keep_holding(seconds: float) -> None:
+        # The holder renews while the waiter sleeps, however slow the disk is.
+        await kernel.leases.renew(account(), "holder")
+        await advance(seconds)
 
-    renewer = asyncio.create_task(keep_holding())
-    try:
-        with pytest.raises(LeaseWaitTimeout, match="task holder has held it since") as failure:
-            await kernel.leases.acquire(account(), "waiter", attended=attended)
-    finally:
-        renewer.cancel()
+    monkeypatch.setattr(clock, "sleep", keep_holding)
+    with pytest.raises(LeaseWaitTimeout, match="task holder has held it since") as failure:
+        await kernel.leases.acquire(account(), "waiter", attended=attended)
     assert failure.value.holder is not None and failure.value.holder.task == "holder"
     assert cap <= clock.monotonic() - clock_before <= cap + 120
     assert [e.type.value for e in sink.events] == ["wait"] and "shop.example" in sink.events[0].line
@@ -225,7 +224,9 @@ async def test_attended_transactions_do_not_take_from_each_other(kernel: SqliteK
     a, b = account("a.example"), account("b.example")
     await kernel.leases.try_acquire(b, "other", attended=True)
     first = asyncio.create_task(kernel.leases.acquire_all([a, b], "t1", attended=True))
-    await asyncio.sleep(0.05)
+    async with asyncio.timeout(5):  # t1 holds a before t2 asks, however slow the disk is
+        while await kernel.leases.holder(a) is None:
+            await asyncio.sleep(0.01)
     second = asyncio.create_task(kernel.leases.acquire_all([a], "t2", attended=True))
     await asyncio.sleep(0.05)
     assert (await kernel.leases.holder(a)).task == "t1" and not second.done()

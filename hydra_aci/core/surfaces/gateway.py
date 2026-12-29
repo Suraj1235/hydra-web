@@ -30,6 +30,7 @@ from ..model.providers import ModelError
 from ..net.addresses import AllowList
 from ..ports import ModelProvider, RunOptions
 from ..safety.vault import Vault
+from ..safety.policy import ApprovalMode
 from ..schema import (Caller, Capability, FormBinding, Grant, HydraError, OfferLevel, PauseReason, PauseRecord,
                       PauseState, RunResult, RunStatus, Trust, schema_errors, site_key)
 from ..store.clock import SystemClock
@@ -101,7 +102,8 @@ class Gateway:
 
     def __init__(self, model: ModelProvider, *, store_path: Path | str | None = None,
                  grants: Sequence[Grant] = (), person: PagePerson | None = None,
-                 allow_private: Sequence[str] = (), person_browser: str | None = None) -> None:
+                 allow_private: Sequence[str] = (), person_browser: str | None = None,
+                 approvals: ApprovalMode = "all") -> None:
         self._opened = AllowList.of(*allow_private)  # networks the person opened for every caller
         allow = self._allowing(grants)
         self.person = person or PagePerson()
@@ -109,7 +111,7 @@ class Gateway:
         # No sign-in of the person's is ever loaded: a caller reads public pages only (§20.5.6).
         # With ``person_browser``, only what runs as the person goes there: a write they approve.
         self.hydra = Hydra(model, store_path=store_path, allow=allow, person=self.person, sessions=SignIns(Vault()),
-                           person_browser=person_browser)
+                           person_browser=person_browser, approvals=approvals)
 
     def _allowing(self, grants: Sequence[Grant]) -> AllowList:
         """The private destinations these grants name, and the networks the person opened."""

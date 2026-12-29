@@ -362,6 +362,8 @@ def classify(text: str, hint: str, mark: str) -> list[tuple[str, Any]]:
     if _TIME.match(text):
         return [(hint or "time", text)]
     if _NUMBER.match(text):
+        if re.search(r"version|release", hint or ""):
+            return [(hint, text)]  # 3.10 is not 3.1
         value = _number(text)
         return [] if value is None or (len(text) > 1 and text.startswith("0") and "." not in text) \
             else [(hint or "number", value)]

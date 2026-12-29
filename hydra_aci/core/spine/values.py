@@ -75,7 +75,7 @@ def _row(row: dict[str, TimedValue], path: Sequence[int | str]) -> Cell:
     return _into(row[head], rest)
 
 
-def _rows_name(rows: Sequence[Mapping[str, TimedValue]]) -> str | None:
+def rows_name(rows: Sequence[Mapping[str, TimedValue]]) -> str | None:
     """The list's own name in the response: the executor names each cell ``books[0].title``."""
 
     first = next(iter(rows[0].values()), None) if rows else None
@@ -101,7 +101,7 @@ def lookup(result: Result, path: Sequence[int | str]) -> Cell:
         return _row(result.rows[head], rest)
     if head in result.values:
         return _into(result.values[head], rest)
-    if result.rows and (head in _ROW_NAMES or head == _rows_name(result.rows)):
+    if result.rows and (head in _ROW_NAMES or head == rows_name(result.rows)):
         return lookup(Result(rows=result.rows), rest) if rest else result.rows
     if len(result.rows) == 1:
         return _row(result.rows[0], path)
@@ -194,10 +194,27 @@ def _composes(text: str) -> bool:
         return False
 
 
+_ADDED = re.compile(r"\{[A-Za-z_][\w.\[\]]*\}(?:\s*\+\s*\{[A-Za-z_][\w.\[\]]*\})+")
+
+
+def _added(text: str, env: Mapping[str, Result], inputs: Mapping[str, Any]) -> str:
+    """``{a} + {b}`` of two figures, added in code: the text is to carry the total, not the sum's terms."""
+
+    def add(match: re.Match[str]) -> str:
+        parts = [fill_template(part, env, inputs, "").values for part in re.findall(r"\{[^{}]+\}", match[0])]
+        figures = [p[0].value for p in parts if len(p) == 1 and isinstance(p[0].value, (int, float))]
+        if len(figures) != len(parts):
+            return match[0]
+        total = round(sum(figures), 6)
+        return str(int(total) if total == int(total) else total)
+
+    return _ADDED.sub(add, text)
+
+
 def _composed(name: str, text: str, env: Mapping[str, Result], inputs: Mapping[str, Any]) -> tuple[str, str | None]:
     """The text with its parts filled from results. Nothing half-filled is ever sent."""
 
-    filled = fill_template(text, env, inputs, "", full=True)
+    filled = fill_template(_added(text, env, inputs), env, inputs, "", full=True)
     if filled.missing:
         raise Unbound(f"{name}: no value for {', '.join(filled.missing)}")
     return filled.text, filled.values[0].evidence if filled.values else None

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import os
+import sys
 from collections.abc import Callable
 from pathlib import Path
 
@@ -76,12 +77,13 @@ async def test_the_key_persists_and_is_private(tmp_path: Path) -> None:
     first = AgentIdentity.load_or_create(path, directory_url=AGENT)
     second = AgentIdentity.load_or_create(path)
     assert first.keyid == second.keyid and first.public_key_info().public_key == second.jwk["x"]
-    assert oct(os.stat(path).st_mode & 0o777) == "0o600"
     assert list(path.parent.iterdir()) == [path]
-    os.chmod(path, 0o644)
-    with pytest.raises(PermissionError):
-        AgentIdentity.load_or_create(path)
-    os.chmod(path, 0o600)
+    if sys.platform != "win32":  # Windows has no owner-only mode bits
+        assert oct(os.stat(path).st_mode & 0o777) == "0o600"
+        os.chmod(path, 0o644)
+        with pytest.raises(PermissionError):
+            AgentIdentity.load_or_create(path)
+        os.chmod(path, 0o600)
     path.write_bytes(b"short")
     with pytest.raises(ValueError):
         AgentIdentity.load_or_create(path)

@@ -43,6 +43,9 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--my-browser", metavar="URL",
                         help="Do the changes you approve in your own running Chrome or Edge, at its debugging "
                              "address (http://127.0.0.1:9222), with your sign-ins there.")
+    parser.add_argument("--approvals", choices=("payments", "all"), default="all",
+                        help="Which of a caller's changes ask you: all (default), or payments and a command's "
+                             "first use.")
     parser.add_argument("--name", default="MCP client", help="What the stdio caller is called on a pause card.")
     parser.add_argument("--compat", action="store_true", help="Serve the first Hydra's tool names instead.")
     parser.add_argument("--http", action="store_true", help="Serve streamable HTTP on this machine, not stdio.")
@@ -152,7 +155,7 @@ async def run_mcp(args: argparse.Namespace) -> int:
                                           store_access=bool(args.store_access))
             grants = [caller_for(args.name, caller.caller_id or "", sites)[1]]
     gateway = Gateway(model, store_path=args.store, grants=grants, allow_private=args.allow_private,
-                      person_browser=args.my_browser)
+                      person_browser=args.my_browser, approvals=args.approvals)
     await gateway.open()
     try:
         tools = CompatTools(gateway) if args.compat else CoreTools(gateway)

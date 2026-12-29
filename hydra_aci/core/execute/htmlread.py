@@ -52,6 +52,18 @@ def _words(text: str) -> list[str]:
     return [w.strip(".,;:!?\"'()") for w in text.casefold().split()]
 
 
+_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+           "november", "december")
+
+
+def _says(text: str, word: str) -> bool:
+    """``word`` is in the row; a month's name also matches a date of that month (``2026-11``)."""
+
+    if word in text:
+        return True
+    return word in _MONTHS and re.search(rf"(?<!\d)(?:19|20)\d\d-{_MONTHS.index(word) + 1:02d}(?!\d)", text) is not None
+
+
 def _keep(rows: Sequence[Mapping[str, Any]], args: Mapping[str, Any], spec: Mapping[str, Any]) -> list[int]:
     """Indexes of the rows that pass the filters, in the order asked for."""
 
@@ -63,7 +75,8 @@ def _keep(rows: Sequence[Mapping[str, Any]], args: Mapping[str, Any], spec: Mapp
             dated = bool(words) and all(_YEAR.fullmatch(w) for w in words)
             texts = {i: " ".join(str(v) for v in rows[i].values() if isinstance(v, str)).casefold() for i in kept}
             # A year can only be judged on a row that shows a date: an undated row is not silently left out of a sum.
-            kept = [i for i in kept if all(w in texts[i] for w in words) or dated and not _YEAR.search(texts[i])]
+            kept = [i for i in kept if all(_says(texts[i], w) for w in words)
+                    or dated and not _YEAR.search(texts[i])]
         elif name.endswith(_SIDES):
             column, below = name.rsplit("_", 1)[0], name.endswith("_below")
             kept = [i for i in kept if isinstance(value := rows[i].get(column), (int, float))

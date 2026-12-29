@@ -147,7 +147,9 @@ async def test_profiles_never_mix_and_a_session_survives_on_disk_privately(
         same = await host.open_page(identity=IdentityMode.PERSON_SESSION, site="shop")
         assert await cookie(agent) == "" and await cookie(other) == "" and await cookie(same) == "sid=person"
     saved = list((tmp_path / "person_session").glob("shop-*.json"))
-    assert len(saved) == 1 and saved[0].stat().st_mode & 0o777 == 0o600
+    assert len(saved) == 1
+    if sys.platform != "win32":  # Windows has no owner-only mode bits
+        assert saved[0].stat().st_mode & 0o777 == 0o600
     async with ChromiumHost(allow=LOOPBACK, profile_dir=tmp_path) as again:
         page = await again.open_page(identity=IdentityMode.PERSON_SESSION, site="shop")
         assert await cookie(page) == "sid=person"

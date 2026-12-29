@@ -14,14 +14,15 @@ from collections.abc import Collection, Mapping, Sequence
 from typing import Any, Protocol, runtime_checkable
 
 from ..ports import BoundArg, EventType, ExecutionContext, RunTrace, Sentence
-from ..schema import (ActionSummary, Answer, Claim, Cost, EffectState, Evidence, FreshnessClass, IllegalTransition,
+from ..schema import (ActionSummary, Answer, CallOp, ForEachOp, IfOp, PlanOp, Claim, Cost, EffectState, Evidence, FreshnessClass, IllegalTransition,
                       KernelUnit, NodeStatus, Observation, PauseRecord, RunFacts, RunResult, RunStatus, Rung,
                       SourceRef, StatusReport, TaskState, TimedValue, Verdict, WriteOutcome, WriteState,
                       compute_status, constants, jsonable)
+from .choice import numbered_entry
 from .context import checkpoint, context_for, emit, keep_evidence
 from .interfaces import SpineConfig, SpineDeps
 from .state import RunState
-from .values import fill_template, show
+from .values import Filled, fill_template, show
 from .writes import Writes
 
 logger = logging.getLogger("hydra_aci.core.spine")
@@ -43,6 +44,76 @@ _TASK_END = {RunStatus.VERIFIED: TaskState.DONE, RunStatus.FAILED: TaskState.FAI
 _NODE_END = {RunStatus.VERIFIED: NodeStatus.DONE, RunStatus.PARTIAL: NodeStatus.PARTIAL,
              RunStatus.UNSURE: NodeStatus.UNSURE, RunStatus.BLOCKED: NodeStatus.BLOCKED,
              RunStatus.FAILED: NodeStatus.FAILED}
+
+
+_REFERENCE = re.compile(r"(?i)\b(?:(booking|order|reservation|payment|confirmation)[ _])?(reference|code|number)\b")
+_SOLE = re.compile(r"\{([A-Za-z_]\w*)\}")
+
+
+def _shown(state: RunState, template: str) -> str:
+    """The plan's answer, made to say what the run got: a write's record, or what was read per row."""
+
+    return _receipt(state, _per_row(state, template))
+
+
+def _per_row(state: RunState, template: str) -> str:
+    """``{r1}`` after reading something for one of r1's rows: the answer is that reading, not the list."""
+
+    sole = _SOLE.fullmatch(template.strip())
+    if sole is None or state.program is None:
+        return template
+    ops = list(state.program.ops)
+    for op in ops:
+        if isinstance(op, ForEachOp) and op.over.name == sole.group(1):
+            read = [c.bind for c in _calls(op.body) if c.bind in state.env
+                    and (cap := state.commands.get(c.cap)) is not None and not cap.side_effect.is_write]
+            if len(set(read)) == 1:
+                return "{" + str(read[0]) + "}"
+    return template
+
+
+def _calls(ops: Sequence[PlanOp]) -> list[CallOp]:
+    out: list[CallOp] = []
+    for op in ops:
+        if isinstance(op, CallOp):
+            out.append(op)
+        elif isinstance(op, IfOp):
+            out += _calls((*op.then, *op.otherwise))
+    return out
+
+
+def _receipt(state: RunState, template: str) -> str:
+    """A confirmed write's reference, when the goal asks for one and the plan's answer does not use the write:
+    "booking_reference=none" after a booking says the opposite of what happened."""
+
+    asked = _REFERENCE.search(state.goal)
+    writes = [bind for bind, result in state.env.items()
+              if (cap := state.commands.get(result.capability or "")) is not None and cap.side_effect.is_write
+              and not result.empty]
+    if asked is None or not writes:
+        return template
+    used = set(re.findall(r"\{\s*([A-Za-z_]\w*)", template))
+    if used & set(writes):
+        return template
+    wanted = [n for n, _ in state.options.answer_fields if _REFERENCE.search(n.replace("_", " "))]
+    fields = wanted or ["_".join(w.lower() for w in asked.groups() if w)]
+    parts = [f"{field}={{{bind}.{name}}}" for bind in writes for field in fields
+             if (name := next((n for n in (field, "reference") if n in state.env[bind].values
+                               or n in state.env[bind].aliases), None))]
+    if not parts:
+        return template
+    reads = used - {"goal"}  # "none", "no slot at {goal.time}": nothing read stands behind it
+    return "; ".join([template, *parts] if reads else parts)
+
+
+def _entries(goal: str, filled: Filled) -> None:
+    """"Item 2" of a numbered note: that line, not the whole note."""
+
+    for index, value in enumerate(filled.values):
+        if isinstance(value.value, str) and (line := numbered_entry(goal, value.value)) is not None:
+            filled.text = filled.text.replace(value.value, line)
+            filled.apart = filled.apart.replace(value.value, line)
+            filled.values[index] = value.evolve(value=line)
 
 
 class Finisher:
@@ -81,7 +152,9 @@ class Finisher:
         if state.dry_run:  # a build commits nothing, so it owes no answer about what a commit returns
             return "a dry run: prepared, nothing sent", [], claims, "", []
         if state.answer_template is not None:
-            filled = fill_template(state.answer_template, state.env, state.inputs, state.goal)
+            template = _shown(state, state.answer_template)
+            filled = fill_template(template, state.env, state.inputs, state.goal)
+            _entries(state.goal, filled)
             for missing in filled.missing:
                 state.dropped.append(f"the answer is missing {missing}")
             claims += [Claim(grounded=False, name=f"a number not in your goal: {n}") for n in filled.invented]

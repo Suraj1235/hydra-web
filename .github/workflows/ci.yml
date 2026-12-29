@@ -68,6 +68,9 @@ jobs:
           python -m pip check
       - name: Install Chromium for the real-browser tests
         run: python -m playwright install --with-deps chromium
+      - name: Add the loopback addresses the tests serve sites on (macOS has only 127.0.0.1)
+        if: runner.os == 'macOS'
+        run: for n in $(seq 2 32); do sudo ifconfig lo0 alias 127.0.0.$n up; done
       - name: Run test suite
         run: python -m pytest tests -q
 

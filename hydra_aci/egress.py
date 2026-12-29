@@ -328,6 +328,11 @@ _NAT64_PREFIXES = (
     ipaddress.ip_network("64:ff9b:1::/48"),
 )
 
+#: Ranges IANA lists as not global that Python 3.11.9 (the last 3.11 with
+#: installers) still calls global. 6to4 (2002::/16) tunnels to the IPv4 address
+#: inside it, private ones included.
+_NOT_GLOBAL = tuple(map(ipaddress.ip_network, ("192.0.0.0/24", "2002::/16", "3fff::/20")))
+
 
 def _embedded_ipv4(
     address: Union[ipaddress.IPv4Address, ipaddress.IPv6Address],
@@ -351,6 +356,8 @@ def _is_public_address(
     embedded = _embedded_ipv4(address)
     if embedded is not None:
         return _is_public_address(embedded)
+    if any(address in network for network in _NOT_GLOBAL):
+        return False
     return bool(
         address.is_global
         and not address.is_loopback

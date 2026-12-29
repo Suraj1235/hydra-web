@@ -249,6 +249,7 @@ async def test_model_calls_and_site_reads_are_capped(store: SqliteStore) -> None
     kernel = SqliteKernel(store, poll_s=0.02)
     peak = {"model": 0, "limited": 0, "read": 0}
     running = dict(peak)
+    filled = {kind: asyncio.Event() for kind in peak}
 
     async def use(kind: str, index: int) -> None:
         holder = f"{kind}{index}"
@@ -258,6 +259,10 @@ async def test_model_calls_and_site_reads_are_capped(store: SqliteStore) -> None
         async with manager:
             running[kind] += 1
             peak[kind] = max(peak[kind], running[kind])
+            if running[kind] >= {"model": 4, "limited": 2, "read": 3}[kind]:
+                filled[kind].set()
+            # A slow disk admits one holder per write: hold until the pool has filled.
+            await asyncio.wait_for(filled[kind].wait(), 10)
             await asyncio.sleep(0.02)
             running[kind] -= 1
 

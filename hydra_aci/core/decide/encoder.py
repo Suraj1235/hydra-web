@@ -104,7 +104,7 @@ def _sha256(path: Path) -> str:
 def _pinned(root: Path, files: tuple[tuple[str, str], ...]) -> Path | None:
     for name, digest in files:
         path = root / name
-        if not path.is_file():
+        if not os.path.isfile(path):  # an unreadable root (/root for another user) has no model
             continue
         if _sha256(path) != digest:
             log.warning("ignoring %s: it does not match its pinned hash", path)

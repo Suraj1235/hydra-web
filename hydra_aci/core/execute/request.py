@@ -172,10 +172,16 @@ def set_path(data: Any, path: str, value: Any) -> Any:
 
 def _url(binding_url: str, values: _Values, params: Sequence[Param], query_overrides: Mapping[str, str]) -> str:
     parts = urlsplit(binding_url)
-    segments = []
+    segments: list[str] = []
     for segment in parts.path.split("/"):
         if _PLACEHOLDER.search(segment):
             filled = values.fill_text(segment, "path", quoted=True)
+            if filled is not _MISSING and filled and _PLACEHOLDER.fullmatch(segment):
+                # A row that names itself by address: this route takes only the part after its own prefix.
+                under = f"{parts.scheme}://{parts.netloc}{'/'.join(segments)}/"
+                if unquote(filled).startswith(under) and (tail := unquote(filled)[len(under):]) and \
+                        not set(tail) & set("/?#"):
+                    filled = quote(tail, safe="")
             if filled is _MISSING or filled == "":
                 raise BuildError(f"the path needs a value for {', '.join(template_placeholders(segment))}")
             if unquote(filled) in (".", ".."):

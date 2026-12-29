@@ -11,6 +11,7 @@ import base64
 import json
 import os
 import stat
+import sys
 from pathlib import Path
 
 import pytest
@@ -95,7 +96,8 @@ def test_the_file_is_private_and_nothing_is_left_behind(tmp_path: Path) -> None:
 
     _bank_vault(path)
 
-    assert _mode(path) == 0o600
+    if sys.platform != "win32":  # Windows has no owner-only mode bits
+        assert _mode(path) == 0o600
     assert sorted(os.listdir(tmp_path)) == ["vault.json"]
 
 
@@ -124,7 +126,8 @@ def test_a_symlinked_vault_stays_a_symlink(tmp_path: Path) -> None:
     _bank_vault(link)
 
     assert link.is_symlink()
-    assert _mode(real) == 0o600
+    if sys.platform != "win32":  # Windows has no owner-only mode bits
+        assert _mode(real) == 0o600
 
 
 def _old_format(value: bytes, key: bytes = KEY) -> str:
@@ -154,7 +157,8 @@ def test_an_old_file_opens_and_is_bound_on_first_load(tmp_path: Path) -> None:
     document = _stored(path)
     assert document["secrets"]["bank_pw"].startswith("v2:")
     assert document["cookies"].startswith("v2:")
-    assert _mode(path) == 0o600
+    if sys.platform != "win32":  # Windows has no owner-only mode bits
+        assert _mode(path) == 0o600
     document["secret_metadata"]["bank_pw"]["domain"] = "evil.test"
     path.write_text(json.dumps(document), encoding="utf-8")
     with pytest.raises(SecretScopeError):

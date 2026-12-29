@@ -99,8 +99,9 @@ def environment(tmp_path: Path, *, browser: bool, screen: bool = True) -> tuple[
 
     bin_dir, opened = tmp_path / "bin", tmp_path / "opened"
     bin_dir.mkdir(exist_ok=True)
-    (bin_dir / "xdg-open").write_text(f'#!/bin/sh\necho "$1" >> "{opened}"\n', encoding="utf-8")
-    (bin_dir / "xdg-open").chmod(0o755)
+    for name in ("xdg-open", "open"):  # what Hydra opens a link with on Linux and on macOS
+        (bin_dir / name).write_text(f'#!/bin/sh\necho "$1" >> "{opened}"\n', encoding="utf-8")
+        (bin_dir / name).chmod(0o755)
     env = {k: v for k, v in os.environ.items() if not k.startswith("HYDRA_") and k not in ("DISPLAY",
                                                                                          "WAYLAND_DISPLAY")}
     env.update(PATH=f"{bin_dir}{os.pathsep}{os.environ['PATH']}", PYTHONPATH=str(ROOT),
@@ -157,6 +158,8 @@ def test_without_a_browser_a_terminal_never_approves_and_resume_neither(server: 
     assert "/approve/" not in program.screen
 
 
+@pytest.mark.skipif(not sys.platform.startswith("linux"),
+                    reason="a macOS runner has a screen and cannot drop it, so Hydra opens a window there")
 def test_a_sign_in_on_a_computer_without_a_screen_stops_with_the_way_to_do_it(server: WorldServer,
                                                                               tmp_path: Path) -> None:
     server.load(WorldConfig(seed=3))

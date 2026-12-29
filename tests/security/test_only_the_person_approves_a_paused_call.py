@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import sys
 import threading
 import urllib.error
 import urllib.request
@@ -474,9 +475,13 @@ def test_the_desktop_opener_gets_the_link_and_a_failure_falls_back(
     from hydra_aci import person_approval
 
     opened = tmp_path / "opened"
-    opener = tmp_path / "xdg-open"
-    opener.write_text(f'#!/bin/sh\nprintf "%s" "$1" > "{opened}"\necho noise\nexit {exit_code}\n')
-    opener.chmod(0o755)
+    if sys.platform == "win32":  # no /bin/sh there: a batch file is the same stand-in
+        opener = tmp_path / "xdg-open.cmd"
+        opener.write_text(f'@echo off\n<nul set /p "=%~1" >"{opened}"\necho noise\nexit {exit_code}\n')
+    else:
+        opener = tmp_path / "xdg-open"
+        opener.write_text(f'#!/bin/sh\nprintf "%s" "$1" > "{opened}"\necho noise\nexit {exit_code}\n')
+        opener.chmod(0o755)
     monkeypatch.setenv("HYDRA_APPROVAL_BROWSER", "1")
     monkeypatch.setenv("DISPLAY", ":0")
     monkeypatch.setattr(person_approval.sys, "platform", "linux")

@@ -4,6 +4,7 @@ the pipeline (browser over CDP, meter, person, secrets, judge) is proved without
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -64,7 +65,8 @@ async def test_the_per_step_agent_reads_signs_in_fills_and_buys_with_consent(tmp
 
 
 @needs_browser
-@pytest.mark.skipif(not Path(browser_use_python()).exists(), reason="browser-use venv is not installed")
+# os.path.exists: under /root, Path.exists raises for every other user instead of saying no.
+@pytest.mark.skipif(not os.path.exists(browser_use_python()), reason="browser-use venv is not installed")
 @pytest.mark.asyncio
 async def test_browser_use_runs_behind_the_same_adapter(tmp_path):
     results = await run_study(

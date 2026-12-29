@@ -388,11 +388,16 @@ class PolicyDecision:
 
 
 class SafetyPolicy(Protocol):
+    def waives(self, capability: Capability, *, validated: bool, args: Mapping[str, BoundArg] | None = None,
+               card: PauseCard | None = None) -> bool:
+        """Whether the person's approval mode lets this write go ahead without a pause."""
+        ...
+
     def pause_for(self, capability: Capability, *, validated: bool, asked_by: Caller) -> PauseReason | None:
         """Which pause this use needs (none for a validated reversible write from the person)."""
         ...
 
-    def check_act(self, act: ActRequest) -> PolicyDecision:
+    def check_act(self, act: ActRequest, *, waived: bool = False) -> PolicyDecision:
         """Capability, side effect, target origin and every value's source against the plan."""
         ...
 

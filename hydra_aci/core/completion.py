@@ -75,6 +75,7 @@ def unfilled(fields: Sequence[tuple[str, str]], values: Sequence[TimedValue], te
 
 _QUANTITY = re.compile(r"(?i)\b(?:how (?:many|much)|number of|what (?:is|are|was)(?: the)? (?:\w+ )?(?:price|cost|stock))\b")
 _FILE = re.compile(r"(?i)^[\w./%-]*\.(?:html?|php|aspx?|jsp)$")
+_MARKUP = re.compile(r"<(?:\?xml|!DOCTYPE|[a-zA-Z][\w:-]*[\s/>])", re.IGNORECASE)
 _ASKS_LINK = re.compile(r"(?i)\b(?:file|page|link|url|address|path)\b")
 
 
@@ -82,6 +83,8 @@ def mismatched(goal: str, values: Sequence[TimedValue]) -> list[str]:
     """Values that are no answer: link text, a file name, or no figure where the goal asks how many."""
 
     shown = [str(v.value).strip() for v in values if isinstance(v.value, str)]
+    if any(_MARKUP.match(t) for t in shown):
+        return ["the answer is page markup, not what was asked"]
     if any(t.startswith("(") and t.endswith(")") for t in shown):
         return ["the answer is the text of a link, not what was asked"]
     if not _ASKS_LINK.search(goal) and any(_FILE.match(t) for t in shown):

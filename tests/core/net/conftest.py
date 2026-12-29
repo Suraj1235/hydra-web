@@ -46,6 +46,9 @@ def tls(tmp_path_factory: pytest.TempPathFactory) -> Callable[..., tuple[ssl.SSL
               .not_valid_after(now + dt.timedelta(days=1))
               .add_extension(x509.BasicConstraints(ca=True, path_length=None), critical=True)
               .add_extension(x509.KeyUsage(True, False, False, False, False, True, True, False, False), critical=True)
+              # Python 3.13 verifies strictly: it wants the key identifiers a real CA sets.
+              .add_extension(x509.SubjectKeyIdentifier.from_public_key(ca_key.public_key()), critical=False)
+              .add_extension(x509.AuthorityKeyIdentifier.from_issuer_public_key(ca_key.public_key()), critical=False)
               .sign(ca_key, hashes.SHA256()))
         key = generate_private_key(SECP256R1())
         alternative = [x509.DNSName(n) if not n[0].isdigit() else x509.IPAddress(ipaddress.ip_address(n)) for n in names]
@@ -54,6 +57,7 @@ def tls(tmp_path_factory: pytest.TempPathFactory) -> Callable[..., tuple[ssl.SSL
                 .public_key(key.public_key()).serial_number(x509.random_serial_number())
                 .not_valid_before(now - dt.timedelta(days=1)).not_valid_after(now + dt.timedelta(days=1))
                 .add_extension(x509.SubjectAlternativeName(alternative), critical=False)
+                .add_extension(x509.SubjectKeyIdentifier.from_public_key(key.public_key()), critical=False)
                 .add_extension(x509.AuthorityKeyIdentifier.from_issuer_public_key(ca_key.public_key()), critical=False)
                 .sign(ca_key, hashes.SHA256()))
         stem = directory / "-".join(names)

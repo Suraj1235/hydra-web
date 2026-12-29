@@ -16,7 +16,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Literal
-from urllib.parse import unquote, urlsplit
+from urllib.parse import urlsplit
+from urllib.request import url2pathname
 
 from ...data.document_pipeline import UnsupportedDocumentType, convert_document
 from ...data.fetch_ladder import _HTMLToMarkdown  # the first Hydra's converter, reused as is
@@ -135,7 +136,10 @@ class StaticReader:
             parts = urlsplit(given)
             if parts.netloc not in ("", "localhost"):
                 return StaticRead(given, given, 0, "refused", self._now(), reason="a network share is not local")
-            given = unquote(parts.path)
+            try:
+                given = url2pathname(parts.path)  # "/C:/x" is C:\x on Windows
+            except OSError:  # Windows: no drive in it
+                return StaticRead(given, given, 0, "refused", self._now(), reason="only an absolute path is read")
         requested = Path(given).expanduser()
         url = given
         reason = _local_refusal(requested)

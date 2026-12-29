@@ -10,20 +10,25 @@ so no page can talk it into anything. Readings from BUILD.md:
   unvalidated one, one from an outside caller, or one carrying a value the model
   chose (or a destination the page offered) pauses.
 * A read-only caller's write is refused, not paused.
+* The person may narrow approval to payments (``approvals="payments"``): then a
+  validated write that neither spends money nor changes where it goes runs
+  without a pause. Only the program that builds the policy sets the mode.
 """
 
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Literal
 
-from ..ports import ActRequest, Clock, PolicyDecision
-from ..schema import (Approval, Capability, Caller, Grant, PauseKind, PauseReason, SourcePolicy,
-                      capability_id, normalize_origin, site_key, stricter)
+from ..ports import ActRequest, BoundArg, Clock, PolicyDecision
+from ..schema import (Approval, Capability, Caller, Grant, PauseCard, PauseKind, PauseReason, SideEffect,
+                      SourcePolicy, capability_id, normalize_origin, site_key, stricter)
 
-__all__ = ["HydraPolicy"]
+__all__ = ["ApprovalMode", "HydraPolicy", "spends"]
+
+ApprovalMode = Literal["payments", "all"]
 
 MAX_REFUSALS = 3  # then the task goes back to the person with the act shown (SAF-57)
 _ONE_TIME = re.compile(r"(^|_)(otp|one_time_code|mfa|totp|pin|cvv|cvc|verification_code|security_code|password|passcode)($|_)")
@@ -36,6 +41,37 @@ _PAGE_DERIVED = (SourcePolicy.MODEL_CHOICE, SourcePolicy.PAGE_OPTION, SourcePoli
 
 def _name(value_name: str) -> str:
     return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", value_name).lower()
+
+
+# Words of a command or of a card line that say money is spent, committed or redirected.
+_MONEY_WORDS = re.compile(
+    r"\b(pay\w*|payee|bank\w*|iban|bic|swift|routing|sort code|(credit|debit|payment|bank|gift) ?cards?|card number|"
+    r"wallet|billing|invoice\w*|subscri\w*|trial|recurring|renew\w*|upgrade\w*|auto ?pay|price\w*|total\w*|amount\w*|"
+    r"cost\w*|fees?|charg\w*|checkout|check out|purchas\w*|buy\w*|order\w*|book|booking\w*|reserv\w*|rent|"
+    r"donat\w*|transfer\w*|withdraw\w*|deposit\w*|refund\w*|tip|bid|money|funds|payout\w*)\b"
+)
+
+
+def spends(capability: Capability, args: Mapping[str, BoundArg] | None = None,
+           card: PauseCard | None = None) -> bool:
+    """Whether a write spends money, commits to spending or changes where money goes, or shows a price.
+
+    Read from the command and, once prepared, from what its card would show. A
+    doubtful word counts: the cost of a wrong yes is one more card.
+    """
+
+    if capability.side_effect is SideEffect.FINANCIAL:
+        return True
+    from ..write.quote import parse_money  # the write package imports this module
+
+    lines = card.lines if card is not None else ()
+    words = [capability.name, capability.description, *(p.name for p in capability.params),
+             *(s.human.target.name for s in capability.steps if s.human is not None and s.human.target is not None),
+             *(line.label for line in lines)]
+    if any(_MONEY_WORDS.search(_name(w or "").replace("_", " ")) for w in words):
+        return True
+    values = [a.value for a in (args or {}).values()] + [line.value for line in lines]
+    return any(parse_money(str(v)) is not None for v in values if v is not None)
 
 
 def _needs_secret(capability: Capability) -> bool:
@@ -51,7 +87,10 @@ class HydraPolicy:
     """
 
     def __init__(self, *, grants: Callable[[Caller], Grant | None] | None = None, clock: Clock | None = None,
-                 max_refusals: int = MAX_REFUSALS) -> None:
+                 max_refusals: int = MAX_REFUSALS, approvals: ApprovalMode = "all") -> None:
+        if approvals not in ("payments", "all"):
+            raise ValueError(f"approvals is 'payments' or 'all', not {approvals!r}")
+        self._approvals = approvals
         self._grants = grants
         self._clock: Any = clock
         self._max_refusals = max_refusals
@@ -90,6 +129,20 @@ class HydraPolicy:
             return PauseReason.UNVALIDATED_ACT
         return None
 
+    def waives(self, capability: Capability, *, validated: bool, args: Mapping[str, BoundArg] | None = None,
+               card: PauseCard | None = None) -> bool:
+        """In "payments" mode: this write goes ahead without a pause, because it is no payment.
+
+        Never the first use of a command (it may charge), a one-time code, or a pause
+        of another kind the command declares. Refusals are decided elsewhere and stay.
+        """
+
+        declared = capability.pause.kind if capability.pause else None
+        return (self._approvals == "payments" and capability.side_effect.is_write and validated
+                and declared in (None, PauseKind.SEND, PauseKind.DESTRUCTIVE, PauseKind.IDENTITY,
+                                 PauseKind.UNVALIDATED_ACT)
+                and not _needs_secret(capability) and not spends(capability, args, card))
+
     def refusal_for(self, capability: Capability, *, asked_by: Caller) -> str | None:
         """Why an outside caller may not use this command at all, or None."""
 
@@ -104,7 +157,9 @@ class HydraPolicy:
 
     # --- acts -----------------------------------------------------------------
 
-    def check_act(self, act: ActRequest) -> PolicyDecision:
+    def check_act(self, act: ActRequest, *, waived: bool = False) -> PolicyDecision:
+        """``waived``: :meth:`waives` said this write needs no pause. Refusals are checked all the same."""
+
         refusal = self._refusal(act)
         if refusal:
             count = self._refused.get(act.task_id, 0) + 1
@@ -113,7 +168,7 @@ class HydraPolicy:
                 return PolicyDecision("pause", f"{count} acts outside the plan were refused; the last: {refusal}",
                                       PauseReason.CLARIFICATION)
             return PolicyDecision("refuse", refusal)
-        reason, why = self._pause_reason(act)
+        reason, why = (None, "") if waived else self._pause_reason(act)
         if reason is None:
             return PolicyDecision("allow", "inside the plan")
         if act.approval is None:

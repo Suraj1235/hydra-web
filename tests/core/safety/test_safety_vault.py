@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from datetime import timedelta
 from pathlib import Path
 
@@ -62,7 +63,9 @@ async def test_the_vault_persists_privately_and_refuses_a_wrong_key_or_edited_sc
     path = tmp_path / "vault.json"
     vault = Vault(path, key=KEY)
     handle = vault.store("s", "value-123456", domain="shop.example")
-    assert vault.persistent and oct(os.stat(path).st_mode & 0o777) == "0o600"
+    assert vault.persistent
+    if sys.platform != "win32":  # Windows has no owner-only mode bits
+        assert oct(os.stat(path).st_mode & 0o777) == "0o600"
     assert "value-123456" not in path.read_text()
     reopened = Vault(path, key=KEY)
     assert reopened.key_id == vault.key_id

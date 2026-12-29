@@ -172,8 +172,9 @@ python_version = "3.11"
 ignore_missing_imports = true
 follow_imports_for_stubs = true
 
+# Their stubs use syntax newer than python_version, which mypy cannot parse.
 [[tool.mypy.overrides]]
-module = ["numpy", "numpy.*"]
+module = ["numpy", "numpy.*", "rpds", "rpds.*"]
 follow_imports = "skip"
 
 [tool.ruff]
