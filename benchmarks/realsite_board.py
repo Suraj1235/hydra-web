@@ -752,10 +752,19 @@ def mk_result(spec: TaskSpec, **kw) -> Dict[str, Any]:
 # Independent verifiers (never trust Hydra's own "verified" field alone)
 # ---------------------------------------------------------------------------
 
+def _github_headers() -> Dict[str, str]:
+    """GitHub's 60 unauthenticated requests an hour are shared by every CI
+    runner on an address; BENCH_GITHUB_TOKEN gives a run its own budget."""
+    headers = {"Accept": "application/vnd.github+json"}
+    token = os.environ.get("BENCH_GITHUB_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    return headers
+
+
 async def verify_c1(answer: str, run_result: Dict[str, Any]) -> Tuple[bool, str]:
     async with httpx.AsyncClient(timeout=15) as c:
-        r = await c.get("https://api.github.com/repos/python/cpython",
-                         headers={"Accept": "application/vnd.github+json"})
+        r = await c.get("https://api.github.com/repos/python/cpython", headers=_github_headers())
         r.raise_for_status()
         truth = r.json().get("open_issues_count")
     # GitHub's `open_issues_count` INCLUDES pull requests; the web UI's Issues tab
@@ -789,7 +798,7 @@ async def verify_c1(answer: str, run_result: Dict[str, Any]) -> Tuple[bool, str]
                 r2 = await c.get(
                     "https://api.github.com/search/issues",
                     params={"q": "repo:python/cpython is:issue is:open", "per_page": 1},
-                    headers={"Accept": "application/vnd.github+json"},
+                    headers=_github_headers(),
                 )
                 if r2.status_code == 200:
                     issues_only = r2.json().get("total_count")
@@ -1190,7 +1199,7 @@ verify_c2.is_contains_verifier = True  # type: ignore[attr-defined]
 
 async def verify_c3(answer: str, run_result: Dict[str, Any]) -> Tuple[bool, str]:
     async with httpx.AsyncClient(timeout=15) as c:
-        r = await c.get("https://api.github.com/repos/torvalds/linux")
+        r = await c.get("https://api.github.com/repos/torvalds/linux", headers=_github_headers())
         r.raise_for_status()
         truth = r.json().get("default_branch", "")
     ok = bool(truth) and truth.lower() in (answer or "").lower()
@@ -1261,7 +1270,7 @@ async def _c14_recent_label_vocabulary() -> Set[str]:
             r = await c.get(
                 "https://api.github.com/repos/python/cpython/labels",
                 params={"per_page": _GH_LABEL_PAGE, "page": page},
-                headers={"Accept": "application/vnd.github+json"},
+                headers=_github_headers(),
             )
             r.raise_for_status()
             batch = r.json()

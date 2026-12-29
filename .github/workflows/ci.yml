@@ -70,9 +70,21 @@ jobs:
         run: python -m playwright install --with-deps chromium
       - name: Add the loopback addresses the tests serve sites on (macOS has only 127.0.0.1)
         if: runner.os == 'macOS'
-        run: for n in $(seq 2 32); do sudo ifconfig lo0 alias 127.0.0.$n up; done
+        # Named in /etc/hosts too: every server start looks its address up, and an
+        # unnamed one waits for reverse DNS to time out.
+        run: |
+          for n in $(seq 2 32); do
+            sudo ifconfig lo0 alias 127.0.0.$n up
+            echo "127.0.0.$n loopback-$n" | sudo tee -a /etc/hosts >/dev/null
+          done
+          time python -c "import socket; print(socket.getfqdn('127.0.0.1'), socket.getfqdn('127.0.0.20'))"
+      - name: Let Chromium use its sandbox (Ubuntu restricts unprivileged user namespaces)
+        if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Run test suite
-        run: python -m pytest tests -q
+        env:
+          BENCH_GITHUB_TOKEN: ${{ github.token }}  # the label test reads python/cpython
+        run: python -m pytest tests -q --durations=25 -o faulthandler_timeout=900
 
   self-contained-runtime:
     name: Self-contained runtime (${{ matrix.os }})
@@ -131,7 +143,12 @@ jobs:
           python -m pip check
       - name: Install Chromium for the real-browser tests
         run: python -m playwright install --with-deps chromium
+      - name: Let Chromium use its sandbox (Ubuntu restricts unprivileged user namespaces)
+        if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Enforce coverage floor
+        env:
+          BENCH_GITHUB_TOKEN: ${{ github.token }}
         run: >-
           python -m pytest tests -q
           --cov=hydra_aci

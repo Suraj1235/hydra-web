@@ -8,6 +8,7 @@ phone budgets are targets for a phone and are not measured by these tests).
 
 from __future__ import annotations
 
+import sys
 import time
 from collections.abc import Awaitable, Callable, Sequence
 from datetime import datetime, timezone
@@ -34,13 +35,18 @@ def percentiles(samples: Sequence[float]) -> tuple[float, float]:
     return ordered[len(ordered) // 2], ordered[min(len(ordered) - 1, int(0.95 * len(ordered)))]
 
 
+# Windows counts thread CPU time in 15.6 ms ticks, coarser than the budgets. The wall clock is
+# fine-grained there and only ever reads higher.
+RULE_CLOCK = time.perf_counter if sys.platform == "win32" else time.thread_time
+
+
 def cpu_ms(call: Callable[[int], object], count: int = 60) -> tuple[float, float]:
     call(0)  # compile cached patterns once
     samples = []
     for i in range(count):
-        start = time.thread_time()
+        start = RULE_CLOCK()
         call(i)
-        samples.append((time.thread_time() - start) * 1000)
+        samples.append((RULE_CLOCK() - start) * 1000)
     return percentiles(samples)
 
 
