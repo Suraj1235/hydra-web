@@ -24,9 +24,17 @@ log records, while leaving the production behaviour of
 import logging
 import os
 import shutil
+import socket
+import sys
 import tempfile
 
 import pytest
+
+# GitHub's macOS runners take about 35 s to reverse-resolve a loopback alias, and every HTTP server asks
+# for its own name when it binds: a testbed world is 28 servers. No test needs the name.
+if sys.platform == "darwin":
+    _getfqdn = socket.getfqdn
+    socket.getfqdn = lambda name="": name if name.startswith("127.") else _getfqdn(name)
 
 
 @pytest.fixture(autouse=True)
