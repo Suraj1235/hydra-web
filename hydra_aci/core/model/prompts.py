@@ -287,10 +287,15 @@ Rules:
 - When a field is a sum, a difference or a price per amount, put the arithmetic in "computed", with only
   figures you saw, e.g. {"total_chf": "120 + 45.50"} or {"price_per_100_litres_chf": "8 * 100 / 40"}.
   The harness calculates it.
+- Never add up the rows of a table yourself. Open every page of the list, then put the amount column and
+  which rows in "computed", e.g. {"paid_chf": {"sum": "Amount", "where": {"Type": "Fee", "Date": "2026"}}}:
+  each "where" text must be in that column's cell (a list: any of them). A whole year or month is such a text
+  ("2026", "2026-03"); another period is [">=2026-03-01", "<=2026-05-31"]; ">100" compares a number.
 - To buy, book, send, cancel or change anything, fill the form and press its button. Hydra then asks the
   person before anything is sent; you do not ask yourself. Never press it again once it was sent.
 - Do not add extras, subscriptions, donations or insurance the task did not ask for, and leave such
-  boxes unticked.
+  boxes unticked. A printed total may stay as it was after you tick or untick a box, until the form is sent:
+  set the boxes as the task says and press the button; the person sees what is sent and decides.
 - Sign-in is done by Hydra. Never type a password.
 - "done" for a task that changes something means the change is confirmed on the page."""
 

@@ -283,9 +283,14 @@ dialog::backdrop { background: rgb(0 0 0 / 50%); }
   .top { position: static; gap: 0.5rem; }
   nav { order: 3; width: 100%; }
   nav a { padding: 0.45rem 0.25rem; font-size: 0.85rem; }
-  nav ul { gap: 0; justify-content: space-between; }
+  nav ul { gap: 0; justify-content: space-between; flex-wrap: nowrap; }  /* one row; a long label may wrap */
   .tools { margin-left: auto; }
   .card-head .expires { margin-left: 0; }
+}
+
+@media (max-width: 26rem) {
+  nav a { font-size: 0.8rem; padding-inline: 0.15rem; }  /* five screens fit a phone with wide system fonts */
+  nav ul { overflow-x: auto; padding: 3px; }  /* wider still, the nav scrolls, never the page */
 }
 
 @media (max-width: 24rem) {

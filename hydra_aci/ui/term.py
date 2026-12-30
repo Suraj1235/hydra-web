@@ -636,12 +636,11 @@ def decode_keys(data: str) -> list[str]:
 async def run_terminal(desk: Desk) -> int:
     """The full-screen terminal UI on this process's terminal (POSIX)."""
 
-    try:
-        import termios
-        import tty
-    except ImportError:
+    if sys.platform == "win32":  # no termios there; a platform check, so type checkers on Windows agree
         print("error: hydra tui needs a Unix terminal; use hydra ui or hydra run", file=sys.stderr)
         return 2
+    import termios
+    import tty
     if not (sys.stdin.isatty() and sys.stdout.isatty()):
         print("error: hydra tui needs a terminal; use hydra run in scripts", file=sys.stderr)
         return 2

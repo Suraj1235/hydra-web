@@ -27,6 +27,7 @@ from .contents import checked
 from .decide.dates import find_dates
 from .decide.intent import goal_intent
 from .execute.base import body_leaves
+from .listed import HOW, Listed
 from .model.providers import ModelError
 from .replay import compares, element_key, places, shape, taken
 from .ports import (ActRequest, BoundArg, CapturedRequest, ElementCandidate, EventType, Page, Snapshot, StepRequest)
@@ -42,7 +43,7 @@ from .schema import (ActionSummary, BudgetExhaustedError, Capability, CardLine, 
 from .surfaces.answer import typed_answer
 from .truth.kinds import as_date, as_time, short_enough, times_in
 from .write.forms import _DOUBT, _REFERENCE, _SUCCESS
-from .write.quote import Quote, find_total
+from .write.quote import Quote, amounts, find_total
 from .write.variants import check_variants
 from .spine.ask import answer_for, open_card
 from .spine.context import approve, checkpoint, emit, identity_of, keep_evidence, page_for, site_url
@@ -77,6 +78,9 @@ _OPERATORS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.m
 _SCALES = (1.0, 10.0, 100.0, 1000.0)  # "per 100 L", "ml per litre"
 _IDENTIFYING = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+|(?:\d[ ()./-]?){5,}")
 _DATE_LIKE = re.compile(r"\d{4}-\d\d-\d\d|\d{1,2}[./-]\d{1,2}[./-]\d{2,4}")
+_TOTAL_FIELD = re.compile(r"(?i)(?:^|[.\[\]'\"])(?:grand_?|order_?)?total(?:_?amount|_?price)?[\]'\"]*$")
+_TO_PAY = re.compile(r"(?i)\b(?:amount )?to pay(?: now)?(?=\s*:)")
+_BASKET = frozenset({"basket", "cart", "trolley", "warenkorb", "panier", "carrito", "carrello"})
 
 
 @dataclass(frozen=True)
@@ -215,6 +219,64 @@ def _words_seen(text: str, shown: str) -> bool:
     return bool(words) and all(re.search(rf"(?<!\w){re.escape(w)}(?!\w)", shown) for w in words)
 
 
+def _words(text: str) -> list[str]:
+    return re.findall(r"[^\W_]+", text.casefold())
+
+
+def basket_add(effect: SideEffect, label: str, url: str) -> bool:
+    """A step that puts something in a basket: it can be taken out again and moves no money.
+
+    Reversible alone does not say so: it is also the class of every change no word list knows.
+    """
+
+    words = set(_words(f"{label} {urlsplit(url).path}"))
+    if words & {"addtocart", "addtobasket"}:
+        words |= {"add", "cart"}
+    return effect is SideEffect.REVERSIBLE and "add" in words and bool(words & _BASKET)
+
+
+def basket_line(basket: str, source: str, earlier: str) -> str | None:
+    """The line of a basket page that shows the thing whose page the button was pressed on.
+
+    The thing is that page's one main heading; its line must give a figure of its own (how many,
+    or the price) and must not have stood in the basket before.
+    """
+
+    def headings(text: str) -> list[str]:
+        return [line.strip()[2:] for line in text.splitlines() if line.strip().startswith("# ")]
+
+    shared = {tuple(_words(h)) for h in headings(basket)}
+    named = [_words(h) for h in headings(source) if tuple(_words(h)) not in shared]
+    if len(named) != 1 or len(named[0]) < 2:
+        return None
+    name = f" {' '.join(named[0])} "
+    for line in basket.splitlines():
+        spoken = f" {' '.join(_words(line))} "
+        if name in spoken and not line.strip().startswith("#") and re.search(r"\d", spoken.replace(name, " ", 1)) \
+                and line.strip() not in earlier:
+            return line.strip()
+    return None
+
+
+def card_total(source: str, fields: Mapping[str, Any], ticked: bool) -> tuple[float, str] | None:
+    """The total the person is shown: the page's total line, else what the request itself states.
+
+    A ticked box may add to what is sent, so then only the page's own "to pay" line counts; with no
+    box ticked the request's total is taken, when the page states that amount.
+    """
+
+    if found := find_total(source):
+        return found
+    if ticked:
+        return find_total(_TO_PAY.sub("total", source))
+    for path, value in fields.items():
+        if _TOTAL_FIELD.search(path) and re.fullmatch(r"\d+(\.\d{1,2})?", str(value)):
+            currencies = {c for stated, c in amounts(source) if abs(stated - float(value)) < 0.005}
+            if len(currencies) == 1:
+                return float(value), currencies.pop()
+    return None
+
+
 def invented(value: str, known: str) -> str | None:
     """A phone number, postcode, account or address in ``value`` that neither the task nor a page holds."""
 
@@ -238,6 +300,7 @@ class Stepper:
         self.history: list[str] = list(saved.get("history", []))
         self.memory: list[str] = list(saved.get("memory", []))
         self.pages_seen: list[str] = list(saved.get("seen", []))
+        self.listed = Listed(saved.get("listed", []))
         self.read_only = False
         self._elements: tuple[ElementCandidate, ...] = ()
         self._before: tuple[str, frozenset[tuple[str, str]]] = ("", frozenset())
@@ -294,7 +357,8 @@ class Stepper:
         nagged = compared = False
         last = MAX_STEPS
         for step in range(len(self.history) + 1, MAX_STEPS + 1):
-            if any(w.state in (WriteState.DECLINED, WriteState.UNCONFIRMED) for w in state.writes.values()):
+            if any(w.state is WriteState.DECLINED or w.state is WriteState.UNCONFIRMED
+                   and not self._undoable(w.intent_id) for w in state.writes.values()):
                 last = min(last, step + STEPS_AFTER_NO_SEND)
             if step > last:
                 break
@@ -505,7 +569,11 @@ class Stepper:
 
     def _save(self) -> None:
         self.state.journal.record("stepper", kind="stepper", history=self.history[-HISTORY:],
-                                  memory=self.memory[-12:], seen=[t[:4000] for t in self.pages_seen[-8:]])
+                                  memory=self.memory[-12:], seen=[t[:4000] for t in self.pages_seen[-8:]],
+                                  listed=self.listed.entries[-40:])
+
+    def _undoable(self, intent_id: str) -> bool:
+        return self.state.journal.get(f"undoable:{intent_id}") is not None
 
     def _checked(self, action: Mapping[str, Any], fields: Sequence[tuple[str, str]]) \
             -> tuple[dict[str, Any], dict[str, str], list[str]]:
@@ -527,8 +595,16 @@ class Stepper:
             if given.get(name) is None and not expression:
                 problems.append(f"the answer has no {name}")
                 continue
-            value, why = checked_value(name, kind, given.get(name), str(expression) if expression else None,
-                                       seen, self.today)
+            if kind in ("number", "integer") and isinstance(expression, Mapping):
+                value, expression, why = self.listed.total(expression)
+                why = why and f"{name}: {why}"
+            elif kind in ("number", "integer") and expression and self.listed.hand_sum_of_rows(str(expression)):
+                value, why = None, f"{name}: you added listed rows by hand; {HOW}"
+            else:
+                value, why = checked_value(name, kind, given.get(name), str(expression) if expression else None,
+                                           seen, self.today)
+                if why and expression and self.listed.entries:
+                    why += f". For a total over listed rows, {HOW}"
             if why:
                 problems.append(why)
                 continue
@@ -586,6 +662,11 @@ class Stepper:
         if not self.pages_seen or self.pages_seen[-1] != stated:
             self.pages_seen.append(stated)
         full = text
+        self.listed.see(snapshot.url, full,
+                        [urljoin(snapshot.url, e.descriptor.target) for e in elements
+                         if e.descriptor.role == "link" and e.descriptor.target],
+                        [e.descriptor.name or "" for e in elements if e.descriptor.role == "button"],
+                        len(full) >= TEXT_CHARS * 2)
         if len(text) > TEXT_CHARS:
             text = text[:TEXT_CHARS] + "\n(the rest of the page is cut off; use a filter or a next-page link)"
         return _Seen(snapshot.url, snapshot.title, snapshot.state, text, elements, tuple(lines), full)
@@ -745,7 +826,9 @@ class Stepper:
             sent = await self._send(page, element, step, guarded)
             state.gate.clear(step)
             return "the review page" if sent is not None else "not sent: the page changed"
-        total = find_total(await self._page_text(page))
+        total = card_total(await self._page_text(page), fields,
+                           any(e.descriptor.role in ("checkbox", "switch") and e.value == "checked"
+                               for e in self._elements))
         capability = commit_capability(state.site or "", d, effect, inputs={}, layout=await page.layout(),
                                        identity=page.identity)
         if refusal := await self._refusal(capability, method, url, fields, total):
@@ -768,7 +851,8 @@ class Stepper:
         state, effect = self.state, capability.side_effect
         if self.read_only or state.options.read_only:
             return "this run only reads"
-        if any(e.state in _UNSETTLED for e in await self.deps.store.effects(state.task.id)):
+        if any(e.state in _UNSETTLED and not self._undoable(e.intent_id)
+               for e in await self.deps.store.effects(state.task.id)):
             return "a change sent earlier is not confirmed; check it on the site, and send nothing more"
         if any(w.state is WriteState.DECLINED for w in state.writes.values()):
             return "the person said no; send nothing"
@@ -848,7 +932,8 @@ class Stepper:
         intent_id = str(entry.get("intent_id") or deps.ids.new_id("intent"))
         now = deps.clock.now()
         sends = {path.removeprefix("$."): jsonable(v) for path, v in fields.items()}
-        excerpt = " ".join((await self._page_text(page)).split())[:600]
+        source = await self._page_text(page)
+        excerpt = " ".join(source.split())[:600]
         shown = Evidence(
             id=deps.ids.new_id("ev"), node=node_id, step=state.next_step(), at=now, read_at=now, rung=Rung.L1,
             capability=capability.id,
@@ -912,6 +997,21 @@ class Stepper:
             state.journal.record(f"sent:step:{signature}", kind="sent", intent_id=intent_id)
         status = next((r.status for r in reversed(replies or []) if r.status is not None), None)
         said = await self._page_text(page)
+        answered_ok = status is not None and 200 <= status < 400 and not _DOUBT.search(said[:3000])
+        if not left:
+            done, detail = WriteState.FAILED, "nothing was sent"
+        elif status is not None and 400 <= status < 500 and status not in _AMBIGUOUS:
+            done, detail = WriteState.FAILED, f"the site refused it ({status})"
+        elif answered_ok and (_SUCCESS.search(said) or set(_REFERENCE.findall(said)) - set(_REFERENCE.findall(excerpt))):
+            done, detail = WriteState.CONFIRMED, "sent once; the site's reply confirms it"
+        else:
+            done, detail = WriteState.UNCONFIRMED, "sent, but the reply does not show whether it happened"
+            if basket_add(effect, d.name or "", request.url):
+                if answered_ok and (held := await self._in_basket(page, source)) is not None:
+                    done, detail, said = WriteState.CONFIRMED, "sent once; the basket holds it", held
+                else:  # it can be taken out again, and an order shows the person what the basket holds
+                    state.journal.record(f"undoable:{intent_id}", kind="undoable")
+                    detail += "; look at the basket before you go on"
         after = Evidence(
             id=deps.ids.new_id("ev"), node=node_id, step=state.next_step(), at=deps.clock.now(),
             read_at=deps.clock.now(), rung=Rung.L1, capability=capability.id,
@@ -919,21 +1019,36 @@ class Stepper:
             observed=Observation(kind="response", value={"shown": " ".join(said.split())[:2000]}, status=status),
             source=SourceRef(url=await page.url()))
         await keep_evidence(deps, state, (after,))
-        if not left:
-            done, detail = WriteState.FAILED, "nothing was sent"
-        elif status is not None and 400 <= status < 500 and status not in _AMBIGUOUS:
-            done, detail = WriteState.FAILED, f"the site refused it ({status})"
-        elif status is not None and 200 <= status < 400 and not _DOUBT.search(said[:3000]) \
-                and (_SUCCESS.search(said) or set(_REFERENCE.findall(said)) - set(_REFERENCE.findall(excerpt))):
-            done, detail = WriteState.CONFIRMED, "sent once; the site's reply confirms it"
-        else:
-            done, detail = WriteState.UNCONFIRMED, "sent, but the reply does not show whether it happened"
         effect_state = {WriteState.CONFIRMED: EffectState.CONFIRMED,
                         WriteState.UNCONFIRMED: EffectState.UNCONFIRMED}.get(done, EffectState.FAILED)
         await deps.store.put_effect(state.task.id, ledger.evolve(
             state=effect_state, read_back=after.id if effect_state is EffectState.CONFIRMED else None))
         await state.tree.set(node_id, evidence=(*state.tree.nodes[node_id].evidence, after.id))
         return await finished(done, detail, after.id)
+
+
+    async def _in_basket(self, page: Page, source: str) -> str | None:
+        """The basket page's text when it now shows the thing added; the basket is opened if need be."""
+
+        def basket(url: str) -> bool:
+            # the basket itself, never "/cart/clear" or "/empty-cart": opening it must change nothing
+            last = urlsplit(url).path.rstrip("/").rsplit("/", 1)[-1]
+            words = set(_words(re.sub(r"\.(php|aspx?|html?)$", "", last)))
+            return self._on_task(url) and bool(words & _BASKET) and words <= _BASKET | {"shopping", "view", "my"}
+
+        here = await page.url()
+        if not basket(here):
+            link = next((urljoin(here, e.descriptor.target) for e in self._elements
+                         if e.descriptor.role == "link" and e.descriptor.target
+                         and basket(urljoin(here, e.descriptor.target))), None)
+            if link is None or urlsplit(link).query:
+                return None
+            await page.goto(link)
+            await page.settle()
+            here = await page.url()
+        text = await self._page_text(page)
+        earlier = "\n".join(seen for seen in self.pages_seen if seen.split("\n", 1)[0] == here)
+        return text if basket_line(text, source, earlier) is not None else None
 
 
 # --- when the step-by-step agent takes over -------------------------------------------
@@ -985,7 +1100,11 @@ async def take_over(spine: Spine, state: RunState, report: StatusReport, values:
         return True
     if outcome.status == "unavailable":
         if verify:
-            return False  # the check could not be made: the answer stands as it was
+            if not _added_up(state, values):
+                return False  # the check could not be made: the answer stands as it was
+            # code added every row it was given; whether those are the rows asked for is what was to be checked
+            state.dropped.append("the total could not be checked against the site's rows")
+            return True
         state.dropped.append(f"step by step stopped: {outcome.reason}")
         return True
     if verify and outcome.status == "answered" and dict(outcome.answer) == proposed:
@@ -995,6 +1114,12 @@ async def take_over(spine: Spine, state: RunState, report: StatusReport, values:
         state.dropped.append(("the answer did not hold against the page: " if verify else "step by step: ")
                              + outcome.reason)
     return True
+
+def _added_up(state: RunState, values: Sequence[TimedValue]) -> bool:
+    records = [state.evidence.get(v.evidence) for v in values]
+    return any(r is not None and r.action.verb == "compute" and r.action.description.startswith("sum of")
+               for r in records)
+
 
 def _typed_by_the_site(state: RunState, values: Sequence[TimedValue]) -> bool:
     """Every value is a field of a reply from an interface the site declares: not a reading of a page."""
@@ -1065,4 +1190,5 @@ def _read_from(state: RunState, values: Sequence[TimedValue]) -> str | None:
     return state.target
 
 
-__all__ = ["Outcome", "Stepper", "checked_value", "computed_value", "invented", "replay_trail", "take_over"]
+__all__ = ["Outcome", "Stepper", "basket_add", "basket_line", "card_total", "checked_value", "computed_value", "invented",
+           "replay_trail", "take_over"]

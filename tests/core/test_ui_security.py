@@ -321,12 +321,14 @@ def _grant(url: str) -> Any:
     return caller_for("Trip Planner", "x", [url], writes=True)[1]
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows opens links with no program a test can stand in for")
 def test_the_link_goes_to_the_persons_browser_and_never_to_the_terminal(tmp_path: Path) -> None:
     opened = tmp_path / "opened"
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
-    (bin_dir / "xdg-open").write_text(f'#!/bin/sh\necho "$1" >> "{opened}"\n', encoding="utf-8")
-    (bin_dir / "xdg-open").chmod(0o755)
+    for opener in ("xdg-open", "open"):  # Linux, macOS
+        (bin_dir / opener).write_text(f'#!/bin/sh\necho "$1" >> "{opened}"\n', encoding="utf-8")
+        (bin_dir / opener).chmod(0o755)
     env = {k: v for k, v in os.environ.items() if not k.startswith("HYDRA_") and k != "WAYLAND_DISPLAY"}
     env.update(PATH=f"{bin_dir}{os.pathsep}{env['PATH']}", DISPLAY=":99", PYTHONPATH=str(ROOT),
                XDG_DATA_HOME=str(tmp_path / "data"))
