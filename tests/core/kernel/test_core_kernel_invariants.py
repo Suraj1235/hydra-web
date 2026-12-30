@@ -55,7 +55,6 @@ class Errands:
         self.kernel, self.store, self.clock, self.shop = kernel, store, clock, shop
         self.rng = random.Random(seed)
         self.committing: set[str] = set()
-        self.finishing: set[str] = set()  # past its last act: a cancel now comes too late to matter
         self.expected_rejections = 0
         self.released: dict[str, float] = {}
 
@@ -68,12 +67,17 @@ class Errands:
         return node
 
     async def _finish(self, task: str, node: str) -> None:
-        self.finishing.add(task)  # a cancel landing below would log the rejection but not count it
         await self.kernel.apply_node(task, node, "finish", to=s.NodeStatus.DONE)
         await self.kernel.apply_task(task, "finish", to=s.TaskState.DONE)
-        with pytest.raises(s.IllegalTransition):  # a finished task takes no more steps
-            await self.kernel.apply_node(task, node, "run")
-        self.expected_rejections += 1
+        # A finished task takes no more steps. A cancel landing during the attempt must not lose its count:
+        # the store logs the rejection either way.
+        attempt = asyncio.ensure_future(self.kernel.apply_node(task, node, "run"))
+        try:
+            await asyncio.wait([attempt])
+        finally:
+            await asyncio.wait([attempt])
+            assert isinstance(attempt.exception(), s.IllegalTransition)
+            self.expected_rejections += 1
 
     async def _browser(self, task: str, node: str, identity: s.IdentityMode) -> ContextLease:
         lease = await self.kernel.contexts.lease(task, node, identity=identity, site=SITE, account_id="me")
@@ -164,7 +168,7 @@ class Errands:
     async def supervised(self, task: str, work: asyncio.Future[None], cancel_after: float | None) -> str:
         if cancel_after is not None:
             await self.clock.sleep(cancel_after)
-            if not work.done() and task not in self.committing | self.finishing:
+            if not work.done() and task not in self.committing:
                 work.cancel()
                 await asyncio.gather(work, return_exceptions=True)
                 if await self.kernel.state_of(s.KernelUnit.TASK, task) == s.TaskState.DONE:
