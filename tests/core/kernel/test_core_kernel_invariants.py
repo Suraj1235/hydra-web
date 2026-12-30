@@ -55,6 +55,7 @@ class Errands:
         self.kernel, self.store, self.clock, self.shop = kernel, store, clock, shop
         self.rng = random.Random(seed)
         self.committing: set[str] = set()
+        self.finishing: set[str] = set()  # past its last act: a cancel now comes too late to matter
         self.expected_rejections = 0
         self.released: dict[str, float] = {}
 
@@ -67,6 +68,7 @@ class Errands:
         return node
 
     async def _finish(self, task: str, node: str) -> None:
+        self.finishing.add(task)  # a cancel landing below would log the rejection but not count it
         await self.kernel.apply_node(task, node, "finish", to=s.NodeStatus.DONE)
         await self.kernel.apply_task(task, "finish", to=s.TaskState.DONE)
         with pytest.raises(s.IllegalTransition):  # a finished task takes no more steps
@@ -162,7 +164,7 @@ class Errands:
     async def supervised(self, task: str, work: asyncio.Future[None], cancel_after: float | None) -> str:
         if cancel_after is not None:
             await self.clock.sleep(cancel_after)
-            if not work.done() and task not in self.committing:
+            if not work.done() and task not in self.committing | self.finishing:
                 work.cancel()
                 await asyncio.gather(work, return_exceptions=True)
                 if await self.kernel.state_of(s.KernelUnit.TASK, task) == s.TaskState.DONE:

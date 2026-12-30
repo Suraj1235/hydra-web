@@ -15,6 +15,18 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from hydra_aci.compliance import RateLimiter, RobotsPolicy
+from hydra_aci.egress import EgressPolicy
+
+
+@pytest.fixture(autouse=True)
+def _public_addresses(monkeypatch):
+    """No name is looked up either: some CI machines resolve api.github.com to a
+    loopback address, which the egress policy refuses before the mocked fetch."""
+
+    async def resolve(host, port, *, dns_timeout=5.0):
+        return ("93.184.216.34",)
+
+    monkeypatch.setattr(EgressPolicy, "_resolve_addresses", staticmethod(resolve))
 
 
 # ---------------------------------------------------------------------------

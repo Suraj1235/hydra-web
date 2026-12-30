@@ -275,8 +275,9 @@ def test_hydra_tui_on_a_terminal_a_program_cannot_approve(tmp_path: Path, server
     world, url, goal = booking(server)
     opened, bin_dir = tmp_path / "opened", tmp_path / "bin"
     bin_dir.mkdir()
-    (bin_dir / "xdg-open").write_text(f'#!/bin/sh\necho "$1" >> "{opened}"\n', encoding="utf-8")
-    (bin_dir / "xdg-open").chmod(0o755)
+    for opener in ("xdg-open", "open"):  # Linux, macOS
+        (bin_dir / opener).write_text(f'#!/bin/sh\necho "$1" >> "{opened}"\n', encoding="utf-8")
+        (bin_dir / opener).chmod(0o755)
     plan = tmp_path / "plan.txt"
     plan.write_text(BOOK, encoding="utf-8")
     env = {k: v for k, v in os.environ.items() if not k.startswith("HYDRA_") and k != "WAYLAND_DISPLAY"}
