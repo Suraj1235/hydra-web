@@ -1165,7 +1165,9 @@ RUNTIME_JS: Final = r"""
   // Scroll to the block of the page that holds the most of these words: what an answer was read from.
   function showText(needles) {
     const want = needles.map((n) => String(n).toLowerCase()).filter(Boolean);
-    const whole = new Map(want.map((n) => [n, new RegExp('(^|[^a-z0-9])' + n.replace(/[^a-z0-9 ]/g, '\\$&') + '($|[^a-z0-9])')]));
+    // a figure may carry its unit ("50GB") but is not part of a longer number ("50,000")
+    const after = (n) => (/\d$/.test(n) ? '(?![0-9]|[.,][0-9])' : '($|[^a-z0-9])');
+    const whole = new Map(want.map((n) => [n, new RegExp('(^|[^a-z0-9])' + n.replace(/[^a-z0-9 ]/g, '\\$&') + after(n))]));
     const walker = document.createTreeWalker(document.body || document.documentElement, 4);
     const boxes = new Set(), times = new Map();
     let node, seen = 0;
@@ -1179,7 +1181,8 @@ RUNTIME_JS: Final = r"""
       while (box.parentElement && box.parentElement.textContent.length <= 600) box = box.parentElement;
       boxes.add(box);
     }
-    // a word the page says once points better than one it says everywhere, a figure better than a name, and a
+    // a word the page says once points better than one it says everywhere, a figure better than a name (even
+    // one with a number in it, like a model's), and a
     // short block that holds them better than a long one (footnotes hold everything)
     let best = null, score = 0;
     for (const box of boxes) {
@@ -1187,7 +1190,7 @@ RUNTIME_JS: Final = r"""
       const parts = document.createTreeWalker(box, 4), said = [];
       for (let part = parts.nextNode(); part; part = parts.nextNode()) said.push(part.data);
       const inner = said.join(' ').toLowerCase();
-      const worth = (n) => (/\d/.test(n) ? 4 : 1) * Math.min(n.length, 8) / (times.get(n) || 1);
+      const worth = (n) => (/^[$€£]?\d/.test(n) ? 4 : 1) * Math.min(n.length, 8) / (times.get(n) || 1);
       const found = want.reduce((sum, n) => sum + (whole.get(n).test(inner) ? worth(n) : 0), 0) * 300 / (300 + inner.length);
       if (found > score) { best = box; score = found; }
     }

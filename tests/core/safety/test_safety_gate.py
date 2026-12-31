@@ -263,6 +263,22 @@ def test_a_pages_own_browser_check_may_send_its_requests() -> None:
     assert not CommitGate(taint=taint).check(held).allow
 
 
+def test_the_silent_waf_challenge_may_hand_in_its_answer_and_nothing_else_may() -> None:
+    host = "https://de52.edge.sdk.awswaf.com/de52/526c/"
+    headers = {"Content-Type": "text/plain;charset=UTF-8", "Origin": SHOP}
+    gate = CommitGate()
+    for url in (host + "mp_verify?region=us-east-1", host + "verify", "https://a1.token.awswaf.com/a1/b2/telemetry"):
+        assert gate.check(OutgoingRequest("POST", url, headers, b"{}")).allow, url
+    for url in (host + "order", "https://de52.captcha.awswaf.com/de52/526c/verify",
+                "https://edge.sdk.awswaf.com.shop.example/de52/526c/mp_verify",
+                "http://de52.edge.sdk.awswaf.com/de52/526c/mp_verify", "https://shop.example/de52/526c/mp_verify"):
+        assert not gate.check(OutgoingRequest("POST", url, headers, b"{}")).allow, url
+    taint = TaintLedger()
+    taint.mark_private("Rue de la Paix 12", "https://bank.example")
+    held = OutgoingRequest("POST", host + "mp_verify", headers, b'{"v": "Rue de la Paix 12"}')
+    assert not CommitGate(taint=taint).check(held).allow  # private values still never cross to another site
+
+
 def test_a_query_posted_to_a_graphql_gateway_is_a_read_and_a_mutation_is_not() -> None:
     gate = CommitGate()
     search = [{"operationName": "Search", "variables": {"q": "3d"}, "query": "query Search($q: String) { s(q: $q) }"}]

@@ -234,6 +234,7 @@ def _is_graphql_path(url: Url) -> bool:
 
 # "graphql-gateway", "api-graphql": a POST there passes only when its body is a readable GraphQL query.
 _GRAPHQL_SEGMENT = re.compile(r"(?:[a-z0-9]+[-_])?(?:graphql|gql)(?:[-_.][a-z0-9]+)?", re.I)
+_WAF_CHALLENGE_HOST = re.compile(r"\.(?:edge\.sdk|token)\.awswaf\.com$")
 
 
 def _mutates(document: Any) -> bool:
@@ -242,13 +243,17 @@ def _mutates(document: Any) -> bool:
 
 
 def _browser_check(url: Url, headers: Mapping[str, str]) -> bool:
-    """Cloudflare's check, which a page runs on itself before it is shown: waiting it out (§16.8.1) needs its
-    POSTs. Only the page's own, to the reserved ``/cdn-cgi/challenge-platform/`` path, changing nothing of the
-    person's."""
+    """A check a page runs on the browser before it is shown, with nothing for a person to do: waiting it out
+    (§16.8.1) needs its POSTs, which change nothing of the person's. Cloudflare's goes to the page's own reserved
+    ``/cdn-cgi/challenge-platform/`` path; AWS WAF's silent challenge hands in its answer at hosts only AWS
+    serves (its puzzle, which a person solves, is on other hosts and stays held)."""
 
     parts = url.path.split("/")
-    return parts[:3] == ["", "cdn-cgi", "challenge-platform"] and not any("%" in p or p in (".", "..") for p in parts[3:]) \
-        and headers.get("origin") == url.origin
+    if any("%" in p or p in (".", "..") for p in parts):
+        return False
+    if url.scheme == "https" and _WAF_CHALLENGE_HOST.search(url.host):
+        return parts[-1] in ("mp_verify", "verify", "telemetry")
+    return parts[:3] == ["", "cdn-cgi", "challenge-platform"] and headers.get("origin") == url.origin
 
 
 class CommitGate:

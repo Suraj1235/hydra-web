@@ -89,6 +89,8 @@ _NUMBERS = re.compile(r"(?<![\w.])\d{1,3}(?:[,'’ ]\d{3})+(?:\.\d+)?(?![\d])|\d
 _COMMA_DECIMAL = re.compile(r"(?<![\d.,])(\d+),(\d{1,2})(?![\d.,])")
 _OPERATORS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
 _SCALES = (1.0, 10.0, 100.0, 1000.0)  # "per 100 L", "ml per litre"
+_MONTHS = "january february march april may june july august september october november december".split()
+_CALENDAR = frozenset([*_MONTHS, *"monday tuesday wednesday thursday friday saturday sunday".split()])
 _IDENTIFYING = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+|(?:\d[ ()./-]?){5,}")
 _DATE_LIKE = re.compile(r"\d{4}-\d\d(?:-\d\d)?|\d{1,2}[./-]\d{1,2}[./-]\d{2,4}")
 _TOTAL_FIELD = re.compile(r"(?i)(?:^|[.\[\]'\"])(?:grand_?|order_?)?total(?:_?amount|_?price)?[\]'\"]*$")
@@ -110,8 +112,8 @@ _AMOUNT_FIELD = re.compile(r"(?i)^(?:\$\.)?(?:amount|amount_chf|chf)$")
 # A page that asks to look things over before the last button ("Step 3 of 3: check and send").
 _CHECK_PAGE = re.compile(r"(?i)\bplease (?:check|review|confirm)\b|\bstep \d+ of \d+\b|"
                          r"\bcheck (?:your|the) (?:details|order|booking|answers)\b|\bcheck and (?:send|submit|confirm|pay)\b")
-# "Renew every loan", "cancel both": the same button on another record is another thing asked.
-_EVERY = re.compile(r"(?i)\b(?:every|each|both)\b|(?<!\bat )\ball\b(?! or\b)")
+# "Renew every loan", "cancel both": the verb just before the word, to be matched with the pressed button.
+_EVERY = re.compile(r"(?i)\b([a-z]+)(?:\s+(?:me|us|my|the|of|these|those)){0,2}\s+(?:every|each|both|all)\b")
 _SURE = re.compile(r"(?i)\bare you sure\b|\bplease confirm\b|\bconfirm (?:that )?you want\b")
 # "Move from 4 May 10:00 to 6 May 09:00? [Yes, move it]": the reply to a form asks before doing it.
 _YES = re.compile(r"(?i)\s*(?:yes\b|confirm\b)")
@@ -457,14 +459,25 @@ def repeats(history: Sequence[str]) -> int:
     return steps.count(steps[-1])
 
 
-def telling_words(answer: Mapping[str, Any]) -> list[str]:
-    """The words of an answer that point at where it was read: its figures, names and longer words."""
+def telling_words(answer: Mapping[str, Any], asked: str = "", computed: Mapping[str, str] | None = None) -> list[str]:
+    """The words of an answer that point at where it was read: its figures, names and longer words.
 
-    text = " ".join(str(v) for v in answer.values())
+    A worked-out answer was read as the figures it was worked out from. What the task itself says, a year and a
+    month stand all over a page, so they are used only when nothing else is left.
+    """
+
+    text = " ".join(str(v) for v in [*answer.values(), *(computed or {}).values()])
+    sizes = re.findall(r"[$€£]\d[\d,.]*\d|\d+(?:\.\d+)?(?:[KMGT]B|%)", text)  # "$9", "2GB": telling where "2" is not
+    for month, day in re.findall(r"\b(?:19|20)\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])\b", text):
+        name, short = _MONTHS[int(month) - 1], _MONTHS[int(month) - 1][:3]  # a page writes "27 Mar", not "-03-27"
+        sizes += [f"{int(day)} {short}", f"{short} {int(day)}", f"{int(day)} {name}", f"{name} {int(day)}"]
     figures = re.findall(r"\d[\d,.]*\d", text)  # without units: a page may write 84.14% where the answer says 84%
     names = re.findall(r"[A-Z][\w'+-]*(?: [A-Z0-9][\w'+-]*)+", text)
     words = re.findall(r"[^\W\d_]{6,}", text)
-    return list(dict.fromkeys([*figures[:8], *names[:8], *words[:16]]))
+    found = list(dict.fromkeys([*sizes[:8], *figures[:8], *names[:8], *words[:16]]))
+    told = [w for w in found if w.lower() not in _CALENDAR and not re.fullmatch(r"(?:19|20)\d\d", w)
+            and not re.search(rf"(?<!\w){re.escape(w)}(?!\w)", asked, re.IGNORECASE)]
+    return told or found
 
 
 def compact(text: str) -> str:
@@ -707,10 +720,10 @@ class Stepper:
                                        "If the site really does not show it, say so in the answer.")
                         continue
                     if doubt:  # reported, never as verified
-                        await self._show(page, answer)
+                        await self._show(page, answer, computed)
                         assert self._unsure is not None
                         return self._unsure
-                    await self._show(page, answer)
+                    await self._show(page, answer, computed)
                     if self._unmade:  # the site offered a change the task may want: never called done
                         return Outcome("gave_up", answer, computed, url=seen.url,
                                        reason="the site offers a change the task may ask for, and it was not made")
@@ -752,12 +765,11 @@ class Stepper:
             self._save()
         return Outcome("unavailable", reason=f"used its {last} steps")
 
-    @staticmethod
-    async def _show(page: Page, answer: Mapping[str, Any]) -> None:
+    async def _show(self, page: Page, answer: Mapping[str, Any], computed: Mapping[str, str]) -> None:
         """Leave the page at what the answer was read from, for the person who looks."""
 
         call = getattr(page, "call_main", None)
-        if call is None or not (words := telling_words(answer)):
+        if call is None or not (words := telling_words(answer, self.state.goal, computed)):
             return
         try:
             await call("showText", words)
@@ -1462,6 +1474,12 @@ class Stepper:
     def _signature(self, method: str, url: str, fields: Mapping[str, Any]) -> str:
         return digest([method, site_key(url), urlsplit(url).path, {k: str(v) for k, v in fields.items()}])
 
+    def _for_each(self, capability: Capability) -> bool:
+        """The goal asks for every one with the verb this button says ("renew every loan", a "Renew" button)."""
+
+        said = set(re.findall(r"[a-z]+", act_labels(capability).lower()))
+        return any(verb.lower() in said for verb in _EVERY.findall(self.state.goal))
+
     def _asked_on_each_site(self, url: str, done: Sequence[Capability]) -> bool:
         """Whether the goal may ask the same act on this site too ("a van from A and an office at B"): it names
         this site and each one already written to, offers no choice between them, and compares nothing."""
@@ -1501,7 +1519,7 @@ class Stepper:
                      and len(unmet_actions(state.goal, [*confirmed, capability])) == len(missing)) \
                 and not (self._asked_on_each_site(url, confirmed)
                          and (not intent.actions or len(unmet_actions(state.goal, [capability])) < len(intent.actions))) \
-                and not (_EVERY.search(state.goal) and re.search(r"\d", urlsplit(url).path)):
+                and not (self._for_each(capability) and re.search(r"\d", urlsplit(url).path)):
             return ("what that button does was already done, and nothing still asked needs it; never send it again. "
                     "If the task asks nothing else, reply done now")
         if (sent := state.journal.get(f"sent:step:{self._signature(method, url, fields)}")) and not sent.get("void"):

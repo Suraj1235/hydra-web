@@ -43,6 +43,11 @@ down that describe the first engine are history.
   renews each one.
 - A sign-in that returns to a page missing a value still counts.
 - A plan comparing a site by its address matches the name the task gives it.
+- A finished question leaves the browser at what the answer was read from: the
+  figures it was worked out from, not the words the task itself used, and a date
+  as the page writes it.
+- AWS WAF's silent browser challenge may hand in its answer, so it can clear; its
+  puzzle stays for a person.
 
 #### Changed
 

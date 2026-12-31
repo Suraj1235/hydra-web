@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from benchmarks.testbed.sites import build_sites
+
 
 ROOT = Path(__file__).resolve().parents[2]
 CI = ROOT / ".github" / "workflows" / "ci.yml"
@@ -59,6 +61,14 @@ def test_ci_type_checks_every_supported_platform() -> None:
 
     for platform in ("linux", "win32", "darwin"):
         assert f"mypy hydra_aci --platform {platform}" in workflow
+
+
+def test_ci_adds_a_loopback_address_for_every_testbed_site_on_macos() -> None:
+    """macOS has only 127.0.0.1; a site past the aliased range fails every test that serves it."""
+    match = re.search(r"for n in \$\(seq 2 (\d+)\)", _text(CI))
+    assert match, "CI no longer adds the macOS loopback aliases"
+    last_used = len(build_sites()) + 1  # sites are served on 127.0.0.2 onwards
+    assert int(match.group(1)) >= last_used, f"the testbed uses 127.0.0.{last_used}"
 
 
 def test_ci_verifies_repository_wheel_mcp_and_browser_contracts() -> None:

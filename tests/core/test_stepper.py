@@ -45,7 +45,7 @@ from hydra_aci.core.write.forms import FormDriver
 from hydra_aci.core.stepper import (Stepper, _short, amount_total, basket_add, button_total, basket_line, basket_step_in, card_total, checked_value, compact,
                                      computed_value, unit_total,
                                      consent_button, invented, lines_with, numbers_in,
-                                     repeats, same_reading, stated_counts)
+                                     repeats, same_reading, stated_counts, telling_words, _EVERY)
 from hydra_aci.core.surfaces.answer import typed_answer
 from hydra_aci.core.surfaces.signin import Login, PasswordManager
 from hydra_aci.core.truth.kinds import as_date, as_time, field_kind_of
@@ -1103,6 +1103,8 @@ async def test_every_record_asked_for_gets_its_own_change(desk: str, tmp_path: P
     await run(desk + "loans", tmp_path / "s.db", provider, f"Renew every loan of mine. ({desk}loans)", (),
               person=person)
     assert len(person.cards) == 2 and len(Desk.posts) == 2, [c.card.title for c in person.cards]
+    goal = "Save a note that states both: the date and the days. Renew every loan."
+    assert [v.lower() for v in _EVERY.findall(goal)] == ["states", "renew"]
 
 
 @pytest.mark.asyncio
@@ -1588,6 +1590,21 @@ def test_a_step_taken_again_and_again_between_others_is_counted() -> None:
                '5. click [50] button "See more" -> ok (now at u)']
     assert repeats(history) == 3 and repeats(history[:2]) == 1
     assert repeats(['1. more -> shown (now at u)'] * 4) == 0
+
+
+def test_the_last_scroll_aims_at_what_was_read_not_at_what_was_asked() -> None:
+    asked = "Find the result of the latest game between the Miami Heat and the New York Knicks"
+    words = set(telling_words({"result": "Miami Heat won 104-98 vs New York Knicks on Sunday, December 13, 2026"}, asked))
+    assert {"104", "98", "13"} <= words
+    assert not {"Miami Heat", "New York Knicks", "Knicks", "2026", "December", "Sunday"} & words
+    # a worked-out answer was read as its parts, and a size keeps its unit
+    assert {"399", "249"} <= set(telling_words({"difference": 150}, "", {"difference": "399 - 249"}))
+    assert {"$399", "399"} <= set(telling_words({"difference": 150, "why": "it is $399 less $249"}))
+    assert {"27 mar", "march 27"} <= set(telling_words({"v3_submitted": "2023-03-27"}, "When was v3 submitted?"))
+    assert {"2GB", "50GB"} <= set(telling_words({"answer": "Enterprise has 50GB, Team 2GB"}, "Compare Team with Enterprise"))
+    # nothing but the question's own words, or a year that is the answer: those are better than nothing
+    assert telling_words({"answer": "Miami Heat"}, asked) == ["Miami Heat"]
+    assert telling_words({"answer": 1998}, "In which year was it founded?") == ["1998"]
 
 
 @pytest.mark.asyncio

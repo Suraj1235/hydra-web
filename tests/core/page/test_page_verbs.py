@@ -196,6 +196,23 @@ async def test_scroll_read_wait_find_and_back(page: Any, site: LocalSite) -> Non
     assert snap is not None
 
 
+async def test_showing_goes_to_the_price_and_not_to_the_menu_of_model_names(page: Any, site: LocalSite) -> None:
+    about = "<p>" + "A watch for every day of the week. " * 20 + "</p>"  # a page longer than one block
+    await open_html(page, site, "/lineup", f"""<nav><a>Watch Series 12</a> <a>Watch SE 3</a> <a>Watch Ultra 4</a></nav>
+        <div style="height:2500px">{about}</div><section><h3>Watch Series 12</h3><p>From $399 or $33.25/mo. for 12 mo.
+        </p></section><section><h3>Watch SE 3</h3><p>From $249 or $20.75/mo. for 12 mo.</p></section>
+        <div style="height:2500px"></div>""")
+    words = ["12", "399", "249", "Watch Series 12", "Watch SE 3"]  # a name with a number is not a figure
+    assert await page.call_main("showText", words)
+    price = await page.pw.locator("text=From $399").bounding_box()
+    assert price is not None and 0 <= price["y"] < 720, price
+    await open_html(page, site, "/plans", f"""<p>50,000 minutes a month</p><div style="height:2500px">{about}</div>
+        <p>Storage: 50GB</p><div style="height:2500px"></div>""")
+    assert await page.call_main("showText", ["50"])  # the unit does not hide it; the longer number is another one
+    held = await page.pw.locator("text=Storage").bounding_box()
+    assert held is not None and 0 <= held["y"] < 720, held
+
+
 async def test_open_refuses_non_web_schemes(page: Any) -> None:
     for url in ("file:///etc/passwd", "javascript:alert(1)", "data:text/html,x"):
         report = await page.act(HumanStep(verb=Verb.OPEN), None, value=url)

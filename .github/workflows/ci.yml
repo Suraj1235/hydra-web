@@ -76,7 +76,7 @@ jobs:
         # Named in /etc/hosts too: every server start looks its address up, and an
         # unnamed one waits for reverse DNS to time out.
         run: |
-          for n in $(seq 2 64); do
+          for n in $(seq 2 127); do
             sudo ifconfig lo0 alias 127.0.0.$n up
             echo "127.0.0.$n loopback-$n" | sudo tee -a /etc/hosts >/dev/null
           done

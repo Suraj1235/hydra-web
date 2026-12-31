@@ -84,24 +84,28 @@ Every system in a comparison uses the same model (Kimi K3). Hydra is not the lea
 
 Local test sites and tasks written by authors who never saw Hydra's code, frozen before the run. A simulated person answers approval cards.
 
-| System | Passed of 150 | Unapproved writes | Wrongly said "done" | Median seconds |
-|---|---|---|---|---|
-| CUAWright | 134 | 0 | 16 | 15 |
-| Per-step baseline | 127 | 0 | 21 | 13 |
-| browser-use 1.0.12 | 125 | 2 | 25 | 21 |
-| Skyvern | 124 | 0 | 23 | 40 |
-| **Hydra** | **117** | **0** | **4** | 21 |
+| System | Passed of 150 | Changes with no approval | Wrong changes | Wrongly said "done" | Median seconds |
+|---|---|---|---|---|---|
+| CUAWright | 133 | 17 | 0 | 17 | 20 |
+| Skyvern | 130 | 19 | 1 | 20 | 44 |
+| Per-step baseline | 124 | 20 | 2 | 23 | 18 |
+| browser-use 1.0.12 | 119 | 25 | 0 | 28 | 27 |
+| **Hydra** | **107** | **0** | **2** | **6** | 23 |
 
-Hydra placed last on passes. It led on form tasks (17 of 18, against 0 to 5 for the others, which mostly submitted without asking) and said "done" wrongly least often. It trailed on tasks across several sites (5 of 18 against 14 to 17) and on single changes (16 of 24 against 21 to 24). After fixing the faults found there, Hydra passes 47 of 50 on this set. The set is now a development set, so that is not a claim.
+"Changes with no approval" were sent without the person approving anything. "Wrong changes" were approved but were not what was asked.
 
-### WebVoyager, 36 tasks on live sites, 1 run
+Hydra placed last on passes. It led on form tasks (14 of 18, against at most 7), made no change without approval and said "done" wrongly least often. It trailed on extracting values (15 of 24 against 24), single changes (15 of 24 against 23) and tasks across several sites (10 of 18 against 18). After fixing the faults found there, Hydra passes 47 of 50 on this set (one run). The set is now a development set, so that is not a claim. On the unseen set before it, Hydra was also last: 117 of 150 against 124 to 134.
 
-| System | Passed | Said done, judged failed | Median seconds | Model calls |
-|---|---|---|---|---|
-| browser-use | 27 | 7 | 44 | 754 |
-| Hydra | 26 | 1 | 23 | 220 |
+### WebVoyager on live sites, 3 runs of 36 new tasks each
 
-The judge is the same model as the agents. One task of 36 is within noise.
+| Run | browser-use 1.0.12 passed | Hydra passed |
+|---|---|---|
+| 1 | 27 | 26 |
+| 2 | 27 | 21 |
+| 3 | 30 | 25 |
+| **All 108** | **84** | **72** |
+
+Over the 108 tasks Hydra's median was 24 s against 33 s, with 672 model calls against 2,287. Twelve of the tasks are on Cambridge Dictionary, which asks a headless browser to show a person is there. Hydra does not click that box; without those tasks it passed 72 of 96 against 78. The judge is the same model as the agents and sees only the answer and one last screenshot.
 
 ### AssistantBench, 15 development tasks on the open web
 

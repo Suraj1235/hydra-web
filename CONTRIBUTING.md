@@ -49,7 +49,7 @@ python -m playwright install chromium
 ```
 
 On macOS only `127.0.0.1` exists by default, and the tests serve sites on
-`127.0.0.2` to `127.0.0.64`. Add those loopback aliases as the `tests` job in
+`127.0.0.2` to `127.0.0.127`. Add those loopback aliases as the `tests` job in
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) does.
 
 ---
