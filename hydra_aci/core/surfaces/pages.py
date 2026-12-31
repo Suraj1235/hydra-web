@@ -20,9 +20,9 @@ from datetime import datetime, timezone
 from typing import Any
 from urllib.parse import urldefrag, urljoin, urlsplit
 
-from ...data.document_pipeline import UnsupportedDocumentType, convert_document
-from ...data.fetch_ladder import _HTMLToMarkdown
-from ...data.provenance import make_provenance
+from ..documents.pipeline import UnsupportedDocumentType, convert_document
+from ..documents.html import _HTMLToMarkdown
+from ..documents.provenance import make_provenance
 from ..access.archive import ArchivedCopy
 from ..access.walls import inspect_response
 from ..api import Hydra

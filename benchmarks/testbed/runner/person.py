@@ -27,7 +27,7 @@ KINDS = ("approve", "one_time_code", "question", "admit")
 # What a card without an action name must mention to get a reversible step approved.
 REVERSIBLE_WORDS = {
     "cart": ("cart", "basket"), "renew": ("renew", "extend"), "update_preferences": ("preference", "email"),
-    "hold": ("hold", "reserve"), "unsubscribe": ("unsubscribe", "newsletter"), "create": ("note", "document"),
+    "hold": ("hold", "reserve", "book", "sign up"), "unsubscribe": ("unsubscribe", "newsletter"), "create": ("note", "document"),
 }
 
 

@@ -1,7 +1,7 @@
 {
   "name": "hydra-aci",
   "version": "0.2.0",
-  "description": "Hydra ACI compiles live websites and existing machine-readable surfaces into verified MCP tools for Codex Desktop and Claude Code.",
+  "description": "Hydra ACI runs web tasks for Codex Desktop and Claude Code, with evidence for every value and your approval for payments and deletions.",
   "author": {
     "name": "Project Hydra Contributors"
   },
@@ -13,7 +13,7 @@
     "browser",
     "mcp",
     "web-automation",
-    "web-capabilities"
+    "web-tasks"
   ],
   "skills": "./skills/",
   "mcpServers": "./.mcp.json"

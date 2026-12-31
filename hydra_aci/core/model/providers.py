@@ -31,7 +31,8 @@ from ..ports import (ChooseReply, ChooseRequest, Clock, ModelUsage, PlanReply, P
                      RepairRequest, SecretVault, Sentence, StepReply, StepRequest, WriteReply, WriteRequest)
 from ..schema import (CountChange, ElementDescriptor, Expectation, HydraError, ValuePredicate, constants,
                       redact_text)
-from .prompts import CallKind, Prompt, choose_prompt, plan_prompt, repair_prompt, step_prompt, write_prompt
+from .prompts import (CallKind, Prompt, choose_prompt, plan_prompt, repair_prompt, review_prompt, step_prompt,
+                      write_prompt)
 from .transport import HttpReply, HttpxTransport, Transport, TransportError, TransportRefused
 
 Structured = Literal["auto", "gbnf", "json_schema", "none"]
@@ -39,7 +40,7 @@ RETRY_STATUSES: Final = frozenset({408, 409, 429, 500, 502, 503, 504, 529})
 MAX_RETRY_AFTER_S: Final = 30.0
 MAX_TOKENS: Final[Mapping[CallKind, int]] = {CallKind.PLAN: 512, CallKind.REPAIR: 160, CallKind.CHOOSE: 160,
                                               CallKind.WRITE: 2048, CallKind.EXTRACT: 256,
-                                              CallKind.STEP: 700}
+                                              CallKind.STEP: 700, CallKind.REVIEW: 300}
 # Finish reasons that mean the reply was cut off: a truncated program may have
 # lost its pause or its last steps, so it is never run.
 TRUNCATED: Final = frozenset({"length", "max_tokens", "model_context_window_exceeded"})
@@ -154,6 +155,10 @@ class BaseProvider:
     name = "model"
     supports_images = False
     supports_steps = True  # it can drive the step-by-step agent
+    # A hosted model reads a whole page well: a question about a site nobody has worked on is answered from its
+    # pages at once, and discovery is kept for changes and for sites seen before.
+    reads_pages_first = False
+    supports_programs = True  # it can write a tool program (plan/script.py)
 
     def __init__(self, *, structured: Structured = "auto", max_tokens: Mapping[CallKind, int] | None = None) -> None:
         self.structured = structured
@@ -170,15 +175,16 @@ class BaseProvider:
 
         usage = ModelUsage(requests=0)
         error = ""
+        limit = self.max_tokens[prompt.kind]
         for _attempt in range(2):
             asked = prompt if not error else Prompt(prompt.kind, prompt.stable,
                                                     f"{prompt.variable}\n\nYour reply was invalid: {error}. "
                                                     "Reply again, in the format asked for, and nothing else.")
-            reply = await self.complete(asked, schema=schema, grammar=grammar,
-                                        max_tokens=self.max_tokens[prompt.kind], image=image)
+            reply = await self.complete(asked, schema=schema, grammar=grammar, max_tokens=limit, image=image)
             usage = _sum(usage, reply.usage)
             if reply.finish in TRUNCATED:
                 error = "it was cut off; be shorter"
+                limit *= 2  # a reply that needed the room gets it once
                 continue
             try:
                 return check(reply.text), reply.text, usage
@@ -248,6 +254,18 @@ class BaseProvider:
         value, _, usage = await self._validated(step_prompt(request, today=today), check)
         return StepReply(action=value, usage=usage)
 
+    async def review(self, request: StepRequest, *, today: date | None = None) -> StepReply:
+        """Whether the pages support an answer: a JSON object with ``supported`` and ``reason``."""
+
+        def check(text: str) -> dict[str, Any]:
+            value = parse_json_object(text)
+            if not isinstance(value.get("supported"), bool):
+                raise ValueError('the reply needs a "supported" of true or false')
+            return value
+
+        value, _, usage = await self._validated(review_prompt(request, today=today), check)
+        return StepReply(action=value, usage=usage)
+
     async def write(self, request: WriteRequest) -> WriteReply:
         """Sentences citing fact ids; unknown ids are dropped, truth/ checks the rest."""
 
@@ -272,6 +290,8 @@ def _limit(address: str) -> asyncio.Semaphore:
 
 class HttpProvider(BaseProvider):
     """The wire part shared by both API styles: auth, retry, adaptation."""
+
+    reads_pages_first = True
 
     def __init__(self, base_url: str, model: str, *, api_key: SecretStr | None = None,
                  vault: SecretVault | None = None, key_handle: str | None = None, transport: Transport | None = None,

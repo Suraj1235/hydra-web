@@ -149,6 +149,8 @@ class Finisher:
         """
 
         claims: list[Claim] = []
+        if state.composed is not None:  # a tool program's own answer, from typed values and quarantined text
+            return state.composed, [], claims, "", []
         if state.report is not None:  # an all-or-none set that did not all happen: the ledger's account
             return state.report.text, list(state.report.values), claims, "", []
         if state.dry_run:  # a build commits nothing, so it owes no answer about what a commit returns
@@ -253,7 +255,7 @@ class Finisher:
                 records[value.evidence] = record
         claims += [Claim(grounded=v.evidence in records, stale=v.status is not None and v.status.value == "stale",
                          name=v.name or "") for v in values]
-        if state.report is not None:  # written by the harness from the ledger, not by a model
+        if state.report is not None or state.composed is not None:  # from the ledger, or the program's own
             return text, claims
         if self.deps.grounder is not None and text:
             sentence = Sentence(text=checked, evidence=tuple(dict.fromkeys(v.evidence for v in values)))
@@ -316,7 +318,8 @@ class Finisher:
         if not cancelled and values:
             values = await self._reread(state, values, origins)
             now = self.deps.clock.now()
-        if self.deps.fill and not (cancelled or state.dry_run or state.report or state.stepped):
+        if self.deps.fill and not (cancelled or state.dry_run or state.report or state.stepped
+                                   or state.composed is not None):
             text, apart, values = await self.deps.fill(self.deps, state, text, apart, values)
         values = [v.at_return(now) for v in values]
         if state.options.max_age_s is not None:
@@ -413,7 +416,7 @@ class Finisher:
             await self.deps.kernel.apply_task(state.task.id, "finish", to=_TASK_END.get(status, TaskState.PARTIAL))
 
     async def _learn(self, state: RunState, result: RunResult) -> RunResult:
-        if self.deps.learner is None:
+        if self.deps.learner is None or state.composed is not None:
             return result
         task = await self.deps.store.get_task(state.task.id) or state.task
         nodes = tuple(n for n in state.tree.nodes.values()

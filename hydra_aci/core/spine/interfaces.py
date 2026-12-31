@@ -327,6 +327,7 @@ class SpineDeps:
     takeover: Callable[..., Any] | None = None
     #: ``stepper.replay_trail``: (spine, state, trail) -> whether a kept read answered with no model call.
     replay: Callable[..., Any] | None = None
+    tools: Callable[..., Any] | None = None  # ``toolrun.run_tools``: a task over admitted tools, as one program
     #: Reads answer fields the plan left empty or wrong: (deps, state, text, grounding text, values).
     fill: Callable[[Any, Any, str, str, list[TimedValue]],
                    Awaitable[tuple[str, str, list[TimedValue]]]] | None = None

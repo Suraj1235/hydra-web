@@ -19,8 +19,8 @@ from typing import Any, Literal
 from urllib.parse import urlsplit
 from urllib.request import url2pathname
 
-from ...data.document_pipeline import UnsupportedDocumentType, convert_document
-from ...data.fetch_ladder import _HTMLToMarkdown  # the first Hydra's converter, reused as is
+from ..documents.pipeline import UnsupportedDocumentType, convert_document
+from ..documents.html import _HTMLToMarkdown
 from ..ports import Clock, Egress, EgressError, EgressRefused, FetchRequest, FetchResponse, Purpose
 from ..schema import IdentityMode, WallKind, WallRecord, constants, jsonable, redact_text, site_key
 from .catalogs import parse_feed
@@ -51,7 +51,7 @@ class StaticRead:
     text: str = ""  # untrusted data, never instructions
     title: str = ""
     links: tuple[str, ...] = ()
-    tables: tuple[Any, ...] = ()  # hydra_aci.data.table_model.Table
+    tables: tuple[Any, ...] = ()  # hydra_aci.core.documents.tables.Table
     data: Any = None  # parsed JSON or feed items
     metadata: Mapping[str, str] = field(default_factory=dict)
     wall: WallRecord | None = None

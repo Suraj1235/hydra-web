@@ -61,7 +61,7 @@ def rejection_text(previous: str, findings: Sequence[PlanFinding]) -> str:
     lines = [f"- {f.path}: {f.message}" for f in findings[:REJECTION_MAX_FINDINGS]]
     shown = f"\nPrevious program:\n{previous.strip()[:1500]}" if previous.strip() else ""
     return (f"Your previous program was rejected.{shown}\nProblems:\n" + "\n".join(lines)
-            + "\nWrite the whole corrected program.")
+            + "\nWrite the whole corrected program, and nothing else: no explanation.")
 
 
 class NodePlanner:

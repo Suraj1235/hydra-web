@@ -19,7 +19,7 @@ from hydra_aci.core.schema import (AnswerTemplate, CallOp, Capability, CardLine,
                                    FailureClass, ForEachOp, FreshnessClass, GoalRef, HumanOp, IfOp, LiteralValue,
                                    Loop, ObserveOp, OperationVerb, Outcome, PageState, PauseCard, PauseKind,
                                    PauseReason, PlanOp, PlanProgram, SideEffect, SourcePolicy, TimedValue, VarRef,
-                                   Verdict, WallRecord, WriteState)
+                                   Verdict, WallRecord, WriteState, UnknownCapability)
 from hydra_aci.core.spine import Spine, SpineConfig, SpineDeps
 from hydra_aci.core.testing import (START, FakeBrowserHost, FakeClock, FakeExtractor, FakeModelProvider,
                                     FakePauseChannel, FakeRetriever, MemoryKernel, MemoryLeases, MemoryRateLimiter,
@@ -269,11 +269,14 @@ class FakeWriter:
 
 
 class FakeLearner:
-    def __init__(self) -> None:
+    def __init__(self, store: Any = None) -> None:
+        self.store = store
         self.outcomes: list[tuple[str, Outcome]] = []
         self.traces: list[RunTrace] = []
 
     async def record_outcome(self, capability_id: str, outcome: Outcome, *, layout: Any = None) -> Any:
+        if self.store is not None and await self.store.get_capability(capability_id) is None:
+            raise UnknownCapability(capability_id)  # as the real learner: only stored commands learn
         self.outcomes.append((capability_id, outcome))
 
     async def compile_run(self, trace: RunTrace) -> list[Capability]:
@@ -322,6 +325,8 @@ class World:
             writer=self.writer, leases=self.leases, limiter=self.limiter, browser=self.browser,
             gate_factory=ScriptedGate, learner=self.learner)
         fields.update(self.extra)
+        if isinstance(fields["learner"], FakeLearner):
+            fields["learner"].store = fields["store"]  # the store this run uses, real or in memory
         return SpineDeps(**fields)
 
     def spine(self, config: SpineConfig | None = None) -> Spine:

@@ -8,11 +8,12 @@ jsonschema>=4.23,<5
 platformdirs>=4,<5
 pydantic>=2.10,<3
 pyyaml>=6,<7
-websockets>=13,<17
+mcp>=2.4,<3
+httpx2>=2,<3
+httpcore2>=2,<3
 playwright>=1.64,<2
 
-# Dev / test dependencies (also listed under [project.optional-dependencies.dev])
-# Vector support is optional: pip install -e ".[vector]"
+# Dev / test dependencies are listed under [project.optional-dependencies.dev]
 publicsuffixlist>=1,<2
 rfc8785>=0.1.4,<1
 referencing>=0.35,<1

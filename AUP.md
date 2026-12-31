@@ -4,7 +4,7 @@
 **Maintainer:** Suraj Kuncham ([@Suraj1235](https://github.com/Suraj1235))  
 **Repo:** [github.com/Suraj1235/Hydra-aci](https://github.com/Suraj1235/Hydra-aci)
 **License:** GNU Affero General Public License v3.0 only (`AGPL-3.0-only`)
-**Last updated:** 2026-08-23
+**Last updated:** 2026-12-30
 
 > [TODO: legal review] — Before the 1.0 release, the maintainer should have a qualified attorney review this policy for completeness and jurisdictional applicability.
 
@@ -12,7 +12,7 @@
 
 ## 1. Purpose & Scope
 
-Hydra is an open-source toolkit that compiles websites into LLM-callable tools — preferring the machine surfaces a site already exposes (MCP, OpenAPI, GraphQL, `llms.txt`, embedded application data, observed XHR) and escalating to governed browser automation only when those are incomplete. It is designed to enable **authorized agentic web automation** — helping developers, researchers, and operators build agents that interact with web interfaces they own, maintain, or have explicit permission to access.
+Hydra is an open-source engine that runs web tasks on the sites you name — preferring the machine surfaces a site already exposes (MCP, OpenAPI, GraphQL, embedded page data, the requests its own pages make) and using a browser when those are not enough. It is designed to enable **authorized agentic web automation** — helping developers, researchers, and operators build agents that interact with web interfaces they own, maintain, or have explicit permission to access.
 
 This policy states the maintainers' responsible-use expectations and governs project-operated infrastructure, services, and community spaces. It does not modify or add restrictions to the rights granted by the GNU Affero General Public License v3.0 only. Use, modification, and distribution of Hydra's code are governed by [`LICENSE`](LICENSE); access to third-party systems remains governed by applicable law and the terms of those systems.
 
@@ -22,7 +22,7 @@ This policy states the maintainers' responsible-use expectations and governs pro
 
 **Only operate on systems you own or have explicit, documented permission to access.**
 
-This is not a technicality — it is the foundation of responsible use. Hydra provides capabilities (including human-like input pacing, credential handling, and challenge-bypass tooling) that can cause real harm when directed at systems without authorization. The fact that a system is technically reachable does not mean you are permitted to automate against it.
+This is not a technicality — it is the foundation of responsible use. Hydra provides capabilities (including browser automation, credential handling, and changes made on your behalf) that can cause real harm when directed at systems without authorization. The fact that a system is technically reachable does not mean you are permitted to automate against it.
 
 If you are unsure whether you have permission, you do not have permission.
 
@@ -55,40 +55,21 @@ The following uses are explicitly prohibited regardless of technical capability:
 - **Spam, fraud, and fake engagement** — generating fake reviews, votes, followers, ad clicks, or other artificial engagement; submitting fraudulent forms or transactions.
 - **Ticket and sneaker botting** — using Hydra to circumvent purchase limits or queue systems on platforms that explicitly prohibit such automation.
 - **Denial-of-service and abusive volumes** — sending request volumes that are intended to, or foreseeably likely to, degrade the availability or performance of a system you do not control.
-- **Defeating bot protections on unauthorized targets** — using Hydra's advanced capabilities (CAPTCHA handling, human-pacing, fingerprint evasion) against bot-detection systems on sites or services you do not own or have authorization to test.
+- **Defeating bot protections** — modifying Hydra, or pairing it with other tools, to get past a block, challenge or bot-detection system on sites or services you do not own or have authorization to test.
 - **Re-exporting in violation of law** — distributing or deploying Hydra in a manner that violates applicable export control regulations.
 
 ---
 
 ## 5. What Hydra Actually Does by Default
 
-This section describes the shipped defaults, not an aspiration. Where a default
-is permissive, it says so.
+This section describes the shipped defaults.
 
-- **`robots.txt` is NOT respected by default.** `HydraConfig.respect_robots` defaults to `False`. Hydra is an agent/browser runtime driven by an operator's explicit request, not a crawler, and honouring `robots.txt` was measured to refuse pages a human operator was entitled to read. Set `HYDRA_RESPECT_ROBOTS=1` or `HydraConfig(respect_robots=True)` when crawler etiquette is required for your use — for example when running broad automated collection rather than a single directed task.
-- **Rate limiting is enforced.** `rate_limit_rps` defaults to `1.0` request per second and `rate_limit_per_domain` defaults to `True`, so pacing is per-destination. Raising it (`HYDRA_RATE_LIMIT_RPS`) is your decision and your responsibility.
-- **Egress is default-deny for non-public targets.** Private, loopback, and cloud-metadata addresses are refused unless explicitly granted through `HYDRA_EGRESS_ALLOW_HOSTS` / `HYDRA_EGRESS_ALLOW_NETWORKS`.
-- **Advanced capabilities are ENABLED by default.** Automated CAPTCHA/challenge solving, anti-bot fingerprint evasion (Patchright/Camoufox), TLS impersonation, and raw page JavaScript are authorized on a fresh install. `authorization.is_authorized()` returns `True` unless an explicit signal says otherwise. Installing and running Hydra against targets you chose is treated as the operator's consent; there is no interactive prompt on a clean machine.
-- **Gated-capability use is audit-logged.** Each such invocation is recorded to the `hydra_aci.audit` logger.
-- **Credential capture from intercepted traffic stays off.** Head 3's `extract_credentials()` is a no-op unless `authorized_use` is explicitly set.
-
-### The `HYDRA_AUTHORIZED_USE` Flag
-
-The flag is an explicit override in **both** directions, and it wins over
-everything else:
-
-- `HYDRA_AUTHORIZED_USE=0` (or `hydra-authorize --revoke`) **turns advanced capabilities off** — this is the opt-out, since the default is on.
-- `HYDRA_AUTHORIZED_USE=1` (or `hydra-authorize`) records an explicit grant. It also enables credential capture, which the default does not.
-- `HYDRA_AUTHORIZED_DOMAINS` accepts a **per-domain allowlist**, but it is *optional extra scoping*, not a precondition: with no allowlist set, advanced capabilities are allowed on every domain. Setting it is the recommended practice when you want the tool to enforce the boundary you have permission for.
-- Opting into always-on stealth (`hydra stealth on`) short-circuits the gate entirely and authorizes gated capabilities everywhere.
-
-**By running Hydra with advanced capabilities active — which is the default — you are making an affirmative representation that:**
-
-- You own or have explicit, documented permission to use advanced automation against every target you point Hydra at.
-- You have reviewed and comply with the terms and policies governing access to those targets.
-- You accept sole responsibility for any consequences of using these capabilities.
-
-Using advanced capabilities against systems you do not control or have permission to test is a violation of this policy, whether they were enabled by the default or by the flag. If your deployment cannot make the representation above for every reachable target, set `HYDRA_AUTHORIZED_USE=0` and scope with `HYDRA_AUTHORIZED_DOMAINS`.
+- **Hydra does not disguise itself.** It has no stealth mode, fingerprint changes, user-agent disguise, CAPTCHA solving or identity rotation. A block or a challenge is reported, or handed to you to pass yourself.
+- **Bulk collection obeys `robots.txt`** and the site's AI-use preferences (`hydra collect` and the crawl and map tools). A single task you ask for is not a crawl and does not consult them.
+- **Requests are paced**: by default one request per second per host, and a site's rate-limit answer is waited out.
+- **Private networks are closed.** Loopback, private and cloud-metadata addresses are refused, except the literal loopback or private address you type as the target and the networks you open with `--allow-private`.
+- **Only you approve.** Changes pause for your approval on Hydra's own screen, and no tool call or model output can approve one. In `payments` mode (the `hydra run` and `hydra ui` default) Hydra asks before money moves and the first time a command changes something; free steps that can be undone, and later uses of a command that already succeeded and pays nothing (which can include sending or deleting), go ahead without asking. `--approvals all` (the MCP server's default) asks before every change.
+- **A caller reaches only the sites you grant** (`--site`), and writes only with `--writes`.
 
 ---
 

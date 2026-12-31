@@ -29,8 +29,6 @@ from urllib.parse import urljoin
 import httpx
 
 from ..._version import __version__
-from ...egress import (_CROSS_ORIGIN_FORWARD_HEADERS, _REDIRECT_STATUSES, is_person_only_url,
-                       looks_like_rate_limit)
 from ..ports import (Clock, EgressError, EgressRefused, FetchRequest, FetchResponse, OutgoingRequest, Purpose,
                      RateLimiter, RequestGate, SecretVault)
 from ..safety.effects import get_action
@@ -42,6 +40,7 @@ from ..safety.vault import SecretRefused, Vault
 from ..schema import IdentityMode, constants, site_key
 from .addresses import AddressGuard, AllowList, Resolver, is_loopback_host
 from .identity import AgentIdentity
+from ..netpolicy import _CROSS_ORIGIN_FORWARD_HEADERS, _REDIRECT_STATUSES, is_person_only_url, looks_like_rate_limit
 from .robots import AGENT_TOKEN, RobotsCache, parse_content_usage
 from .transport import BoundedDecoder, PinnedTransport
 

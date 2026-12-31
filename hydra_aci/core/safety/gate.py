@@ -27,7 +27,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Literal
 from urllib.parse import parse_qsl, unquote, unquote_plus, urlsplit
 
-from ...egress import is_person_only_url
+from ..netpolicy import is_person_only_url
 from ..ports import Clock, ExpectedRequest, GateDecision, OutgoingRequest
 from ..schema import constants, json_path_values, parse_json_path, redact_text, url_matches
 from .effects import get_action

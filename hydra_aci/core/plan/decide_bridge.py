@@ -43,6 +43,18 @@ class GoalIntent(Protocol):
     def permits(self, effect: SideEffect) -> bool: ...
 
 
+def another_act(intent: Any, capability: Capability) -> str:
+    """The asked verbs, when this write is none of them by its name (a trial reserved for "enrol me"); else ""."""
+
+    from ..decide.intent import act_labels, is_basket_step, same_act
+
+    actions = getattr(intent, "actions", ())
+    labels = act_labels(capability)
+    if not actions or is_basket_step(labels) or any(same_act(a.word, labels) for a in actions):
+        return ""
+    return ", ".join(a.word for a in actions)
+
+
 @runtime_checkable
 class GoalFacts(Protocol):
     """Typed values read from the goal; also a mapping of input name to value."""

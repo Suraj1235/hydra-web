@@ -44,8 +44,8 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
                         help="Do the changes you approve in your own running Chrome or Edge, at its debugging "
                              "address (http://127.0.0.1:9222), with your sign-ins there.")
     parser.add_argument("--approvals", choices=("payments", "all"), default="all",
-                        help="Which of a caller's changes ask you: all (default), or payments and a command's "
-                             "first use.")
+                        help="Which of a caller's changes ask you: all (default), or payments and a new command's "
+                             "first use (free steps that can be undone go ahead).")
     parser.add_argument("--name", default="MCP client", help="What the stdio caller is called on a pause card.")
     parser.add_argument("--compat", action="store_true", help="Serve the first Hydra's tool names instead.")
     parser.add_argument("--http", action="store_true", help="Serve streamable HTTP on this machine, not stdio.")

@@ -24,11 +24,11 @@ def resolve_hydra_command(
     """Return an argv vector for Hydra without shell parsing or interpolation."""
     active_python = executable or sys.executable
     try:
-        module = module_finder("hydra_aci.mcp_server")
+        module = module_finder("hydra_aci.cli")
     except (AttributeError, ImportError, ModuleNotFoundError, ValueError):
         module = None
     if module is not None:
-        return [active_python, "-m", "hydra_aci.mcp_server"]
+        return [active_python, "-m", "hydra_aci", "mcp"]
 
     console_script = which("hydra-mcp")
     if console_script:
@@ -50,6 +50,7 @@ def main() -> int:
         print(f"hydra-plugin: {exc}", file=sys.stderr)
         return 127
 
+    command = [*command, *sys.argv[1:]]  # --site and --writes from the plugin's .mcp.json
     os.execv(command[0], command)
     return 0  # pragma: no cover - execv replaces the process
 

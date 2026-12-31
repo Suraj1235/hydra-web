@@ -21,10 +21,10 @@ from typing import Any
 import httpcore
 import httpx
 
-from ...egress import _is_connect_failure
 from ..ports import EgressError, EgressRefused
 from ..schema import constants
 from .addresses import AddressGuard
+from ..netpolicy import _is_connect_failure
 
 __all__ = ["BoundedDecoder", "PinnedTransport", "guarded_client", "mcp_client_factory"]
 

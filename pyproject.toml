@@ -34,94 +34,26 @@ dependencies = [
     "rfc8785>=0.1.4,<1",
     "referencing>=0.35,<1",
     "pydantic>=2.10,<3",
-    # PyYAML is a BASE dependency, not an extra: the OpenAPI/Swagger ecosystem
-    # publishes majority-YAML (petstore3.swagger.io's own canonical spec is
-    # YAML), and Head 1's spec discovery cannot read a single one without it.
-    # It was previously absent from Requires-Dist, so on a clean install every
-    # YAML spec on the web was silently invisible. Zero transitive
-    # dependencies, ~200 KB wheel -- far cheaper than the wall it removes.
+    # The OpenAPI/Swagger ecosystem publishes mostly YAML.
     "pyyaml>=6,<7",
-    "websockets>=13,<17"
-]
-
-[project.optional-dependencies]
-# The `hydra run` live panel (hydra_aci/cli/tui.py). An EXTRA on purpose: the
-# base install stays at its seven packages, and without it `hydra run` prints
-# the same JSON it always did plus one hint line on stderr.
-tui = [
-    "rich>=13,<15"
-]
-browser = [
-    "playwright>=1.64,<2"
-]
-stealth = [
-    "patchright>=1.50,<2",
-    "camoufox>=0.4,<1",
-    "curl-cffi>=0.10,<1"
-]
-remote = [
-    "browserbase>=1,<2"
-]
-frameworks = [
-    "langchain-core>=0.3,<2",
-    "anthropic>=0.40,<1",
-    "google-generativeai>=0.8,<1"
-]
-# Compatibility alias for installations documented before 0.2.0.
-adapters = [
-    "langchain-core>=0.3,<2",
-    "anthropic>=0.40,<1",
-    "google-generativeai>=0.8,<1"
-]
-mcp = [
-    "mcp[cli]>=2.4,<3",
+    # `hydra-mcp` and MCP sites: in the base install so the server starts after a plain `pip install`.
+    "mcp>=2.4,<3",
     "httpx2>=2,<3",
     "httpcore2>=2,<3"
 ]
+
+[project.optional-dependencies]
+browser = [
+    "playwright>=1.64,<2"
+]
+# Kept so `pip install "hydra-aci[mcp]"` still works; MCP is part of the base install.
+mcp = []
 # Tier-2 retrieval of hydra_aci.core.decide (multilingual-e5-small int8). Without
 # it the decision layer falls back to lexical ranking.
 decide = [
     "numpy>=1.26,<3",
     "onnxruntime>=1.18,<2",
     "tokenizers>=0.20,<1"
-]
-vector = [
-    "numpy>=1.26,<3",
-    "sentence-transformers>=3,<6"
-]
-# Task 3A staged-adoption extras (plan.md Section 2A.10 Stage 1: present but
-# OFF -- installing these does not activate any route; see
-# hydra_aci/assets/upstreams.lock.json's adapter_state='not_activated'
-# entries and hydra_aci/runtime/upstreams.py's worker_for()). The base
-# install's zero-dependency PDF/DOCX/XLSX rung lives entirely in
-# hydra_aci/data/document_pipeline.py's in-tree parser -- no new base
-# `dependencies` entry was needed for it.
-document = [
-    "docling>=2,<3"
-]
-# WS6.2: keyless OPEN-SOURCE captcha solvers (opt-in; heavy -- ONNX / faster-
-# whisper / models). reCAPTCHA-v2 audio via faster-whisper, hCaptcha via
-# hcaptcha-challenger; imported lazily in hydra_aci/challenges/local/local_solver.py.
-# They ACTIVATE only when authorized (OSS-max mode): set HYDRA_AUTHORIZED_USE=1
-# (or run `hydra-authorize`). Not in the base install -- a structured/read task
-# never needs them. Recipe: `pip install hydra-aci[solvers,stealth]` +
-# `HYDRA_AUTHORIZED_USE=1`.
-solvers = [
-    "faster-whisper>=1,<2",
-    "hcaptcha-challenger>=0.11,<1"
-]
-ocr = [
-    "paddleocr>=2.7,<3",
-    "paddlepaddle>=2.6,<3",
-    "opencv-python>=4.9,<5"
-]
-challenge-models = [
-    "onnxruntime>=1.18,<2"
-]
-content = [
-    "trafilatura>=1.9,<2",
-    "scrapling>=0.2,<1",
-    "crawl4ai>=0.4,<1"
 ]
 dev = [
     "build>=1.2,<2",
@@ -133,17 +65,15 @@ dev = [
     "pytest-cov>=6,<8",
     "pytest-timeout>=2.3,<3",
     "pytest-xdist>=3.6,<4",
-    "ruff>=0.15,<0.16"
+    "ruff>=0.15,<0.16",
+    "websockets>=13,<17"
 ]
 
 [project.scripts]
 hydra = "hydra_aci.cli:main"
-hydra-daemon = "hydra_aci.daemon:run"
-hydra-mcp = "hydra_aci.mcp_server:main"
-hydra-mcp-http = "hydra_aci.mcp_http_server:main"
-hydra-authorize = "hydra_aci.authorization:_cli"
-hydra-connect = "hydra_aci.connect:main"
-hydra-setup = "hydra_aci.connect:setup_main"
+hydra-mcp = "hydra_aci.cli.commands:mcp_main"
+hydra-connect = "hydra_aci.cli.connect:main"
+hydra-setup = "hydra_aci.cli.connect:setup_main"
 
 [project.urls]
 Homepage = "https://github.com/Suraj1235/Hydra-aci"
@@ -158,7 +88,7 @@ version = {attr = "hydra_aci._version.__version__"}
 include = ["hydra_aci*"]
 
 [tool.setuptools.package-data]
-hydra_aci = ["assets/*.json", "assets/*.md", "ui/static/*"]
+hydra_aci = ["core/surfaces/*.json", "ui/static/*"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "strict"

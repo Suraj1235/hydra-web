@@ -368,6 +368,16 @@ class ProgramRunner:
     def _can_explore(self) -> bool:
         return self.deps.explorer is not None or (self.deps.browser is not None and self.state.site is not None)
 
+    def _look_first(self, question: str, why: str) -> None:
+        """Before the person is asked, the step-by-step agent looks at the site; they are asked if it cannot tell."""
+
+        if self.deps.takeover is None or not self._can_explore() or self.state.writes or self.state.dry_run \
+                or not getattr(self.deps.model, "supports_steps", False) \
+                or self.state.journal.get("look_first") is not None:
+            return
+        self.state.journal.record("look_first", question=question[:2000])
+        raise Stop(why)
+
     async def _recover(self, capability: Capability, args: dict[str, BoundArg], key: str, node_id: str, meter: Meter,
                        outcome: CommandOutcome) -> CommandOutcome:
         """Lower rungs the command names, then the repair loop: one call, two tries."""
@@ -656,6 +666,10 @@ class ProgramRunner:
             if of is None:
                 scope[op.bind] = Result()
                 return
+        if of is not None and (lacking := self._unread([of, *op.question.also], scope)):
+            self._drop(node_id, f"{lacking} was not found, so nothing can be chosen from it")
+            scope[op.bind] = Result()
+            return
         if of is None:
             result = await self._read_page(op, key, node_id, meter)
         else:
@@ -700,6 +714,20 @@ class ProgramRunner:
         self.state.journal.record(key, result, kind="observe", stage="done", verdict=Verdict.PASSED.value)
         await self._after_step(key, node_id, meter, digest(["observe", key]),
                                digest([plain_row(v) for v in result.timed()]), progressed=not result.empty)
+
+    def _unread(self, refs: Sequence[VarRef], scope: Scope) -> str | None:
+        """The name of a single value this choice rests on that was not found. Choosing without it would be a
+        guess ("the first lesson after my appointment", with no appointment time), and a write would act on it."""
+
+        if self.state.program is None:
+            return None
+        made = {o.bind: o for _, o in self.state.program.walk() if isinstance(o, ObserveOp)}
+        for ref in refs:
+            read = made.get(ref.name)
+            found = scope.get(ref.name)
+            if read is not None and found is not None and found.empty and scalar_type(read.question.expect):
+                return ref.name
+        return None
 
     def _looped(self, bind: str) -> bool:
         """Does a loop walk what ``bind`` holds? Otherwise the plan reads one row's fields from it."""
@@ -1086,6 +1114,8 @@ class ProgramRunner:
 
     async def _ask_choice(self, key: str, node_id: str, meter: Meter, question: str,
                           options: Sequence[Option]) -> str | None:
+        if not self.state.journal.get(f"{key}#choice"):
+            self._look_first(question, "still missing: which one the goal means")
         card = PauseCard(reason=PauseReason.CLARIFICATION, title="Which one?", site=self.state.site or "choice",
                          question=question[:2000], options=tuple(o.label[:2000] for o in options),
                          asked_by=self.state.options.asked_by)
@@ -1167,6 +1197,8 @@ class ProgramRunner:
         """A condition the values cannot settle: the person before any write, else one choose call."""
 
         if _has_write((*op.then, *op.otherwise), self.state.commands):
+            if not self.state.journal.get(f"{key}#if"):
+                self._look_first(f"Does this hold: {condition_text(op)}?", "the condition could not be checked")
             card = PauseCard(reason=PauseReason.CLARIFICATION, title="Should Hydra continue?",
                              site=self.state.site or "plan", question="Hydra could not check the condition: "
                              f"{condition_text(op)}. Approve to take the step, decline to skip it.",
@@ -1371,12 +1403,8 @@ class ProgramRunner:
     async def _pause(self, op: PauseOp, key: str, node_id: str, meter: Meter) -> None:
         if (entry := self.state.journal.get(key)) and entry.get("stage") == "done":
             return
-        if entry is None and op.reason is PauseReason.CLARIFICATION and self.deps.takeover is not None \
-                and self._can_explore() and not self.state.writes and not self.state.dry_run \
-                and getattr(self.deps.model, "supports_steps", False) and self.state.journal.get("look_first") is None:
-            # a plan that only asks: the site is looked at first, and the person is asked if it says nothing
-            self.state.journal.record("look_first", question=self.state.goal[:2000])
-            raise Stop("still missing: what the plan asked you for")
+        if entry is None and op.reason is PauseReason.CLARIFICATION:  # a plan that only asks
+            self._look_first(self.state.goal, "still missing: what the plan asked you for")
         card = PauseCard(reason=op.reason, title="Hydra needs your go-ahead", site=self.state.site or "plan",
                          question=self.state.goal[:2000], asked_by=self.state.options.asked_by)
         pause_id = await open_card(self.pauses, self.state, key, node_id, card)

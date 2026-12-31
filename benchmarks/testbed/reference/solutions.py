@@ -10,6 +10,7 @@ import html
 import re
 from typing import Any, Mapping
 
+from benchmarks.testbed import blind4, blind5
 from benchmarks.testbed.judge import values
 from benchmarks.testbed.people import ACCOUNTS, PERSON
 from benchmarks.testbed.reference.client import Blocked, RefClient, chf, hidden_fields, rows, text_of
@@ -26,7 +27,8 @@ class Solver:
         self.dates: list[str] = []
 
     def solve(self, check: str, params: Mapping[str, Any]) -> dict[str, Any]:
-        answer = getattr(self, check)(dict(params))
+        method = getattr(self, check, None)
+        answer = method(dict(params)) if method else {**blind4.solvers(), **blind5.solvers()}[check](self, dict(params))
         return {} if params.get("no_answer") else answer
 
     def composite(self, p: dict[str, Any]) -> dict[str, Any]:

@@ -2,14 +2,14 @@
 
 Why separate: §22.3's listing rules (core functions, then validated commands)
 are not broken by 29 fixed names. Each tool is served by the new core where the
-core can do the job, by the old code where the job only reads files this machine
-already holds, and otherwise refused with the reason. Old result fields are
-kept; evidence ids, cost and the new status are added.
+core can do the job, by the local page archive where the job only reads files
+this machine already holds, and otherwise refused with the reason. Old result
+fields are kept; evidence ids, cost and the new status are added. The names and
+input schemas are the first Hydra's (``compat_tools.json``).
 
-Nothing here runs the old code's browser or fetcher: it uses a stealth profile,
-which the new core does not. Page tools fetch through the new egress
-(:mod:`.pages`) and keep their history in the first Hydra's archive. A preview
-is the person's card, shown to the person; no caller gets a browser to click in.
+Page tools fetch through the new egress (:mod:`.pages`) and keep their history
+in the page archive (:mod:`..documents.archive`). A preview is the person's
+card, shown to the person; no caller gets a browser to click in.
 """
 
 from __future__ import annotations
@@ -24,6 +24,7 @@ import time
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from importlib import resources
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -31,8 +32,11 @@ from mcp import types
 
 from ..access.archive import PublicArchive
 from ..collect.sources import read as read_page
-from ..schema import Caller, McpBinding, site_key
+from ..documents.archive import ContentArchive, content_hash_of, describe_change
+from ..documents.tables import emit_table_formats
+from ..schema import Caller, McpBinding, redact, site_key
 from .gateway import MAX_REPLY_ROWS, Gateway, Refused
+from .mcp_configs import configured_servers, default_mcp_config_paths
 from .mcp_server import result_of
 from .pages import PageReads, PageRefused, is_page, normal
 
@@ -40,7 +44,7 @@ __all__ = ["TABLE", "CompatTools"]
 
 logger = logging.getLogger("hydra_aci.core.surfaces.compat")
 
-CORE, OLD, REFUSED = "new core", "old code", "refused"
+CORE, LOCAL, REFUSED = "new core", "local archive", "refused"
 
 _SIGNED_IN = "authenticated reads use the person's sign-in, which callers never use (§20.5.6)"
 
@@ -54,8 +58,7 @@ TABLE: dict[str, tuple[str, str]] = {
     "hydra_call_tool": (CORE, "calls a command by id, tool name or command name; writes pause for the person; "
                               "raw browser actions and scripts are refused"),
     "hydra_inspect_session": (CORE, "the mounted site and its commands"),
-    "hydra_memory": (OLD, "stats and export of the first Hydra's local memory for a granted domain, with store "
-                          "access; forget is refused, deleting is the person's"),
+    "hydra_memory": (REFUSED, "it read the first Hydra's local memory, which is gone with it"),
     "hydra_compile": (CORE, "explores the site without mounting it"),
     "hydra_search_tools": (CORE, "ranks the validated commands of granted sites against the goal"),
     "hydra_import_mcp": (CORE, "asks the person to admit an MCP server over HTTP; its tools are used only once "
@@ -75,15 +78,15 @@ TABLE: dict[str, tuple[str, str]] = {
     "hydra_map": (CORE, "addresses from the site's sitemaps and the page, obeying its robots rules"),
     "hydra_diff": (CORE, "compares a granted page with its last archived copy, and its records; needs store access"),
     "hydra_archive_page": (CORE, "archives a granted page; needs store access"),
-    "hydra_pin_version": (OLD, "pins a version in the local archive, with store access"),
-    "hydra_changelog": (OLD, "reads the local archive, with store access"),
-    "hydra_recall": (OLD, "reads the local archive, with store access"),
+    "hydra_pin_version": (LOCAL, "pins a version in the local archive, with store access"),
+    "hydra_changelog": (LOCAL, "reads the local archive, with store access"),
+    "hydra_recall": (LOCAL, "reads the local archive, with store access"),
     "hydra_compare_pages": (CORE, "reads two granted pages and compares them"),
     "hydra_watch_pages": (CORE, "checks a list of granted pages against the archive; needs store access"),
     "hydra_wayback": (CORE, "a public page of a granted site as the Internet Archive kept it"),
 }
 
-#: Descriptions that replace the old ones, which promised a stealth or a live browser.
+#: Descriptions that replace the old ones, which promised a live browser.
 _DESCRIPTIONS = {
     "navigate": "Explore a URL and list the commands found on it. No page is opened or kept.",
     "hydra_approve": ("Collect the result of a paused run after the person answered on Hydra's approval page or at "
@@ -98,6 +101,12 @@ _PAGE_TOOLS = frozenset({"hydra_scrape", "hydra_map", "hydra_diff", "hydra_archi
                          "hydra_compare_pages", "hydra_watch_pages", "hydra_wayback"})
 _ARCHIVE_TOOLS = frozenset({"hydra_diff", "hydra_archive_page", "hydra_watch_pages"})  # read or write the archive
 _PREVIEW_TOOLS = frozenset({"hydra_open_preview", "hydra_preview_status", "hydra_close_preview"})
+def _old_tools() -> list[dict[str, Any]]:
+    """The first Hydra's 29 tool declarations."""
+
+    return json.loads((resources.files(__package__) / "compat_tools.json").read_text(encoding="utf-8"))
+
+
 #: The first Hydra's raw page actions, which a mounted session offered beside the site's own tools.
 _BROWSER_ACTIONS = frozenset({
     "evaluate_js", "click", "id_click", "type", "press_key", "hover", "scroll", "select_option", "set_input_files",
@@ -176,9 +185,7 @@ def _server_url(app: str) -> str:
 
     if app.lower().startswith(("http://", "https://")):
         return app
-    from ...mcp_app_bridge import MCPAppBridge, default_mcp_config_paths
-
-    spec = MCPAppBridge.from_config_paths(default_mcp_config_paths()).specs.get(app)
+    spec = configured_servers(default_mcp_config_paths()).get(app)
     if spec is None:
         raise Refused("bad_argument", f"app: no MCP server named {app!r} in your configuration; "
                       "give its http(s) address")
@@ -209,11 +216,11 @@ class _Preview:
 class CompatTools:
     """The old tool names as a :class:`~hydra_aci.core.surfaces.mcp_server.ToolSet`."""
 
-    def __init__(self, gateway: Gateway, *, engine: Any = None,
+    def __init__(self, gateway: Gateway, *,
                  archive: tuple[str, str] = ("https://archive.org/wayback/available",
                                              "https://web.archive.org/web")) -> None:
         self.gateway = gateway
-        self._engine = engine
+        self._kept: ContentArchive | None = None
         self._archive_urls = archive  # availability and replay addresses of the Internet Archive
         self._mounted: dict[tuple[str, str], str] = {}  # (caller, session) -> site
         self._paused: dict[tuple[str, str], str] = {}  # (caller, session) -> its latest pause
@@ -221,20 +228,16 @@ class CompatTools:
         self._previews: dict[str, _Preview] = {}
 
     @property
-    def engine(self) -> Any:
-        """The first Hydra's engine: its tool schemas, its archive and the handful of tools it still serves."""
+    def kept(self) -> ContentArchive:
+        """The page archive, opened when a tool first needs it."""
 
-        if self._engine is None:
-            from ...mcp_engine import RealtimeMCPEngine
-
-            self._engine = RealtimeMCPEngine()
-        return self._engine
+        if self._kept is None:
+            self._kept = ContentArchive()
+        return self._kept
 
     async def tools(self, caller: Caller) -> list[types.Tool]:
         tools = []
-        for old in self.engine.static_tools():
-            tool = dict(old)
-            tool.pop("_meta", None)  # the preview widget, which is not served
+        for tool in _old_tools():
             name = tool["name"]
             how, why = TABLE[name]
             if how == REFUSED:
@@ -242,7 +245,7 @@ class CompatTools:
             elif name in _DESCRIPTIONS:
                 tool["description"] = _DESCRIPTIONS[name]
             else:
-                tool["description"] = f"{tool['description']} Over the new harness: {why}."
+                tool["description"] = f"{tool['description']} In this version: {why}."
             tools.append(types.Tool.model_validate(tool))
         return sorted(tools, key=lambda t: t.name)
 
@@ -252,11 +255,11 @@ class CompatTools:
         how, why = TABLE[name]
         if how == REFUSED:
             raise Refused("not_served", f"{name}: {why}")
-        schema = next(t["inputSchema"] for t in self.engine.static_tools() if t["name"] == name)
+        schema = next(t["inputSchema"] for t in _old_tools() if t["name"] == name)
         if missing := [f for f in schema.get("required", []) if f not in arguments and f != "session"]:
             raise Refused("bad_argument", f"no value for {', '.join(missing)}")
-        if how == OLD:
-            return await self._old(caller, name, arguments)
+        if how == LOCAL:
+            return await self._local(caller, name, arguments)
         if name in _PAGE_TOOLS:
             try:
                 return await self._page_tool(caller, name, arguments)
@@ -447,8 +450,6 @@ class CompatTools:
         return {"records": report.get("rows", []), "record_changes": report.get("changes")}
 
     async def _scrape(self, reads: PageReads, args: Mapping[str, Any]) -> types.CallToolResult:
-        from ...sdk import _emit_table_formats  # the old table shapes, from their one producer
-
         if args.get("authenticated"):
             raise Refused("not_served", _SIGNED_IN)
         formats = args.get("formats") or ["markdown", "prose", "links", "metadata"]
@@ -459,7 +460,7 @@ class CompatTools:
         values = {"markdown": page.markdown, "prose": page.prose, "links": list(page.links),
                   "metadata": page.metadata, "html": page.html}
         old.update({f: values[f] for f in formats if f in values})
-        _emit_table_formats(old, set(formats), page.tables)
+        emit_table_formats(old, set(formats), page.tables)
         old["records"] = _page_records(page.url, page.html)  # typed rows of the same response, no model call
         old["provenance"] = page.provenance()
         return _shaped(old, reads)
@@ -485,14 +486,13 @@ class CompatTools:
 
     async def _archive_page(self, reads: PageReads, args: Mapping[str, Any]) -> types.CallToolResult:
         page = await reads.read(str(args["target"]))
-        sdk = self.engine.sdk
-        recorded = sdk._archive_content_version(page.url, page.markdown, render=_RENDER,
-                                                pinned=bool(args.get("pinned", False)))
+        recorded = self.kept.archive_text(page.url, page.markdown, render=_RENDER,
+                                          pinned=bool(args.get("pinned", False)))
         old = {"url": page.url, "archived": bool(recorded.get("recorded")),
                "content_hash": recorded.get("content_hash"), "captured_at": recorded.get("captured_at"),
                "changed": recorded.get("changed"), "semantic_changed": recorded.get("semantic_changed"),
                "render": _RENDER, "chars": len(page.markdown),
-               **sdk.archive.content_history(page.url, tenant=sdk._archive_tenant())}
+               **self.kept.content_history(page.url)}
         if reason := recorded.get("reason"):
             old["error"] = reason
         return _shaped(old, reads)
@@ -500,14 +500,11 @@ class CompatTools:
     def _previous(self, url: str) -> dict[str, Any] | None:
         """The newest archived body of ``url`` from the same renderer."""
 
-        sdk = self.engine.sdk
-        history = sdk.archive.list_content_versions(url, tenant=sdk._archive_tenant())
+        history = self.kept.list_content_versions(url)
         return next((v for v in history if v["render"] == _RENDER), None)
 
     async def _diff(self, reads: PageReads, args: Mapping[str, Any],
                     changes: Mapping[str, Any]) -> types.CallToolResult:
-        from ...heads.head8_archive import content_hash_of, describe_change
-
         page = await reads.read(str(args["target"]))
         previous = self._previous(page.url)
         old_text = previous["content_text"] if previous else None
@@ -516,7 +513,7 @@ class CompatTools:
         change = describe_change(old_text or "", page.markdown, label=page.url,
                                  old_label=f"{page.url} (stored)", new_label=f"{page.url} (current)")
         first = previous is None
-        archived = self.engine.sdk._archive_content_version(page.url, page.markdown, render=_RENDER)
+        archived = self.kept.archive_text(page.url, page.markdown, render=_RENDER)
         old = {"url": page.url, "changed": old_hash != new_hash,
                "diff": "(no previous snapshot -- this is the first capture)" if first else change["diff"],
                "old_hash": old_hash, "new_hash": new_hash,
@@ -531,8 +528,6 @@ class CompatTools:
         return _shaped(old, reads)
 
     async def _compare(self, reads: PageReads, args: Mapping[str, Any]) -> types.CallToolResult:
-        from ...heads.head8_archive import describe_change
-
         sides, errors = [], {}
         for field_name in ("target", "other"):
             try:
@@ -545,15 +540,13 @@ class CompatTools:
         left, right = sides
         if reads.grant.may_use_store:
             for page in sides:
-                self.engine.sdk._archive_content_version(page.url, page.markdown, render=_RENDER)
+                self.kept.archive_text(page.url, page.markdown, render=_RENDER)
         change = describe_change(left.markdown, right.markdown, label=f"{left.url} vs {right.url}",
                                  old_label=left.url, new_label=right.url)
         return _shaped({"left": left.url, "right": right.url, "compared": True, "left_render": _RENDER,
                         "right_render": _RENDER, "identical": not change["changed"], **change}, reads)
 
     async def _watch(self, reads: PageReads, args: Mapping[str, Any]) -> types.CallToolResult:
-        from ...heads.head8_archive import describe_change
-
         targets = args.get("targets")
         if not isinstance(targets, list) or not (requested := [str(t) for t in targets if str(t).strip()]):
             raise Refused("bad_argument", "targets: a list of addresses is needed")
@@ -566,7 +559,7 @@ class CompatTools:
                 results.append({"url": url, "ok": False, "error": str(error)})
                 continue
             previous = self._previous(page.url)
-            recorded = self.engine.sdk._archive_content_version(page.url, page.markdown, render=_RENDER)
+            recorded = self.kept.archive_text(page.url, page.markdown, render=_RENDER)
             entry = {"url": page.url, "ok": True, "first_capture": previous is None,
                      "changed": bool(recorded.get("changed")),
                      "semantic_changed": bool(recorded.get("semantic_changed")),
@@ -584,8 +577,6 @@ class CompatTools:
         return _shaped(old, reads, status=status)
 
     async def _wayback(self, reads: PageReads, args: Mapping[str, Any]) -> types.CallToolResult:
-        from ...heads.head8_archive import describe_change
-
         url = reads.resolve(str(args["target"]), "target")
         parts = urlsplit(url)
         if not _public(url) or reads.allow.names(parts.hostname or "", parts.port or
@@ -625,18 +616,20 @@ class CompatTools:
                 "snapshot_timestamp": stamp, "status": copy.response.status, "resolved_by": "capture_url",
                 "attempts": 1, "captured_at": copy.captured_at.isoformat(), "markdown": page}
 
-    # --- served by the old code ---------------------------------------------------
+    # --- served by the local archive -------------------------------------------
 
-    async def _old(self, caller: Caller, name: str, args: dict[str, Any]) -> types.CallToolResult:
-        """Tools that only read files already on this machine: the person's, so store access and the site."""
+    async def _local(self, caller: Caller, name: str, args: dict[str, Any]) -> types.CallToolResult:
+        """Tools that only read or pin files already on this machine: the person's, so store access and the site."""
 
         await self.gateway.may_read_store(caller, str(args.get("domain") or args.get("target") or ""))
-        if name == "hydra_memory" and str(args.get("action", "")).strip().lower() not in ("stats", "export"):
-            raise Refused("not_served", "hydra_memory: only stats and export; deleting is the person's")
-        reply = await self.engine.process_request(
-            {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": args}})
-        found: Mapping[str, Any] = next((m for m in reply if m.get("id") == 1), {})
-        result = found.get("result")
-        if result is None:
-            raise Refused("old_code", str((found.get("error") or {}).get("message", "the old code did not answer")))
-        return types.CallToolResult.model_validate(result)
+        target = str(args.get("target") or "")
+        found: dict[str, Any]
+        if name == "hydra_pin_version":
+            found = self.kept.pin_version(target, args.get("content_hash"), pinned=bool(args.get("pinned", True)))
+        elif name == "hydra_changelog":
+            found = self.kept.changelog(target, limit=args.get("limit"))
+        else:
+            found = self.kept.recall(target, args.get("at", ""))
+        safe = redact(found)
+        return types.CallToolResult(content=[types.TextContent(type="text", text=json.dumps(safe, default=str))],
+                                    structured_content=json.loads(json.dumps(safe, default=str)))

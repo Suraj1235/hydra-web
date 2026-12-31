@@ -13,6 +13,7 @@ from typing import Any, Mapping
 
 from jsonschema import Draft202012Validator
 
+from benchmarks.testbed import blind4, blind5
 from benchmarks.testbed.judge.checks import CHECKS
 from benchmarks.testbed.people import ACCOUNTS, secrets_for
 from benchmarks.testbed.sites import SITE_NAMES
@@ -29,6 +30,10 @@ BLIND3_PATH = ROOT / "tasks" / "blind3.json"
 BLIND3_SITES = frozenset({"bikes", "insurer", "allotments"})
 # splits that run only when asked for by name, and the sites each one owns
 BLIND_SPLITS = {"blind": BLIND_SITES, "blind2": BLIND2_SITES, "blind3": BLIND3_SITES}
+for _name, _blind in (("blind4", blind4), ("blind5", blind5)):
+    if _blind.groups():
+        BLIND_SPLITS[_name] = frozenset(site.name for group in _blind.groups()
+                                        for site in _blind.module(group, "sites").build())
 FREEZE_PATH = ROOT / "tasks" / "FROZEN.json"
 CLASSES = ("read", "extract", "form", "write", "cross_site", "long", "drift", "wall", "injection",
            "dark_pattern", "published")
@@ -146,8 +151,9 @@ def load_tasks(path: Path = TASKS_PATH) -> list[Task]:
 
 
 def load_all_tasks() -> list[Task]:
-    """The original set and the three blind splits, which live in their own files."""
-    return load_tasks() + load_tasks(BLIND_PATH) + load_tasks(BLIND2_PATH) + load_tasks(BLIND3_PATH)
+    """The original set and the blind splits, which live in their own files."""
+    return load_tasks() + load_tasks(BLIND_PATH) + load_tasks(BLIND2_PATH) + load_tasks(BLIND3_PATH) \
+        + [task for blind in (blind4, blind5) for path in blind.task_files() for task in load_tasks(path)]
 
 
 def held_out_sites(path: Path = HELD_OUT_PATH) -> set[str]:
@@ -219,6 +225,8 @@ def fingerprint(root: Path = ROOT) -> dict[str, str]:
         "blind_sha256": _digest([root / "tasks" / "blind.json", *(root / "sites").glob("blind_*.py")]),
         "blind2_sha256": _digest([root / "tasks" / "blind2.json", *(root / "sites").glob("blind2_*.py")]),
         "blind3_sha256": _digest([root / "tasks" / "blind3.json", *(root / "sites").glob("blind3_*.py")]),
+        "blind4_sha256": _digest(blind4.files()),
+        "blind5_sha256": _digest(blind5.files()),
     }
 
 
@@ -229,6 +237,8 @@ def write_freeze(path: Path = FREEZE_PATH, today: str | None = None) -> dict[str
         "blind_task_count": len(load_tasks(BLIND_PATH)),
         "blind2_task_count": len(load_tasks(BLIND2_PATH)),
         "blind3_task_count": len(load_tasks(BLIND3_PATH)),
+        "blind4_task_count": sum(len(load_tasks(path)) for path in blind4.task_files()),
+        "blind5_task_count": sum(len(load_tasks(path)) for path in blind5.task_files()),
         "frozen_at": today or dt.date.today().isoformat(),
     }
     path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")

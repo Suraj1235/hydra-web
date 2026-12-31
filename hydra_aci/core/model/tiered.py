@@ -22,6 +22,7 @@ class TieredModel:
         self.name = primary.name
         self.supports_images = primary.supports_images
         self.supports_steps = bool(getattr(primary, "supports_steps", False))
+        self.reads_pages_first = bool(getattr(primary, "reads_pages_first", False))
 
     async def plan(self, request: PlanRequest) -> PlanReply:
         return await self.primary.plan(request)
@@ -37,6 +38,10 @@ class TieredModel:
 
     async def step(self, request: StepRequest, *, today: date | None = None) -> StepReply:
         return await self.primary.step(request, today=today)  # type: ignore[attr-defined]
+
+    async def review(self, request: StepRequest, *, today: date | None = None) -> StepReply | None:
+        call = getattr(self.primary, "review", None)
+        return None if call is None else await call(request, today=today)
 
     async def write(self, request: WriteRequest) -> WriteReply:
         return await self.primary.write(request)

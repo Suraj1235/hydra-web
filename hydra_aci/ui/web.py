@@ -33,7 +33,7 @@ from importlib import resources
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
-from ..egress import release_person_only_port, reserve_person_only_port
+from ..core.netpolicy import release_person_only_port, reserve_person_only_port
 from .desk import Desk, Refused
 
 __all__ = ["CSP", "UiServer"]

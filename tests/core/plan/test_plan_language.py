@@ -146,3 +146,12 @@ def test_the_prompts_example_passes_the_check() -> None:
     assert checked.ok, checked.findings
     assert [type(op) for op in checked.program.ops] == [CallOp, CallOp, DoneOp]
     assert checked.pauses == () and PauseReason.CLARIFICATION not in checked.pauses
+
+
+def test_a_sentence_before_the_program_is_skipped_and_code_is_not() -> None:
+    from hydra_aci.core.plan.parser import _strip_wrapping
+
+    talk = "I'll help you book both. Let me start by checking availability for both services.\n\ncall a.b()\ndone"
+    assert _strip_wrapping(talk) == "call a.b()\ndone"
+    for code in ("while true:\n  call a.b()", 'click 1\npause clarification "why"', "I cannot do that."):
+        assert _strip_wrapping(code) == code

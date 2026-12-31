@@ -11,8 +11,8 @@ from .core_run import USAGE_ERROR, _kept_sessions
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("targets", nargs="*", help='With --every: "<goal>" <url> (with --collect, what to '
-                        "collect). Without: URLs to check once. Nothing: keep running every stored watch.")
+    parser.add_argument("targets", nargs="*", help='"<goal>" <url> with --every (with --collect, what to collect). '
+                        "Nothing: keep running every stored watch.")
     parser.add_argument("--every", metavar="INTERVAL", help="90s, 15m, 1h or 2d.")
     parser.add_argument("--once", action="store_true", help="Run it now once and exit.")
     parser.add_argument("--collect", action="store_true", help="Watch a collection of records, not a goal.")
@@ -22,12 +22,6 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--store", metavar="PATH", help="The store file (default: your data folder).")
     parser.add_argument("--scripted-plan", metavar="FILE", help="A hand-written plan instead of a model.")
     parser.add_argument("--allow-private", action="append", default=[], metavar="CIDR")
-
-
-def scheduled(args: argparse.Namespace) -> bool:
-    """Whether these arguments mean a scheduled watch rather than one check of a list of URLs."""
-
-    return bool(args.every or args.once or args.list or args.remove or not args.targets)
 
 
 def _human(run: dict[str, Any]) -> str:

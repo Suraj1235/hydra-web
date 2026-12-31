@@ -1097,6 +1097,7 @@ class ApiRungs:
                     await commit.put(EffectState.UNCONFIRMED)
                 return await self._failed(call, result, built, verb, response=response)
         shaped = shape(data, capability.output)
+        result.data = data
         contradictions = echo_contradictions(shaped.row_data(), capability.params, call.args)
         if contradictions and commit is None:
             result.verdict = Verdict.UNSURE

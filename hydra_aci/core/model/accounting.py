@@ -62,6 +62,7 @@ class MeteredModel:
         self.name = inner.name
         self.supports_images = inner.supports_images
         self.supports_steps = bool(getattr(inner, "supports_steps", False))
+        self.reads_pages_first = bool(getattr(inner, "reads_pages_first", False))
 
     async def _metered(self, kind: CallKind, call: Awaitable[_Reply]) -> _Reply:
         try:
@@ -96,6 +97,13 @@ class MeteredModel:
     async def step(self, request: StepRequest, *, today: date | None = None) -> StepReply:
         self.meter.check()
         return await self._metered(CallKind.STEP, self.inner.step(request, today=today))  # type: ignore[attr-defined]
+
+    async def review(self, request: StepRequest, *, today: date | None = None) -> StepReply | None:
+        call = getattr(self.inner, "review", None)
+        if call is None:
+            return None
+        self.meter.check()
+        return await self._metered(CallKind.REVIEW, call(request, today=today))
 
     async def write(self, request: WriteRequest) -> WriteReply:
         self.meter.check()

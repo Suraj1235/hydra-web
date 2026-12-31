@@ -51,33 +51,14 @@ def test_ci_quality_and_coverage_gates_are_blocking() -> None:
 def test_ci_installs_optional_dependencies_exercised_by_the_full_suite() -> None:
     workflow = _text(CI)
 
-    assert workflow.count(".[dev,adapters,mcp,browser]") >= 2
-    assert workflow.count('"numpy>=1.26,<3"') >= 2
+    assert workflow.count(".[dev,browser,decide]") >= 2  # decide brings numpy
 
 
-def test_ci_gates_public_claims_behind_an_evidence_backed_docs_verify_job() -> None:
-    workflow = _text(CI).lower()
-
-    assert "docs-verify" in workflow
-    assert "scripts.render_claims" in workflow
-    assert "test_claims_are_backed.py" in workflow
-    assert "test_documented_commands.py" in workflow
-    assert "benchmarks.harness.runner" in workflow
-    assert "--dry-run" in workflow
-    assert "github.sha" in workflow
-    assert "upload-artifact" in workflow
-
-
-def test_docs_verify_gate_is_blocking_and_pinned_to_commit_and_os() -> None:
+def test_ci_type_checks_every_supported_platform() -> None:
     workflow = _text(CI)
-    start = workflow.index("docs-verify:")
-    end = workflow.index("\n  package:")
-    section = workflow[start:end].lower()
 
-    assert "continue-on-error" not in section
-    assert "runner.os" in section
-    assert "python_version" in section
-    assert "benchmark-evidence-" in section
+    for platform in ("linux", "win32", "darwin"):
+        assert f"mypy hydra_aci --platform {platform}" in workflow
 
 
 def test_ci_verifies_repository_wheel_mcp_and_browser_contracts() -> None:
@@ -90,9 +71,9 @@ def test_ci_verifies_repository_wheel_mcp_and_browser_contracts() -> None:
     assert "hydra-mcp" in workflow
     assert "tools/list" in workflow
     assert "playwright install" in workflow
-    assert "browserenclave" in workflow
+    assert "--with-browser" in workflow  # a browser run from the installed wheel
     assert "working-directory: ${{ runner.temp }}" in workflow
-    assert "dist/*.whl" in workflow
+    assert "--kind wheel" in workflow
     assert "scripts/verify_release_artifact.py" in workflow
 
 

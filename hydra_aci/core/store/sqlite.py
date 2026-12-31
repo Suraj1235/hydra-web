@@ -51,6 +51,7 @@ EFFECT_NEXT: Final[Mapping[EffectState, frozenset[EffectState]]] = MappingProxyT
 
 
 _SENDING_STATES: Final = ("running", "waiting")
+LOADED_KEPT: Final = 4096  # checked command records held in memory
 
 
 def default_store_path() -> Path:
@@ -99,6 +100,9 @@ class SqliteStore:
         self.clock: Clock = clock if clock is not None else SystemClock()
         self.codec = Codec(None if key is None else RecordCipher(key))
         self.row_retention = row_retention
+        # Checking one record costs milliseconds, and registering a site's commands lists them all once per command.
+        # A record's text fully decides the command (models are frozen), so each text is checked once.
+        self._loaded: dict[str, Capability] = {}
         self.db = Database(path if path is not None else default_store_path(),
                            busy_timeout_s=busy_timeout_s, on_open=self._on_open)
 
@@ -190,6 +194,16 @@ class SqliteStore:
 
         return await self.db.read(job)
 
+    def _load(self, stored: str, now: datetime) -> Capability | None:
+        found = self._loaded.get(stored)
+        if found is None:
+            found = records.load_capability(self.codec, stored, now=now)
+            if found is not None:
+                if len(self._loaded) >= LOADED_KEPT:
+                    self._loaded.clear()
+                self._loaded[stored] = found
+        return found
+
     async def _listed(self, column: str, value: str) -> list[Capability]:
         now = self.clock.now()
         query = {"site": "SELECT record FROM capabilities WHERE site = ?",
@@ -198,7 +212,7 @@ class SqliteStore:
 
         def job(conn: sqlite3.Connection) -> list[Capability]:
             found = conn.execute(query, (value,)).fetchall()
-            loaded = (records.load_capability(self.codec, r[0], now=now) for r in found)
+            loaded = (self._load(r[0], now) for r in found)
             return [c for c in loaded if c is not None]
 
         return await self.db.read(job)

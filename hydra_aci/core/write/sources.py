@@ -72,7 +72,10 @@ def check_sources(capability: Capability, args: Mapping[str, BoundArg], asked_by
         # A row the model chose from what the site offers is still an offered option (SAF-112); the
         # card says the model chose it (SAF-114).
         offered = arg.source is _S.MODEL_CHOICE and param.source_policy is _S.PAGE_OPTION and arg.evidence
-        if not offered and arg.source not in ALLOWED[param.source_policy]:
+        # A tool program, fixed from the person's words, may fill a field from a result (plan/script.py holds
+        # destinations to the person's words or a source they name); the write pauses showing where from.
+        planned = arg.planned and bool(arg.evidence) and param.source_policy is not _S.PERSON_ASK
+        if not (offered or planned) and arg.source not in ALLOWED[param.source_policy]:
             raise UnsourcedValue(f"{name} must come from {param.source_policy.value}, not {arg.source.value}")
         if one_time_secret(name) and arg.source is not _S.PERSON_ASK:
             raise UnsourcedValue(f"{name} is a code only you can give")

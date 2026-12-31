@@ -12,10 +12,12 @@ from typing import Any
 
 from ..ports import ModelUsage
 from ..schema import check_json_schema, schema_errors
-from .prompts import CallKind, Prompt, extract_prompt, picture_prompt
+from .prompts import CallKind, Prompt, extract_prompt, picture_prompt, read_prompt
 from .providers import BaseProvider, ModelError, parse_json_object
 
 SPAN_MAX_CHARS = 4_000
+DATA_MAX_CHARS = 60_000  # a tool program's records: a long history, a few pages
+READ_TOKENS = 4_000
 
 
 class QuarantinedExtractor:
@@ -40,14 +42,19 @@ class QuarantinedExtractor:
             -> tuple[Any | None, ModelUsage]:
         return await self._ask(extract_prompt(span[:SPAN_MAX_CHARS], schema, name), schema)
 
-    async def _ask(self, prompt: Prompt, schema: Mapping[str, Any], *, image: bytes | None = None) \
-            -> tuple[Any | None, ModelUsage]:
+    async def read(self, question: str, data: str, schema: Mapping[str, Any]) -> tuple[Any | None, ModelUsage]:
+        """A tool program's ``extract``: one typed value out of its data."""
+
+        return await self._ask(read_prompt(question, data[:DATA_MAX_CHARS], schema), schema, tokens=READ_TOKENS)
+
+    async def _ask(self, prompt: Prompt, schema: Mapping[str, Any], *, image: bytes | None = None,
+                   tokens: int | None = None) -> tuple[Any | None, ModelUsage]:
         checked = dict(check_json_schema(schema))
         wrapper = {"type": "object", "properties": {"value": {"anyOf": [checked, {"type": "null"}]}},
                    "required": ["value"], "additionalProperties": False}
         try:
             reply = await self.provider.complete(prompt, schema=wrapper,
-                                                 max_tokens=self.provider.max_tokens[CallKind.EXTRACT],
+                                                 max_tokens=tokens or self.provider.max_tokens[CallKind.EXTRACT],
                                                  image=image)
         except ModelError as exc:
             return None, exc.usage

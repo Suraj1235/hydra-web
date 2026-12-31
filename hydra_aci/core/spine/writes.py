@@ -281,7 +281,9 @@ class Writes:
         notes = [f"changed since your yes: {'; '.join(changed)}"[:2000]] if changed else []
         if made.over:
             notes.append(made.over)
-        card = card.evolve(lines=(*card.lines, *(CardLine(label="check", value=note) for note in notes)))
+        card = card.evolve(lines=(*card.lines, *(CardLine(label="check", value=note) for note in notes),
+                                  *(CardLine(label=label, value=value) for label, value in
+                                    state.card_notes.get(key, ()))))
         # What the person answers is what the commit is checked against.
         prepared = self.prepared[prepared.intent_id] = replace(prepared, card=card)
         pause_id = await open_card(self.pauses, state, f"{key}#changed{asked}" if asked else key, node_id, card)
@@ -471,6 +473,11 @@ class Writes:
                    node=node_id, intent=prepared.intent_id)
         if result.state is WriteState.UNCONFIRMED:  # read back again before anything else runs
             result = await self._confirm(state, node_id, meter, prepared, result)
+        aside = getattr(self.deps.policy, "sets_aside", None)
+        if result.state is WriteState.UNCONFIRMED and aside is not None \
+                and aside(prepared.capability, prepared.args, prepared.card):
+            # it can be taken out again, and an order shows the person what the basket holds; the run stays unsure
+            state.journal.record(f"undoable:{prepared.intent_id}", kind="undoable")
         done = await self._settle_write(state, key, node_id, prepared, result)
         if _turned_away(key, done):  # nothing happened: prepare again and ask again, once
             state.writes.pop(key, None)
@@ -527,12 +534,22 @@ class Writes:
                 effect = EffectState.UNCONFIRMED
             await self.deps.store.put_effect(state.task.id, entry.evolve(state=effect, read_back=read_back))
         self._clear_gate(state, prepared.intent_id)
-        if self.deps.learner is not None and result.state in (WriteState.CONFIRMED, WriteState.FAILED,
-                                                            WriteState.MISMATCH):
+        if result.state in (WriteState.CONFIRMED, WriteState.FAILED, WriteState.MISMATCH):
             outcome = Outcome.VERIFIED if result.state is WriteState.CONFIRMED else Outcome.FAILED
-            await self.deps.learner.record_outcome(prepared.capability.id, outcome)
+            await self._record_use(prepared.capability.id, outcome)
+        if result.state in (WriteState.CONFIRMED, WriteState.UNCONFIRMED, WriteState.MISMATCH):
+            args = ", ".join(f"{name}={str(arg.value)[:60]}" for name, arg in prepared.args.items() if arg.handle is None)
+            state.journal.record(f"did:{prepared.intent_id}", kind="did", state=result.state.value,
+                                 what=f"{prepared.capability.name} on {prepared.capability.site} ({args[:200]})")
         return await self._finish(state, key, node_id, prepared.capability,
                                   WriteDone(result.state, prepared.intent_id, result.detail, read_back))
+
+    async def _record_use(self, capability_id: str, outcome: Outcome) -> None:
+        """A stored command learns from its use. One made for a single press (never stored) has nothing to learn,
+        and the run that sent it must not fail after the send."""
+
+        if self.deps.learner is not None and await self.deps.store.get_capability(capability_id) is not None:
+            await self.deps.learner.record_outcome(capability_id, outcome)
 
     def _clear_gate(self, state: RunState, intent_id: str) -> None:
         if state.gate is not None:
@@ -552,10 +569,9 @@ class Writes:
             state.journal.record(f"sent:{self._same(prepared.capability, prepared.args)}", kind="sent",
                                  intent_id=prepared.intent_id, evidence=done.evidence)
         self._clear_gate(state, prepared.intent_id)
-        if self.deps.learner is not None and sent is not None and sent.state in (
-                WriteState.CONFIRMED, WriteState.FAILED, WriteState.MISMATCH):
-            await self.deps.learner.record_outcome(
-                prepared.capability.id, Outcome.VERIFIED if sent.state is WriteState.CONFIRMED else Outcome.FAILED)
+        if sent is not None and sent.state in (WriteState.CONFIRMED, WriteState.FAILED, WriteState.MISMATCH):
+            await self._record_use(prepared.capability.id,
+                                   Outcome.VERIFIED if sent.state is WriteState.CONFIRMED else Outcome.FAILED)
         return await self._finish(state, key, node_id, prepared.capability, done, save=False)
 
     async def abandon(self, state: RunState, node_id: str, meter: Meter, prepared: PreparedWrite) -> None:
@@ -644,6 +660,8 @@ class Writes:
         if leases is None:
             return True
         held = self.held.setdefault(state.task.id, set())
+        if account not in held:
+            await self._free_later(state.task.id, account)
         if await leases.try_acquire(account, state.task.id, attended=state.attended) is not None:
             held.add(account)
             return True
@@ -668,6 +686,26 @@ class Writes:
             meter.unhold("lease")
             if waiting:
                 await state.tree.move(node_id, "resume")
+
+    async def _free_later(self, task_id: str, account: AccountRef) -> None:
+        """Leases are taken in one order so that no two tasks wait on each other (§13.8.3). A task that goes on to
+        a site earlier in that order lets go of the later ones, whose writes are done, and takes them again when
+        it next writes there. One whose send is still in flight is kept, and the order check then refuses."""
+
+        assert self.deps.leases is not None
+        held = self.held.get(task_id, set())
+        later = sorted((a for a in held if a.order_key > account.order_key), key=lambda a: a.order_key)
+        if not later:
+            return
+        sending = {e.site for e in await self.deps.store.effects(task_id) if e.state is EffectState.ATTEMPTING}
+        for ahead in later:
+            if ahead.site in sending:
+                continue
+            try:
+                await self.deps.leases.release(ahead, task_id)
+            except IllegalTransition:
+                pass  # already freed or lost
+            held.discard(ahead)
 
     async def renew(self, state: RunState) -> None:
         if self.deps.leases is None:

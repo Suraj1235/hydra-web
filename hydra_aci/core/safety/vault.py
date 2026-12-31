@@ -2,10 +2,8 @@
 
 Why: the model and the plan see ``secret:name``, never a value; a value exists
 only inside the call that uses it, and only for the exact host, purpose, identity
-and time it was stored for. The first Hydra's primitives are reused (AES-256-GCM,
-scrypt, HMAC key id, atomic 0600 writes). Its scope rules are not: it released a
-secret to any subdomain, to any host when no domain was given, and silently
-started empty (then overwrote the file) when the file could not be read.
+and time it was stored for (AES-256-GCM; key derivation and 0600 writes in
+:mod:`.keys`). A vault file that cannot be read is an error, never an empty vault.
 
 Without a durable key (argument, ``HYDRA_VAULT_KEY``, passphrase or OS keychain
 through ``keyring`` when installed) the vault keeps secrets in memory, writes
@@ -28,10 +26,10 @@ from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from pydantic import SecretStr
 
-from ...heads.head6_vault import derive_key_from_passphrase, derive_key_id, write_private_json
 from ..ports import Clock
 from ..schema import IdentityMode
 from ..schema.secrets import _CARD_CANDIDATE, _CARD_NUMBER, _VALUE_PATTERNS, _luhn
+from .keys import derive_key_from_passphrase, derive_key_id, write_private_json
 from .urls import UnsafeUrl, parse_url
 
 __all__ = ["SecretRefused", "Vault", "VaultCorrupt", "VaultKeyMismatch", "protect_goal"]

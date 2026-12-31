@@ -23,10 +23,10 @@ from dataclasses import dataclass
 
 import h11
 
-from ...egress import is_person_only_url, release_person_only_port, reserve_person_only_port
 from ..ports import EgressRefused
 from ..safety.urls import UnsafeUrl, parse_url
 from .addresses import AddressGuard
+from ..netpolicy import is_person_only_url, release_person_only_port, reserve_person_only_port
 
 __all__ = ["REFUSAL_HEADER", "PinningProxy", "Refusal"]
 

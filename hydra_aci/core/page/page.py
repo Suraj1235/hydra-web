@@ -137,6 +137,7 @@ class HydraPage:
         self._handles: dict[str, Handle] = {}
         self._ref_floor = [1]
         self.mark_seq = 0
+        self._arrived = -1  # the step whose page load has been waited for
         self.before = Before()
         self._steps = 0
         self.act_lock = asyncio.Lock()
@@ -424,7 +425,13 @@ class HydraPage:
         if self.document_held(start_seq):
             return failed()
         report = await self.settle()
+        self._arrived = self._steps
         return SettleReport(report.state, report.epoch, asyncio.get_running_loop().time() - started)
+
+    def arrived(self) -> bool:
+        """Whether nothing was done on the page since ``goto`` waited for it: waiting again buys nothing."""
+
+        return self._arrived == self._steps
 
     def document_held(self, since: int) -> bool:
         """Whether the gate held a page load asked for after ``since``."""

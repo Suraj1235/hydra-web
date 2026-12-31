@@ -2,25 +2,23 @@
 
 from __future__ import annotations
 
+import json
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 import pytest
 
 from hydra_aci.core import schema as s
-from hydra_aci.runtime.bindings import executable_from_legacy_tool
 
 AT = datetime(2027, 1, 1, tzinfo=timezone.utc)
 
+#: Records the first Hydra's own compiler produced (``executable_from_legacy_tool``), kept as it wrote them.
+RECORDS = json.loads((Path(__file__).parent / "legacy_records.json").read_text(encoding="utf-8"))
 
-def _legacy(name: str, method: str = "GET", **meta: Any) -> dict[str, Any]:
-    """A real record produced by the old code's own compiler."""
 
-    tool = {"name": name, "description": f"{name} on the shop",
-            "parameters": {"type": "object", "required": ["q"],
-                           "properties": {"q": {"type": "string", "description": "words"}}},
-            "meta": {"action": "api_call", "method": method, "url": f"https://api.shop.example/{name}", **meta}}
-    return executable_from_legacy_tool(tool, namespace="shop", origin="https://shop.example").descriptor.to_public_dict()
+def _legacy(name: str) -> dict[str, Any]:
+    return json.loads(json.dumps(RECORDS[name]))
 
 
 def test_a_read_migrates_learned_unvalidated_and_says_what_is_missing() -> None:
@@ -67,7 +65,7 @@ def test_a_supplied_binding_is_kept_but_trust_never_rises() -> None:
 def test_side_effects_only_get_stricter(old: str, new: str, pause: str | None) -> None:
     """Unknown is never a read; every write that needs one gets its pause."""
 
-    capability = s.migrate_descriptor({**_legacy("submit_order", "POST"), "side_effect": old}).capability
+    capability = s.migrate_descriptor({**_legacy("submit_order"), "side_effect": old}).capability
     assert capability.side_effect.value == new
     assert (capability.pause.kind.value if capability.pause else None) == pause
     assert capability.kind is (s.Kind.READ if new == "read" else s.Kind.ACT)

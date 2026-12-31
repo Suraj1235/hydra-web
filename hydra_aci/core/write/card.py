@@ -6,6 +6,8 @@ bound into the write, as shown", and each is checked again before the send.
 
 from __future__ import annotations
 
+from urllib.parse import urlsplit
+
 from collections.abc import Mapping, Sequence
 from datetime import datetime
 
@@ -81,6 +83,9 @@ def build_card(capability: Capability, args: Mapping[str, BoundArg], *, intent: 
                                   value={"quantity": line.quantity, "amount": line.amount}))
     for value in quote.values:
         lines.append(CardLine(label=value.name or "value", value=jsonable(value.value)))
+    for request in quote.requests[:3]:  # where it goes: the person can tell a basket add from a purchase
+        parts = urlsplit(request.url_pattern)
+        lines.append(CardLine(label="to", value=f"{request.method} {parts.path or '/'}"[:300]))
     if account_id != "default":
         lines.append(CardLine(label="account", value=account_id))
     lines += [CardLine(label="check", value=warning) for warning in warnings]

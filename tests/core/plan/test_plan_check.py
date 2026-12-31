@@ -165,6 +165,16 @@ done''')
     assert "source_policy" in codes(checked)
 
 
+def test_composed_text_reads_only_fields_a_result_has(catalogue: list[Capability]) -> None:
+    """A field no result has would leave the message unsent at run time; the model is asked again."""
+
+    checked = compile_plan(catalogue, "Find the headphones and send alex@example.com a note with the price", '''
+r = call shop.search_products(query="headphones")
+call mail.send_message(to=goal.recipient, subject="price", body="It costs {r.items[0].date}")
+done''')
+    assert "bad_path" in codes(checked), checked.findings
+
+
 def test_a_send_that_is_asked_for_but_missing_is_named(catalogue: list[Capability]) -> None:
     """A plan that forgets the write the person asked for is sent back with the command to use."""
 

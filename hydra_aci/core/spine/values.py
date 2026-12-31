@@ -36,6 +36,7 @@ class Result:
     chosen_by_model: bool = False
     primary: str | None = None  # the value the bare reference stands for, when one was read out of the record
     aliases: dict[str, TimedValue] = field(default_factory=dict)  # other names a plan calls a write's record by
+    data: Any = None  # a tool's whole structured result
 
     @property
     def empty(self) -> bool:

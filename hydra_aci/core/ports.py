@@ -389,7 +389,7 @@ class PolicyDecision:
 
 class SafetyPolicy(Protocol):
     def waives(self, capability: Capability, *, validated: bool, args: Mapping[str, BoundArg] | None = None,
-               card: PauseCard | None = None) -> bool:
+               card: PauseCard | None = None, page: str | None = None) -> bool:
         """Whether the person's approval mode lets this write go ahead without a pause."""
         ...
 
@@ -821,6 +821,7 @@ class BoundArg:
     source: SourcePolicy  # required: a model or caller value must never pass as the goal's
     evidence: str | None = None
     handle: str | None = None
+    planned: bool = False  # a checked tool program set it, and the card shows from where
 
 
 @dataclass(frozen=True)
@@ -846,6 +847,7 @@ class StepResult:
     wall: WallRecord | None = None
     detail: str = ""
     requests: tuple[CapturedRequest, ...] = ()  # what the acts caused, for compiling
+    data: Any = None  # a tool's whole structured result
 
 
 class Executor(Protocol):

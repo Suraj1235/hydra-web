@@ -410,7 +410,8 @@ class HydraExecutor:
                                          site=capability.site, wall=wall.kind.value)
         await self._learn(call, final, results)
         return StepResult(verdict=final.verdict, evidence=evidence, values=values, rows=tuple(final.rows),
-                          failure=failure, wall=wall, detail=clip(detail, 4_000), requests=requests)
+                          failure=failure, wall=wall, detail=clip(detail, 4_000), requests=requests,
+                          data=final.data)
 
     async def _learn(self, call: Call, final: RungResult, results: Sequence[RungResult]) -> None:
         """Health (h' = .8h + .2r): walls, lost connections and refusals say nothing about the command."""

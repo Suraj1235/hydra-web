@@ -13,25 +13,38 @@ from collections.abc import Callable, Iterator
 from datetime import date, datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
-from urllib.parse import parse_qsl
+from urllib.parse import parse_qsl, urlsplit
 
 import pytest
+from pydantic import SecretStr
 
 from hydra_aci.core import api
-from hydra_aci.core.completion import undone
+from hydra_aci.core.access.signin import SignIns
+from hydra_aci.core.completion import undone, unmet_actions
 from hydra_aci.core.listed import Listed
 from hydra_aci.core.model.prompts import CallKind, Prompt
 from hydra_aci.core.model.providers import ModelUnavailable
 from hydra_aci.core.model.scripted import ScriptedProvider
 from hydra_aci.core.net.addresses import AllowList
+from hydra_aci.core.page.host import ChromiumHost
+from hydra_aci.core.page.page import HydraPage
 from hydra_aci.core.ports import PauseReply, RunOptions
 from hydra_aci.core.replay import compares, place, places, shape, taken
 from hydra_aci.core.safety.effects import classify
-from hydra_aci.core.schema import Decision, IdentityMode, PauseAnswer, PauseRecord, RunStatus, SideEffect, TimedValue
+from hydra_aci.core.safety.vault import Vault
+from hydra_aci.core.schema import (Decision, IdentityMode, PauseAnswer, PauseReason, PauseRecord, RunStatus, SideEffect,
+                                   TimedValue, origin_of, site_key)
+from hydra_aci.core.spine.journal import Journal
 from hydra_aci.core.spine.unit_price import asked_amounts, per_unit
-from hydra_aci.core.stepper import basket_add, basket_line, card_total, checked_value, computed_value, invented
+from hydra_aci.core.write.quote import find_total
+from hydra_aci.core.stepper import (Stepper, _short, amount_total, basket_add, button_total, basket_line, basket_step_in, card_total, checked_value, compact,
+                                     computed_value, unit_total,
+                                     consent_button, invented, lines_with, numbers_in,
+                                     repeats, same_reading)
 from hydra_aci.core.surfaces.answer import typed_answer
+from hydra_aci.core.surfaces.signin import Login, PasswordManager
 from hydra_aci.core.truth.kinds import as_date, as_time, field_kind_of
 
 TODAY = date(2027, 1, 4)
@@ -86,6 +99,54 @@ class Desk(BaseHTTPRequestHandler):
             other = "<a href='/payments?page=2'>Older</a>" if number == 1 else "<a href='/payments?page=1'>Newer</a>"
             self.page("<h1>Payments</h1><table><tr><th>Date</th><th>Type</th><th>Amount</th></tr>"
                       f"{rows}</table><p>Page {number} of 2 {other}</p>")
+        elif self.path.startswith("/long"):
+            filler = "".join(f"<p>Note {n}: nothing to see in this line of the archive.</p>" for n in range(600))
+            links = "".join(f"<a href='/long?n={n}'>Archive {n}</a> " for n in range(300))
+            self.page(f"<h1>Archive</h1>{links}{filler}<p>The pottery course starts in October.</p>"
+                      "<a href='/tickets'>Pottery sign-up list</a>")
+        elif self.path.startswith("/banner"):
+            self.page("<h1>Opening hours</h1><p>We open at 08:00.</p><div><p>We use cookies.</p>"
+                      "<button onclick=\"fetch('/consent', {method: 'POST', body: 'all=1'}); "
+                      "this.parentElement.remove()\">Accept all</button></div>")
+        elif self.path.startswith("/rated"):
+            filler = "<p>A fine course.</p>" * 200
+            self.page(f"<h1>Course</h1>{filler}<div><span>5 stars</span><span>84%</span></div>{filler}")
+        elif self.path.startswith("/bar"):
+            self.page("<div style='position:fixed;top:0;left:0;width:100%;height:100%;background:#eee'>Menu</div>"
+                      "<a href='/tickets'>Price list</a>")
+        elif self.path.startswith("/find"):
+            self.page("<h1>Find a ticket</h1><form method='get' action='/found'><input name='q' aria-label='Ticket'>"
+                      "<button onclick=\"fetch('/bot-check', {method: 'POST', body: 'proof=1'})\">Search</button></form>")
+        elif self.path.startswith("/found"):
+            self.page("<h1>Found</h1><p>Lamp repair: CHF 7.50, ready on Friday.</p>")
+        elif self.path == "/vehicles":
+            self.page("<h1>Vehicles</h1><p>Skoda ZH 12</p><a href='/vehicles/7/delete'>Remove Skoda</a>")
+        elif self.path == "/vehicles/7/delete":
+            self.page("<h1>Remove the Skoda?</h1><form method='post' action='/vehicles/7/delete'>"
+                      "<button type='submit'>Remove vehicle</button></form>")
+        elif self.path.startswith("/quote"):
+            self.page("<h1>Exchange</h1><form method='post' action='/quote/review'>"
+                      "<input type='hidden' name='seat' value='circle'><button>See what it costs</button></form>")
+        elif self.path.startswith("/kit"):
+            self.page("<h1>Repair kit</h1><p>CHF 12.00</p><form method='post' action='/kit/review'>"
+                      "<input type='hidden' name='kit' value='k1'><button>Review order</button></form>")
+        elif self.path.startswith("/box"):  # a confirm box that closes itself on its first press
+            self.page("<h1>Room</h1><button onclick=\"const b=document.createElement('button');"
+                      "b.textContent='Confirm booking';b.onclick=async()=>{b.remove();"
+                      "const r=await fetch('/box/book',{method:'POST',headers:{'Content-Type':"
+                      "'application/json'},body:JSON.stringify({room:'r1'})});"
+                      "document.getElementById('out').textContent=await r.text()};"
+                      "document.body.appendChild(b)\">Book the room</button><p id=out></p>")
+        elif self.path.startswith("/newsletter"):
+            self.page("<h1>Newsletter</h1><form method='post' action='/newsletter/unsubscribe'>"
+                      "<button>Unsubscribe</button></form>")
+        elif self.path.startswith("/extras"):
+            self.page("<h1>Order</h1><form method='post' action='/order'><input type='hidden' name='kit' value='k1'>"
+                      "<label><input type='checkbox' name='newsletter' checked> Send me offers and news</label> "
+                      "<button>Place order</button></form>")
+        elif self.path.startswith("/laundry"):
+            self.page("<h1>Laundry room</h1><p>Friday evening is free.</p><form method='post' "
+                      "action='/laundry/book'><button type='submit'>Book Friday evening</button></form>")
         elif self.path.startswith("/tickets"):
             rows = "".join(f"<tr><td>{i}</td><td>{what}</td><td>CHF {cost}</td></tr>" for i, what, cost in TICKETS)
             self.page(f"<h1>Tickets</h1><table><tr><th>Ticket</th><th>Item</th><th>Cost</th></tr>{rows}</table>")
@@ -106,6 +167,11 @@ class Desk(BaseHTTPRequestHandler):
             self.page("<h1>Ask for a callback</h1><form method='post' action='/callback/send'>"
                       "<label>Your name <input name='name'></label> <label>Phone <input name='phone'></label> "
                       "<button type='submit'>Send request</button></form>")
+        elif self.path.startswith("/rota"):  # a filter that shows nothing new until its button is pressed
+            day = dict(parse_qsl(urlsplit(self.path).query)).get("day", "2027-01-04")
+            self.page("<h1>Rota</h1><form method='get' action='/rota'><label>Day <input type='date' name='day' "
+                      f"value='{day}'></label> <button>Show</button></form>"
+                      f"<p>On duty: {'Ben' if day == '2027-01-07' else 'Ana'}</p>")
         else:
             self.page("<h1>Welcome</h1><p>We fix things. Open 08:00 to 17:00.</p>")
 
@@ -121,6 +187,27 @@ class Desk(BaseHTTPRequestHandler):
             return
         if self.path == "/order":
             self.page(Desk.order_reply)
+            return
+        if self.path == "/box/book":
+            self.page("Thank you, the room is booked: BK-7012.")
+            return
+        if self.path == "/newsletter/unsubscribe":
+            self.page("<h1>Before you go</h1><p>Are you sure? Members save.</p>"
+                      "<form method='post' action='/newsletter/keep'><button>Keep my savings</button></form>"
+                      "<form method='post' action='/newsletter/confirm'><button>Yes, unsubscribe me</button></form>")
+            return
+        if self.path == "/newsletter/confirm":
+            self.page("<p role='status'>You are now unsubscribed.</p>")
+            return
+        if self.path == "/kit/review":
+            self.page("<h1>Check your order</h1><p>Total to pay: CHF 12.00</p><form method='post' action='/order'>"
+                      "<input type='hidden' name='kit' value='k1'><button>Place order</button></form>")
+            return
+        if self.path == "/quote/review":
+            self.page("<h1>Review</h1><p>Extra to pay: CHF 16.00</p>")
+            return
+        if self.path == "/vehicles/7/delete":
+            self.page("<p role='status'>The Skoda was removed.</p>")
             return
         self.page("<p role='status'>Thank you, your callback request CB-1042 was received.</p>")
 
@@ -166,10 +253,13 @@ def index(prompt: Prompt, label: str) -> int:
 
 
 def model(plan: Callable[[Prompt], str], steps: list[Callable[[Prompt], dict[str, Any]]],
-          choice: str | None = None) -> ScriptedProvider:
+          choice: str | None = None, reviews: list[dict[str, Any]] | None = None) -> ScriptedProvider:
     queue = list(steps)
+    verdicts = list(reviews or [])
 
     def reply(prompt: Prompt) -> str:
+        if prompt.kind is CallKind.REVIEW and verdicts:
+            return json.dumps(verdicts.pop(0))
         if prompt.kind is CallKind.PLAN:
             return plan(prompt)
         if prompt.kind is CallKind.STEP:
@@ -201,9 +291,9 @@ def done(answer: dict[str, Any], computed: dict[str, Any] | None = None) -> Call
 
 async def run(url: str, store: Path, provider: ScriptedProvider, goal: str,
               fields: tuple[tuple[str, str], ...] = (), person: Person | None = None,
-              allow: AllowList | None = None) -> Any:
+              allow: AllowList | None = None, approvals: str = "all") -> Any:
     async with api.Hydra(provider, store_path=store, allow=allow or api.named_private_destination(url),
-                         person=person or Person(), today=TODAY) as core:
+                         person=person or Person(), today=TODAY, approvals=approvals) as core:
         core.egress.limiter = None
         core.egress._interval = {mode: 0.0 for mode in IdentityMode}
         return await core.run(goal, url, RunOptions(answer_fields=fields))
@@ -398,6 +488,17 @@ async def test_a_plan_that_asks_is_looked_up_before_the_person_is_asked(desk: st
 
 
 @pytest.mark.asyncio
+async def test_an_answer_read_but_not_confirmed_is_told_rather_than_asked_for(desk: str, tmp_path: Path) -> None:
+    person = Person()
+    provider = model(lambda p: 'pause clarification "which day the desk opens"', [done({"opens": "08:00"})] * 4,
+                     reviews=[{"supported": False, "complete": True, "reason": "not sure of it"}] * 4)
+    result = await run(desk, tmp_path / "s.db", provider, f"When does the desk open? ({desk})",
+                       (("opens", "time"),), person)
+    assert not person.cards, [c.card for c in person.cards]
+    assert result.status is not RunStatus.VERIFIED and values(result) == {"opens": "08:00"}
+
+
+@pytest.mark.asyncio
 async def test_the_cheapest_per_unit_row_is_first_however_the_plan_reads_the_list(desk: str, tmp_path: Path) -> None:
     """The unit (m³) is converted, and the list read by name takes the order of the rows."""
 
@@ -500,6 +601,20 @@ def test_the_basket_line_is_the_thing_added_and_new() -> None:
     assert basket_line(basket, source, basket) is None  # it was there before
     assert basket_line("# Your basket\nSeed potatoes, 2 kg bag is sold out", source, "") is None
     assert basket_line("# Your basket\n1 x Seed potatoes, 5 kg bag, CHF 20.00", source, "") is None
+    listed = "# Search results\nTonic Water Sampler CHF 16.10 Add to cart"
+    cart = "# Your cart\nItem | Qty | Price\nTonic Water Sampler | 1 | CHF 16.10"
+    row = "Tonic Water Sampler CHF 16.10 Add to cart"
+    assert basket_line(cart, listed, "", row) == "Tonic Water Sampler | 1 | CHF 16.10"
+    assert basket_line(cart, listed, "", "Orchard Cider CHF 5.00 Add to cart") is None
+    assert basket_line(cart, listed, cart, row) is None
+
+
+def test_a_basket_change_carries_no_total_but_an_order_does() -> None:
+    assert basket_step_in(SideEffect.REVERSIBLE, "Update", "https://shop.test/cart/update")
+    assert basket_step_in(SideEffect.REVERSIBLE, "Add to basket", "https://shop.test/basket/add")
+    assert not basket_step_in(SideEffect.REVERSIBLE, "Pay now", "https://shop.test/cart/confirm")
+    assert not basket_step_in(SideEffect.REVERSIBLE, "Update", "https://shop.test/account/update")
+    assert not basket_step_in(SideEffect.FINANCIAL, "Place order", "https://shop.test/cart/checkout")
 
 
 # --- a total over listed rows ----------------------------------------------------------
@@ -702,9 +817,558 @@ async def test_reading_about_a_request_is_never_done(desk: str, tmp_path: Path) 
 
 
 def test_a_request_to_have_something_done_is_told_from_a_question() -> None:
+    # "hold" is a known verb (unmet_actions names it); "have ... collect" is not (undone catches it)
     for goal in ("Can you get the post office to hold my mail?", "Please have the courier to collect it."):
-        assert undone(goal, (), []), goal
+        assert unmet_actions(goal, []) or undone(goal, (), []), goal
     for goal in ("Can you get me the opening hours?", "Get the fare from Bern to Zurich.",
                  "Can you get the address to the clinic?", "Ask the desk to tell me the price.",
                  "How do I get my bike to work again?", "What does the lamp cost?"):
         assert not undone(goal, (), []), goal
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("mode", "cards"), [("payments", 1), ("all", 2)])
+async def test_a_basket_add_goes_without_a_card_only_in_payments_mode(
+        desk: str, tmp_path: Path, mode: str, cards: int) -> None:
+    person = Person()
+    provider = model(lambda p: "this is no program", [
+        click("Add to basket"), click("Pay and order"), done({"order_number": "SH-1042"})])
+    result = await run(desk + "seed", tmp_path / "s.db", provider, f"{ORDER} ({desk}seed)",
+                       (("order_number", "string"),), person=person, approvals=mode)
+    assert Desk.posts == [{"sku": "seed-2"}, {"total": "9.00"}], [c.detail for c in result.causes]
+    assert len(person.cards) == cards and person.cards[-1].card.title.startswith("Pay and order")
+    assert result.status is RunStatus.VERIFIED, [c.detail for c in result.causes]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("goal", "asked"), [("Book the laundry room for Friday evening.", False),
+                                             ("Is the laundry room free on Friday evening?", True)])
+async def test_a_free_slot_is_taken_without_a_card_only_when_the_goal_asks(
+        desk: str, tmp_path: Path, goal: str, asked: bool) -> None:
+    person = Person(Decision.DECLINE)
+    provider = model(lambda p: "this is no program", [click("Book Friday evening"), done({"answer": "yes"})])
+    await run(desk + "laundry", tmp_path / "s.db", provider, f"{goal} ({desk}laundry)",
+              person=person, approvals="payments")
+    assert (len(person.cards) > 0) is asked
+    assert (len(Desk.posts) == 0) is asked
+
+
+@pytest.mark.asyncio
+async def test_a_search_that_also_posts_a_bot_check_is_not_taken_for_a_change(desk: str, tmp_path: Path) -> None:
+    person = Person(Decision.DECLINE)
+    provider = model(lambda p: "this is no program", [click("Search"), done({"answer": "CHF 7.50"})])
+    result = await run(desk + "find", tmp_path / "s.db", provider, f"What does the lamp repair cost? ({desk}find)",
+                       person=person)
+    steps = [p.variable for p in provider.prompts if p.kind is CallKind.STEP]
+    assert person.cards == [] and Desk.posts == [], [c.detail for c in result.causes]
+    assert 'Search" -> ok' in steps[1], steps[1]
+    assert result.answer is not None and "7.50" in result.answer.text
+
+
+@pytest.mark.asyncio
+async def test_a_free_text_answer_is_checked_against_the_pages(desk: str, tmp_path: Path) -> None:
+    def plan(prompt: Prompt) -> str:
+        name = re.search(r"\b(list_\w*ticket\w*) \[read\]", prompt.system)
+        assert name, prompt.system
+        return f'r1 = call {name[1]}()\ndone answer="{{r1.items[0].cost}}"'  # the kettle's
+
+    provider = model(plan, [done({"answer": "CHF 7.50 for the lamp"}), done({"answer": "CHF 7.50 for the lamp"})])
+    result = await run(desk + "tickets", tmp_path / "s.db", provider,
+                       f"What does the lamp repair cost? ({desk}tickets)")
+    steps = [p.variable for p in provider.prompts if p.kind is CallKind.STEP]
+    assert len(steps) == 2 and "A second method read" in steps[1]
+    assert result.answer is not None and "7.50" in result.answer.text, result.answer
+
+
+def test_two_free_text_readings_agree_on_figures_or_words() -> None:
+    assert same_reading({"answer": "12.50"}, {"answer": "The kettle costs CHF 12.50"})
+    assert not same_reading({"answer": "12.50"}, {"answer": "CHF 7.50"})
+    assert same_reading({"answer": "Lucerne"}, {"answer": "the Lucerne centre"})
+    assert not same_reading({"answer": "Basel"}, {"answer": "Lucerne"})
+    assert not same_reading({"total_chf": 5}, {"total_chf": 6})
+
+
+@pytest.mark.asyncio
+async def test_a_link_that_opens_a_confirmation_page_is_not_the_change(desk: str, tmp_path: Path) -> None:
+    person = Person()
+    provider = model(lambda p: "this is no program", [click("Remove Skoda"), click("Remove vehicle"), done({})])
+    result = await run(desk + "vehicles", tmp_path / "s.db", provider,
+                       f"Remove the Skoda from my permit. ({desk}vehicles)", person=person)
+    assert Desk.posts == [{}], [c.detail for c in result.causes]
+    assert result.status is RunStatus.VERIFIED, [c.detail for c in result.causes]
+    assert [c.card.title.split(" on ")[0] for c in person.cards] == ["Remove Skoda", "Remove vehicle"]
+
+
+@pytest.mark.asyncio
+async def test_a_button_that_only_shows_the_price_goes_without_a_card(desk: str, tmp_path: Path) -> None:
+    person = Person(Decision.DECLINE)
+    provider = model(lambda p: "this is no program", [click("See what it costs"), done({"extra_chf": 16.0})])
+    result = await run(desk + "quote", tmp_path / "s.db", provider,
+                       f"What would moving to the circle cost me extra? ({desk}quote)", (("extra_chf", "number"),),
+                       person=person)
+    assert person.cards == [] and Desk.posts == [{"seat": "circle"}], [c.detail for c in result.causes]
+    assert values(result) == {"extra_chf": 16}
+
+
+@pytest.mark.asyncio
+async def test_a_review_order_button_opens_the_review_without_a_card(desk: str, tmp_path: Path) -> None:
+    person = Person()
+    provider = model(lambda p: "this is no program",
+                     [click("Review order"), click("Place order"), done({"order_number": "SH-1042"})])
+    result = await run(desk + "kit", tmp_path / "s.db", provider, f"Order the repair kit. ({desk}kit)",
+                       (("order_number", "string"),), person)
+    assert [c.card.title.split(" on ")[0] for c in person.cards] == ["Place order"], \
+        [c.detail for c in result.causes]
+    assert result.status is RunStatus.VERIFIED, [c.detail for c in result.causes]
+
+
+@pytest.mark.asyncio
+async def test_a_confirm_box_that_closes_itself_is_opened_again_and_sent_once(desk: str, tmp_path: Path) -> None:
+    person = Person()
+    provider = model(lambda p: "this is no program",
+                     [click("Book the room"), click("Confirm booking"), done({"reference": "BK-7012"})])
+    result = await run(desk + "box", tmp_path / "s.db", provider, f"Book the room. ({desk}box)",
+                       (("reference", "string"),), person)
+    assert Desk.posts == [{'{"room":"r1"}': ""}] or len(Desk.posts) == 1, Desk.posts
+    assert result.status is RunStatus.VERIFIED, [c.detail for c in result.causes]
+
+
+@pytest.mark.asyncio
+async def test_a_reply_that_asks_are_you_sure_is_not_the_change(desk: str, tmp_path: Path) -> None:
+    person = Person()
+    provider = model(lambda p: "this is no program",
+                     [click("Unsubscribe"), click("Yes, unsubscribe me"), done({"done": True})])
+    result = await run(desk + "newsletter", tmp_path / "s.db", provider,
+                       f"Unsubscribe me from the newsletter. ({desk}newsletter)", (), person=person)
+    assert [c.card.title.split(" on ")[0] for c in person.cards] == ["Unsubscribe", "Yes, unsubscribe me"], \
+        [c.detail for c in result.causes]
+    assert result.status is RunStatus.VERIFIED, [c.detail for c in result.causes]
+
+
+@pytest.mark.asyncio
+async def test_a_ticked_extra_nobody_asked_for_is_not_sent(desk: str, tmp_path: Path) -> None:
+    provider = model(lambda p: "this is no program",
+                     [click("Place order"), lambda p: {"action": "check", "index": index(p, "Send me offers and news"),
+                                                       "checked": False},
+                      click("Place order"), done({"order_number": "SH-1042"})])
+    result = await run(desk + "extras", tmp_path / "s.db", provider, f"Order the kit. ({desk}extras)",
+                       (("order_number", "string"),))
+    assert Desk.posts == [{"kit": "k1"}], (Desk.posts, [c.detail for c in result.causes])
+    assert result.status is RunStatus.VERIFIED, [c.detail for c in result.causes]
+
+
+@pytest.mark.asyncio
+async def test_a_note_code_cannot_check_is_asked_twice_then_shown_to_the_person(desk: str, tmp_path: Path) -> None:
+    person = Person()
+    send = [type_("Message", "Ticket T-311 is due on Friday"), click("Send message")]
+    provider = model(lambda p: "this is no program", [*send, click("Send message"), click("Send message"),
+                                                       done({"done": True})])
+    result = await run(desk + "note", tmp_path / "s.db", provider,
+                       f"Send the desk a message that lists each ticket's due date. ({desk}note)", (), person=person)
+    assert len(person.cards) == 1 and len(Desk.posts) == 1, [c.detail for c in result.causes]
+    assert result.status is not RunStatus.VERIFIED
+
+
+def test_signing_in_lets_that_sites_basket_be_filled_again() -> None:
+    journal = Journal()
+    journal.record("sent:step:a", kind="sent", basket="shop.example", void=False)
+    journal.record("sent:step:b", kind="sent", basket="", void=False)  # an order: never again
+    Stepper._forget_basket(SimpleNamespace(state=SimpleNamespace(journal=journal)), "shop.example")  # type: ignore[arg-type]
+    assert journal.get("sent:step:a")["void"] and not journal.get("sent:step:b")["void"]  # type: ignore[index]
+
+
+def test_the_amount_paid_is_what_the_button_or_the_request_says() -> None:
+    page = "New total CHF 356.00. Change room and pay CHF 76.00"
+    assert button_total("Change room and pay CHF 76.00", page) == (76.0, "CHF")
+    assert button_total("Send CHF 286.50", "Amount CHF 280.00") is None
+    assert amount_total("CHF 50.00 to Lina Frei, monthly", {"$.amount": "50.0"}) == (50.0, "CHF")
+    assert amount_total("CHF 50.00 to Lina Frei", {"$.amount": "55"}) is None
+    assert find_total("new total CHF 532.00 (now CHF 415.00)") == (532.0, "CHF")
+    assert computed_value("2 * 189 + 2 * 28", numbers_in("two nights at CHF 189, both days CHF 28")) == 434
+    assert computed_value("9 * 189", numbers_in("two nights at CHF 189")) is None
+
+
+def test_a_figure_a_page_states_needs_no_arithmetic() -> None:
+    page = "Exchange confirmed. You paid CHF 16.00. Ticket difference CHF 12.00, fee CHF 4.00."
+    assert Stepper._stated_outright(16, "12 + 4", page)
+    assert not Stepper._stated_outright(18, "12 + 4", page)  # not what the arithmetic gives
+    assert not Stepper._stated_outright(16, "12 + 4", "Difference CHF 12.00, fee CHF 4.00")  # on no page
+
+
+def test_a_long_typed_value_says_it_was_cut_only_in_the_view() -> None:
+    assert _short("short", 80) == "short"
+    cut = _short("x" * 141, 80)
+    assert cut.startswith("x" * 80) and cut.endswith("(141 characters in all)")
+
+
+def test_a_price_per_unit_times_the_count_is_the_total() -> None:
+    page = "CHF 45.00 per ticket. 12 seats left."
+    assert unit_total(page, {"$.quantity": "2", "$.event": "E1"}) == (90.0, "CHF")
+    assert unit_total(page, {"$.event": "E1"}) is None  # no count
+    assert unit_total("CHF 45.00 per ticket, CHF 30.00 per seat", {"$.quantity": "2"}) is None  # which price
+    assert unit_total("Total CHF 90.00", {"$.quantity": "2"}) is None
+
+
+@pytest.mark.asyncio
+async def test_a_change_offered_on_a_task_not_read_as_one_is_never_called_done(desk: str, tmp_path: Path) -> None:
+    provider = model(lambda p: "this is no program",
+                     [click("Send request"), done({"answer": "done"}), done({"answer": "done"})])
+    async with api.Hydra(provider, store_path=tmp_path / "s.db", allow=api.named_private_destination(desk),
+                         person=Person(), today=TODAY) as core:
+        core.egress.limiter = None
+        core.egress._interval = {mode: 0.0 for mode in IdentityMode}
+        result = await core.run(f"Sort out a callback with the desk for me. ({desk}callback)", desk + "callback",
+                                RunOptions(read_only=True))
+    assert result.status is not RunStatus.VERIFIED, [c.detail for c in result.causes]
+    assert Desk.posts == []
+
+
+@pytest.mark.asyncio
+async def test_a_write_on_a_second_site_names_that_site(desk: str, tmp_path: Path) -> None:
+    other = ThreadingHTTPServer(("127.0.0.1", 0), Desk)
+    threading.Thread(target=other.serve_forever, daemon=True).start()
+    second = f"http://127.0.0.1:{other.server_address[1]}/"
+    try:
+        person = Person()
+        provider = model(lambda p: "this is no program", [
+            lambda p: {"action": "goto", "url": second + "callback"}, type_("Your name", "Dana Reyes"),
+            type_("Phone", "044 555 12 90"), click("Send request"), done({"request_number": "CB-1042"})])
+        goal = (f"Ask the desk at {second} for a callback for Dana Reyes, phone 044 555 12 90, "
+                f"and tell me the request number. Our own page is {desk}")
+        await run(desk, tmp_path / "s.db", provider, goal, (("request_number", "string"),), person=person,
+                  allow=AllowList.of("127.0.0.1"))
+        assert [c.card.site for c in person.cards] == [second.split("//")[1].strip("/")]
+    finally:
+        other.shutdown()
+
+
+@pytest.mark.asyncio
+async def test_an_early_give_up_is_pushed_back_once(desk: str, tmp_path: Path) -> None:
+    def give_up(prompt: Prompt) -> dict[str, Any]:
+        return {"action": "give_up", "reason": "nothing here"}
+
+    provider = model(lambda p: "this is no program",
+                     [give_up, click("Tickets"), done({"total_chf": 50}, {"total_chf": "12.50 + 30.00 + 7.50"})])
+    result = await run(desk, tmp_path / "s.db", provider, f"What do all my repair tickets cost together? ({desk})",
+                       (("total_chf", "number"),))
+    assert values(result) == {"total_chf": 50}, [c.detail for c in result.causes]
+
+
+class Members(BaseHTTPRequestHandler):
+    """A second site that shows its offices only after the person signs in."""
+
+    def log_message(self, *args: Any) -> None:
+        pass
+
+    def send(self, status: int, body: str = "", **headers: str) -> None:
+        data = f"<!doctype html><title>Members</title><main>{body}</main>".encode()
+        self.send_response(status)
+        for name, value in headers.items():
+            self.send_header(name.replace("_", "-"), value)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self) -> None:
+        if self.path.startswith("/login"):
+            self.send(200, "<h1>Sign in</h1><form method='post' action='/login'><input name='user'>"
+                           "<input name='password' type='password'><button>Sign in</button></form>")
+        elif "sid=ok" not in (self.headers.get("Cookie") or ""):
+            self.send(303, Location="/login?next=/offices")
+        else:
+            self.send(200, "<h1>Offices</h1><p>Office 3 is free on Friday.</p>")
+
+    def do_POST(self) -> None:
+        self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        self.send(303, Location="/offices", Set_Cookie="sid=ok; Path=/")
+
+
+@pytest.fixture
+def members() -> Iterator[str]:
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Members)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_address[1]}/"
+    server.shutdown()
+
+
+class SigningPerson(Person):
+    """Approves every card, and signs in with their password manager when a site asks."""
+
+    def __init__(self, passwords: PasswordManager) -> None:
+        super().__init__()
+        self.passwords = passwords
+
+    async def present(self, record: PauseRecord) -> None:
+        await super().present(record)
+        if record.card.reason is PauseReason.AUTHENTICATION:
+            await self.passwords.present(record)
+
+    async def wait(self, pause_id: str, *, timeout_s: float) -> PauseReply | None:
+        if self.cards[-1].card.reason is PauseReason.AUTHENTICATION:
+            return await self.passwords.wait(pause_id, timeout_s=timeout_s)
+        return await super().wait(pause_id, timeout_s=timeout_s)
+
+
+@pytest.mark.asyncio
+async def test_a_sign_in_on_the_second_site_is_asked_for_that_site_and_used(desk: str, members: str,
+                                                                          tmp_path: Path) -> None:
+    sessions = SignIns(Vault())
+    login = Login(SecretStr("nora"), SecretStr("pw-123456"))
+    person = SigningPerson(PasswordManager({origin_of(members): login}, sessions, allow=AllowList.of("127.0.0.1")))
+    offices = {"action": "goto", "url": members + "offices"}
+    provider = model(lambda p: "no plan is asked for",
+                     [lambda p: offices, lambda p: offices, done({"answer": "Office 3 is free on Friday"})])
+    provider.reads_pages_first = True
+    async with api.Hydra(provider, store_path=tmp_path / "s.db", allow=AllowList.of("127.0.0.1"), person=person,
+                         sessions=sessions, today=TODAY) as core:
+        core.egress.limiter = None
+        core.egress._interval = {mode: 0.0 for mode in IdentityMode}
+        result = await core.run(f"Which office at the members' site ({members}) is free? See also ({desk}).",
+                                desk, RunOptions())
+    asked = [c.card for c in person.cards if c.card.reason is PauseReason.AUTHENTICATION]
+    assert [card.site for card in asked] == [site_key(members)], [card.site for card in asked]
+    assert result.status is RunStatus.VERIFIED, [c.detail for c in result.causes]
+
+
+@pytest.mark.asyncio
+async def test_a_sign_in_page_reached_again_leads_on_without_asking_again(members: str, tmp_path: Path) -> None:
+    sessions = SignIns(Vault())
+    login = Login(SecretStr("nora"), SecretStr("pw-123456"))
+    person = SigningPerson(PasswordManager({origin_of(members): login}, sessions, allow=AllowList.of("127.0.0.1")))
+    again = {"action": "goto", "url": members + "login?next=/offices"}
+    provider = model(lambda p: "no plan is asked for", [
+        lambda p: {"action": "goto", "url": members + "offices"}, lambda p: again, lambda p: again,
+        done({"answer": "Office 3 is free on Friday"})])
+    provider.reads_pages_first = True
+    async with api.Hydra(provider, store_path=tmp_path / "s.db", allow=AllowList.of("127.0.0.1"), person=person,
+                         sessions=sessions, today=TODAY) as core:
+        core.egress.limiter = None
+        core.egress._interval = {mode: 0.0 for mode in IdentityMode}
+        result = await core.run(f"Which office at the members' site ({members}) is free?", members, RunOptions())
+    assert result.status is RunStatus.VERIFIED, [c.detail for c in result.causes]
+    assert len([c for c in person.cards if c.card.reason is PauseReason.AUTHENTICATION]) == 1
+
+
+@pytest.mark.asyncio
+async def test_the_same_form_is_sent_on_each_of_two_sites_in_either_order(desk: str, tmp_path: Path) -> None:
+    other = ThreadingHTTPServer(("127.0.0.1", 0), Desk)
+    threading.Thread(target=other.serve_forever, daemon=True).start()
+    # the second site sorts before the first: leases are taken in one order, and must not stop the second write
+    early, late = sorted([desk, f"http://127.0.0.1:{other.server_address[1]}/"], key=site_key)
+    try:
+        person = Person()
+        send = [type_("Your name", "Dana Reyes"), type_("Phone", "044 555 12 90"), click("Send request")]
+        provider = model(lambda p: "no plan is asked for", [
+            lambda p: {"action": "goto", "url": late + "callback"}, *send,
+            lambda p: {"action": "goto", "url": early + "callback"}, *send, done({"answer": "CB-1042"})])
+        provider.reads_pages_first = True
+        goal = (f"Ask the desk at {late} and then the desk at {early} for a callback for Dana Reyes, "
+                "phone 044 555 12 90.")
+        result = await run(late, tmp_path / "s.db", provider, goal, person=person, allow=AllowList.of("127.0.0.1"))
+        assert [c.card.site for c in person.cards] == [site_key(late), site_key(early)], \
+            [c.detail for c in result.causes]
+        assert Desk.posts == [{"name": "Dana Reyes", "phone": "044 555 12 90"}] * 2
+    finally:
+        other.shutdown()
+
+
+@pytest.mark.asyncio
+async def test_a_filter_typed_and_not_applied_is_pushed_back(desk: str, tmp_path: Path) -> None:
+    provider = model(lambda p: "no plan is asked for",
+                     [type_("Day", "2027-01-07"), done({"answer": "Ana"}), click("Show"), done({"answer": "Ben"})])
+    provider.reads_pages_first = True
+    result = await run(desk + "rota", tmp_path / "s.db", provider, f"Who is on duty on 2027-01-07? ({desk}rota)")
+    assert result.status is RunStatus.VERIFIED, [c.detail for c in result.causes]
+    assert "Ben" in result.answer.text
+    told = [p for p in provider.prompts if p.kind is CallKind.STEP and "never applied it" in p.variable]
+    assert len(told) == 1 and "'2027-01-04'" in told[0].variable
+    hinted = [p for p in provider.prompts if p.kind is CallKind.STEP and "press 'Show' once" in p.variable]
+    assert hinted  # said on the page where it can be acted on, before any answer
+
+
+@pytest.mark.asyncio
+async def test_an_answer_read_before_its_filter_was_applied_is_never_verified(desk: str, tmp_path: Path) -> None:
+    provider = model(lambda p: "no plan is asked for",
+                     [type_("Day", "2027-01-07"), *[done({"answer": "Ana"})] * 3])
+    provider.reads_pages_first = True
+    result = await run(desk + "rota", tmp_path / "s.db", provider, f"Who is on duty on 2027-01-07? ({desk}rota)")
+    assert result.status is not RunStatus.VERIFIED
+    assert any("without applying" in c.detail for c in result.causes), [c.detail for c in result.causes]
+
+
+@pytest.mark.asyncio
+async def test_a_question_about_a_new_site_goes_straight_to_its_pages(desk: str, tmp_path: Path) -> None:
+    provider = model(lambda p: "no plan is asked for", [click("Tickets"), done({"answer": "CHF 7.50"})])
+    provider.reads_pages_first = True
+    result = await run(desk, tmp_path / "s.db", provider, f"What does the lamp repair cost? ({desk})")
+    assert result.status is RunStatus.VERIFIED, [c.detail for c in result.causes]
+    assert [p.kind for p in provider.prompts if p.kind in (CallKind.PLAN, CallKind.CHOOSE)] == []
+    async with api.Hydra(None, store_path=tmp_path / "s.db") as core:
+        assert await core.store.capabilities_for_site("127.0.0.1") == []  # nothing was discovered
+
+
+@pytest.mark.asyncio
+async def test_a_change_on_a_new_site_still_discovers_it_first(desk: str, tmp_path: Path) -> None:
+    provider = model(lambda p: "this is no program", [click("Add to basket"), click("Pay and order"),
+                                                      done({"order_number": "SH-1042"})])
+    provider.reads_pages_first = True
+    await run(desk + "seed", tmp_path / "s.db", provider, f"{ORDER} ({desk}seed)", (("order_number", "string"),))
+    assert [p for p in provider.prompts if p.kind is CallKind.PLAN]
+
+
+@pytest.mark.asyncio
+async def test_a_long_page_is_searched_and_read_past_what_one_look_shows(desk: str, tmp_path: Path) -> None:
+    provider = model(lambda p: "this is no program", [
+        lambda p: {"action": "find", "text": "pottery"},
+        lambda p: {"action": "more"},
+        done({"answer": "The pottery course starts in October."}),
+    ])
+    await run(desk + "long", tmp_path / "s.db", provider, f"When does the pottery course start? ({desk}long)")
+    steps = [p.variable for p in provider.prompts if p.kind is CallKind.STEP]
+    assert "pottery course starts" not in steps[0] and "use find, more" in steps[0]
+    assert "more elements are not listed" in steps[0] and "Pottery sign-up list" not in steps[0]
+    assert "pottery course starts in October" in steps[1] and '"Pottery sign-up list"' in steps[1]
+    assert "this part starts at character" in steps[2]
+
+
+@pytest.mark.asyncio
+async def test_a_consent_banner_on_a_question_is_closed_and_its_post_stays_unsent(desk: str, tmp_path: Path) -> None:
+    person = Person(Decision.DECLINE)
+    provider = model(lambda p: "this is no program", [click("Accept all"), done({"answer": "08:00"})])
+    result = await run(desk + "banner", tmp_path / "s.db", provider, f"Identify the opening time. ({desk}banner)",
+                       person=person)
+    steps = [p.variable for p in provider.prompts if p.kind is CallKind.STEP]
+    assert person.cards == [] and Desk.posts == [], [c.detail for c in result.causes]
+    assert 'Accept all" -> ok' in steps[1], steps[1]
+
+
+@pytest.mark.asyncio
+async def test_a_link_under_a_fixed_bar_is_opened_by_its_address(desk: str, tmp_path: Path) -> None:
+    provider = model(lambda p: "this is no program", [click("Price list"), done({"answer": "CHF 7.50"})])
+    await run(desk + "bar", tmp_path / "s.db", provider, f"What does the lamp repair cost? ({desk}bar)")
+    steps = [p.variable for p in provider.prompts if p.kind is CallKind.STEP]
+    assert "T-313" in steps[1], steps[1]
+
+
+@pytest.mark.asyncio
+async def test_an_answer_the_check_refuses_is_never_verified(desk: str, tmp_path: Path) -> None:
+    no = {"supported": False, "reason": "the lamp is not on this page"}
+    provider = model(lambda p: "no plan", [done({"answer": "CHF 1"})] * 3, reviews=[no, no, no])
+    provider.reads_pages_first = True
+    result = await run(desk, tmp_path / "s.db", provider, f"What does the lamp repair cost? ({desk})")
+    assert result.status is not RunStatus.VERIFIED
+    assert any("the lamp is not on this page" in c.detail for c in result.causes), result.causes
+    assert result.answer is not None and "CHF 1" in result.answer.text  # still told, not as verified
+    steps = [p.variable for p in provider.prompts if p.kind is CallKind.STEP]
+    assert len(steps) == 3 and "did not accept it: the lamp is not on this page" in steps[1]
+
+
+@pytest.mark.asyncio
+async def test_an_answer_the_check_accepts_after_another_look_is_verified(desk: str, tmp_path: Path) -> None:
+    provider = model(lambda p: "no plan", [done({"answer": "unknown"}), click("Tickets"), done({"answer": "CHF 7.50"})],
+                     reviews=[{"supported": False, "reason": "no price yet"}, {"supported": True, "reason": ""}])
+    provider.reads_pages_first = True
+    result = await run(desk, tmp_path / "s.db", provider, f"What does the lamp repair cost? ({desk})")
+    assert result.status is RunStatus.VERIFIED, [c.detail for c in result.causes]
+    checked_on = [p.variable for p in provider.prompts if p.kind is CallKind.REVIEW]
+    assert "T-313" in checked_on[-1] and "CHF 7.50" in checked_on[-1]
+
+
+@pytest.mark.asyncio
+async def test_the_page_is_left_at_what_the_answer_was_read_from(
+        desk: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    offsets: list[float] = []
+    release = ChromiumHost.release
+
+    async def measured(host: ChromiumHost, page: Any) -> None:
+        offsets.append(await page.pw.evaluate("window.scrollY"))
+        await release(host, page)
+
+    monkeypatch.setattr(ChromiumHost, "release", measured)
+    provider = model(lambda p: "this is no program", [done({"answer": "The Pottery course starts in October."})])
+    await run(desk + "long", tmp_path / "s.db", provider, f"When does the pottery course start? ({desk}long)")
+    assert offsets and offsets[-1] > 1000, offsets
+
+
+@pytest.mark.asyncio
+async def test_an_answer_the_check_sent_back_is_still_told_when_nothing_better_comes(
+        desk: str, tmp_path: Path) -> None:
+    provider = model(lambda p: "no plan", [done({"answer": "CHF 7"}), lambda p: {"action": "give_up", "reason": "no"}],
+                     reviews=[{"supported": False, "reason": "not the lamp's price"}])
+    provider.reads_pages_first = True
+    result = await run(desk, tmp_path / "s.db", provider, f"What does the lamp repair cost? ({desk})")
+    assert result.status is not RunStatus.VERIFIED
+    assert result.answer is not None and "CHF 7" in result.answer.text, result.causes
+    assert any("not the lamp's price" in c.detail for c in result.causes), result.causes
+
+
+@pytest.mark.asyncio
+async def test_an_answer_that_says_it_was_not_found_is_told_and_never_verified(desk: str, tmp_path: Path) -> None:
+    said = "The site shows no price for the lamp repair that I could find."
+    provider = model(lambda p: "no plan", [done({"answer": said})],
+                     reviews=[{"supported": True, "complete": False, "reason": "no price was found"}])
+    provider.reads_pages_first = True
+    result = await run(desk, tmp_path / "s.db", provider, f"What does the lamp repair cost? ({desk})")
+    assert result.status is not RunStatus.VERIFIED
+    assert result.answer is not None and "no price" in result.answer.text
+    assert [p.kind for p in provider.prompts].count(CallKind.STEP) == 1  # not sent back to look again
+
+
+def test_a_step_taken_again_and_again_between_others_is_counted() -> None:
+    history = ['1. click [54] button "See more" -> ok (now at u)', '2. click [2] button "Dismiss" -> ok (now at u)',
+               '3. click [47] button "See more" -> ok (now at u)', '4. click [2] button "Dismiss" -> ok (now at u)',
+               '5. click [50] button "See more" -> ok (now at u)']
+    assert repeats(history) == 3 and repeats(history[:2]) == 1
+    assert repeats(['1. more -> shown (now at u)'] * 4) == 0
+
+
+@pytest.mark.asyncio
+async def test_a_figure_beside_its_label_is_still_found_to_show(
+        desk: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    offsets: list[float] = []
+    release = ChromiumHost.release
+
+    async def measured(host: ChromiumHost, page: Any) -> None:
+        offsets.append(await page.pw.evaluate("window.scrollY"))
+        await release(host, page)
+
+    monkeypatch.setattr(ChromiumHost, "release", measured)
+    provider = model(lambda p: "this is no program", [done({"answer": "84% of ratings"})])
+    await run(desk + "rated", tmp_path / "s.db", provider, f"What share of ratings are five stars? ({desk}rated)")
+    assert offsets and offsets[-1] > 1000, offsets
+
+
+@pytest.mark.asyncio
+async def test_a_page_just_opened_is_not_waited_for_twice(
+        desk: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    waits: list[str] = []
+    settle = HydraPage.settle
+
+    async def counted(page: Any, **kwargs: Any) -> Any:
+        waits.append(page.pw.url)
+        return await settle(page, **kwargs)
+
+    monkeypatch.setattr(HydraPage, "settle", counted)
+    provider = model(lambda p: "no plan", [click("Tickets"), done({"answer": "CHF 7.50"})],
+                     reviews=[{"supported": True, "reason": ""}])
+    provider.reads_pages_first = True
+    await run(desk, tmp_path / "s.db", provider, f"What does the lamp repair cost? ({desk})")
+    # once for opening, then once by the click and once before looking at what it did
+    assert len(waits) == 3, waits
+
+
+def test_the_view_drops_wrapper_lines_and_keeps_the_words() -> None:
+    page = 'navigation "Global"\n  listitem\n    link "Store"\nmain "Shop"\n  # Phone\n    listitem\n      From $999'
+    assert compact(page) == '  link "Store"\n # Phone\n   From $999'
+
+
+def test_a_consent_button_is_one_of_a_banner_and_lines_are_found_by_their_words() -> None:
+    assert consent_button("Accept all cookies", "", "")
+    assert consent_button("Reject all", "We use cookies to improve", "")
+    assert consent_button("Got it", "", "This site uses cookies.")
+    assert not consent_button("Accept", "Accept the transfer of CHF 40", "Your transfers")
+    assert not consent_button("Book now", "We use cookies", "")
+    text = "Alpha\nbeta price 4\ngamma\ndelta\nepsilon\nzeta"
+    assert lines_with(text, "price") == "Alpha\nbeta price 4\ngamma\ndelta"
+    assert lines_with(text, "nothing") == ""

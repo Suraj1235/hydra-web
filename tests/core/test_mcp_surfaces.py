@@ -39,13 +39,18 @@ from hydra_aci.core.surfaces.compat import TABLE, CompatTools
 from hydra_aci.core.surfaces.gateway import Gateway, tool_names
 from hydra_aci.core.surfaces.mcp_server import CoreTools, build_server, http_app
 from hydra_aci.core.testing.factories import make_capability, make_key
-from hydra_aci.mcp_engine import RealtimeMCPEngine
 
 ROOT = Path(__file__).parents[2]
 NAME = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 CORE_TOOLS = ["hydra_collect", "hydra_commands", "hydra_explore", "hydra_resume", "hydra_run", "hydra_watch_add",
               "hydra_watch_list", "hydra_watch_remove"]
 READ_PLAN = 'r1 = call getBook(book_id="dune")\ndone answer="{r1.available} copies available"'
+#: The first Hydra's 29 tool names, which ``hydra mcp --compat`` keeps.
+OLD_TOOLS = """navigate hydra_execute hydra_mount hydra_probe hydra_refresh hydra_call_tool hydra_inspect_session
+    hydra_memory hydra_compile hydra_search_tools hydra_import_mcp hydra_auth_connect hydra_approve hydra_run
+    hydra_open_preview hydra_preview_status hydra_close_preview hydra_scrape hydra_extract hydra_crawl hydra_map
+    hydra_diff hydra_archive_page hydra_pin_version hydra_changelog hydra_recall hydra_compare_pages
+    hydra_watch_pages hydra_wayback""".split()
 BOOK_PLAN = json.loads((ROOT / "benchmarks/adapters/plans/writes.json").read_text(encoding="utf-8"))[
     "pub-graphql-book"]
 
@@ -459,11 +464,10 @@ async def test_http_needs_a_paired_token_and_its_own_host_and_origin(server: Wor
 
 @pytest.mark.asyncio
 async def test_the_old_tool_names_are_served_or_refused_with_a_reason(server: WorldServer, tmp_path: Path) -> None:
-    old = [t["name"] for t in RealtimeMCPEngine().static_tools()]
     world, url, goal = booking(server)
     async with serving(url, tmp_path / "s.db", BOOK_PLAN, writes=True, compat=True) as (client, _, pages, _caller):
         tools = (await client.list_tools()).tools
-        assert [t.name for t in tools] == sorted(old) == sorted(TABLE)
+        assert len(OLD_TOOLS) == 29 and [t.name for t in tools] == sorted(OLD_TOOLS) == sorted(TABLE)
         assert all(NAME.match(t.name) for t in tools)
 
         waiting = await call(client, "hydra_run", goal=goal, target=url)

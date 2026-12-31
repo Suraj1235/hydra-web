@@ -42,6 +42,8 @@ _ERROR_WORDS = ("invalid", "is required", "required field", "not valid", "please
 # Pressed many times for the number they move (a quantity, a month): their result is compared exactly.
 _STEPPERS = re.compile(r"[+\-−‹›«»]|(?:increase|decrease|increment|decrement)\b.*"
                        r"|(?:next|previous|prev) (?:month|year|week|day)\b.*")
+_PART_OF_ADDRESS = re.compile(r"(?i)\b(?:post ?code|postal code|zip(?: code)?|plz|town|city)\b")
+_URL_FIELD = re.compile(r"(?i)\b(?:url|website|web ?site|web address|home ?page|link)\b")
 
 
 @dataclass
@@ -202,10 +204,19 @@ class ActLane:
                   if e.descriptor.role in TEXT_ROLES and not e.value and not is_secret_field(e)]
         if not fields:
             return None
+        split = any(_PART_OF_ADDRESS.search(e.descriptor.name or "") for e in fields)
         for name in self.state.inputs:
             if name in self.state.lane_typed or not typeable(self.state.inputs[name]):
                 continue
-            ranked = await self.deps.retriever.ground(name.replace("_", " "), fields, write=True)
+            if name == "address" and split and "," in str(self.state.inputs[name]):
+                continue  # the form asks for the postcode and town apart: a whole address fits none of its fields
+            if name == "url":  # the goal's own link: only a field for an address of a page takes it
+                fields_for = [e for e in fields if _URL_FIELD.search(e.descriptor.name or "")]
+                if not fields_for:
+                    continue
+                ranked = await self.deps.retriever.ground("url", fields_for, write=True)
+            else:
+                ranked = await self.deps.retriever.ground(name.replace("_", " "), fields, write=True)
             if not ranked:
                 continue
             runner_up = ranked[1][1] if len(ranked) > 1 else 0.0
@@ -374,6 +385,8 @@ class ActLane:
         raise Stop("you stopped the task where Hydra could not find the next step")
 
     async def _ask_person_choice(self, node_id: str, meter: Meter, key: str, moves: list[Move]) -> Move:
+        if self._agent_follows() and not self.state.journal.get(f"{key}#choice"):
+            raise Stop("the step-by-step lane could not tell which to take")  # the agent looks first
         card = PauseCard(reason=PauseReason.CLARIFICATION, title="Which one?", site=self.state.site or "page",
                          question=f"Your goal does not say which to take: {self.state.goal}"[:2000],
                          options=tuple(m.label()[:2000] for m in moves), asked_by=self.state.options.asked_by)

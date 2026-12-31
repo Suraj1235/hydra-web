@@ -1,0 +1,255 @@
+{
+ "get_pet": {
+  "auth_requirements": [],
+  "availability": "available",
+  "capability_id": "cap_e0824adde1041cf58365b3fe",
+  "confidence": 0.75,
+  "cost": {
+   "bytes": 0,
+   "latency_ms": 0,
+   "requests": 1
+  },
+  "description": "get_pet on the shop",
+  "fallback_ids": [],
+  "freshness": {
+   "max_age_seconds": 300,
+   "observed_at": null,
+   "revalidate": true
+  },
+  "input_schema": {
+   "properties": {
+    "q": {
+     "description": "words",
+     "type": "string"
+    }
+   },
+   "required": [
+    "q"
+   ],
+   "type": "object"
+  },
+  "intent_tags": [],
+  "name": "get_pet",
+  "namespace": "shop",
+  "origin": "https://api.shop.example",
+  "output_schema": null,
+  "postconditions": [],
+  "preconditions": [],
+  "provenance": {
+   "artifact_fingerprint": "sha256:8d0563bb9af58f4137bb4ac29174ff423affcb1a7339f9887185c09ba9f4513f",
+   "discovered_via": "api_call",
+   "source_head": "migration",
+   "timestamp": null
+  },
+  "redaction_policy": {
+   "redact_result_keys": [
+    "authorization",
+    "cookie",
+    "token",
+    "secret",
+    "password",
+    "api_key",
+    "x-api-key"
+   ],
+   "sensitive_input_fields": []
+  },
+  "runtime_constraints": [],
+  "schema_version": "1",
+  "semantic_fingerprint": "sha256:e0824adde1041cf58365b3feda0efaa48a1646373e378fe109d1b919bc72627a",
+  "side_effect": "read_only",
+  "source": "api",
+  "trust": "observed",
+  "verifier": null
+ },
+ "list_orders": {
+  "auth_requirements": [],
+  "availability": "available",
+  "capability_id": "cap_9a7a34ed36d30a7f6a538d30",
+  "confidence": 0.75,
+  "cost": {
+   "bytes": 0,
+   "latency_ms": 0,
+   "requests": 1
+  },
+  "description": "list_orders on the shop",
+  "fallback_ids": [],
+  "freshness": {
+   "max_age_seconds": 300,
+   "observed_at": null,
+   "revalidate": true
+  },
+  "input_schema": {
+   "properties": {
+    "q": {
+     "description": "words",
+     "type": "string"
+    }
+   },
+   "required": [
+    "q"
+   ],
+   "type": "object"
+  },
+  "intent_tags": [],
+  "name": "list_orders",
+  "namespace": "shop",
+  "origin": "https://api.shop.example",
+  "output_schema": null,
+  "postconditions": [],
+  "preconditions": [],
+  "provenance": {
+   "artifact_fingerprint": "sha256:1e407eeb4ceb678e7167511142480cfe6a5cdc898f46ae0dd235863453378d25",
+   "discovered_via": "api_call",
+   "source_head": "migration",
+   "timestamp": null
+  },
+  "redaction_policy": {
+   "redact_result_keys": [
+    "authorization",
+    "cookie",
+    "token",
+    "secret",
+    "password",
+    "api_key",
+    "x-api-key"
+   ],
+   "sensitive_input_fields": []
+  },
+  "runtime_constraints": [],
+  "schema_version": "1",
+  "semantic_fingerprint": "sha256:9a7a34ed36d30a7f6a538d30b1a98b2648d146bcbdf814498a64ea07a6c4061a",
+  "side_effect": "read_only",
+  "source": "api",
+  "trust": "observed",
+  "verifier": null
+ },
+ "search_products": {
+  "auth_requirements": [],
+  "availability": "available",
+  "capability_id": "cap_8d80d1e7f5d884cae9a131df",
+  "confidence": 0.75,
+  "cost": {
+   "bytes": 0,
+   "latency_ms": 0,
+   "requests": 1
+  },
+  "description": "search_products on the shop",
+  "fallback_ids": [],
+  "freshness": {
+   "max_age_seconds": 300,
+   "observed_at": null,
+   "revalidate": true
+  },
+  "input_schema": {
+   "properties": {
+    "q": {
+     "description": "words",
+     "type": "string"
+    }
+   },
+   "required": [
+    "q"
+   ],
+   "type": "object"
+  },
+  "intent_tags": [],
+  "name": "search_products",
+  "namespace": "shop",
+  "origin": "https://api.shop.example",
+  "output_schema": null,
+  "postconditions": [],
+  "preconditions": [],
+  "provenance": {
+   "artifact_fingerprint": "sha256:1ed5c2c22c4c8269b7b8fa98480d7f3f29c8653a9a20d48b40e89cadce45a0c7",
+   "discovered_via": "api_call",
+   "source_head": "migration",
+   "timestamp": null
+  },
+  "redaction_policy": {
+   "redact_result_keys": [
+    "authorization",
+    "cookie",
+    "token",
+    "secret",
+    "password",
+    "api_key",
+    "x-api-key"
+   ],
+   "sensitive_input_fields": []
+  },
+  "runtime_constraints": [],
+  "schema_version": "1",
+  "semantic_fingerprint": "sha256:8d80d1e7f5d884cae9a131dfea68f29c3e14dab59f591fec568691e8815c29f4",
+  "side_effect": "read_only",
+  "source": "api",
+  "trust": "observed",
+  "verifier": null
+ },
+ "submit_order": {
+  "auth_requirements": [],
+  "availability": "available",
+  "capability_id": "cap_c47f05e312ad8121f760854d",
+  "confidence": 0.75,
+  "cost": {
+   "bytes": 0,
+   "latency_ms": 0,
+   "requests": 1
+  },
+  "description": "submit_order on the shop",
+  "fallback_ids": [],
+  "freshness": {
+   "max_age_seconds": 300,
+   "observed_at": null,
+   "revalidate": true
+  },
+  "input_schema": {
+   "properties": {
+    "q": {
+     "description": "words",
+     "type": "string"
+    }
+   },
+   "required": [
+    "q"
+   ],
+   "type": "object"
+  },
+  "intent_tags": [],
+  "name": "submit_order",
+  "namespace": "shop",
+  "origin": "https://api.shop.example",
+  "output_schema": null,
+  "postconditions": [],
+  "preconditions": [],
+  "provenance": {
+   "artifact_fingerprint": "sha256:99a936e768b4258e60aac57575e8bdf165a144f324fef99c5cbb7e8b6dbab6d1",
+   "discovered_via": "api_call",
+   "source_head": "migration",
+   "timestamp": null
+  },
+  "redaction_policy": {
+   "redact_result_keys": [
+    "authorization",
+    "cookie",
+    "token",
+    "secret",
+    "password",
+    "api_key",
+    "x-api-key"
+   ],
+   "sensitive_input_fields": []
+  },
+  "runtime_constraints": [],
+  "schema_version": "1",
+  "semantic_fingerprint": "sha256:c47f05e312ad8121f760854d6dedfb6e1d4868548d6e70e0f289c211c1c4c461",
+  "side_effect": "financial",
+  "source": "api",
+  "trust": "observed",
+  "verifier": {
+   "checks": [
+    "execution_result"
+   ],
+   "type": "runtime_evidence"
+  }
+ }
+}

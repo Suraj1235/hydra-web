@@ -120,6 +120,14 @@ async def test_a_truncated_program_is_an_error(commands: tuple[Capability, ...])
             await provider.plan(plan_request(commands))
 
 
+async def test_a_cut_off_reply_is_asked_again_with_more_room() -> None:
+    whole = '{"choice": "a", "expect": {"kind": "none", "value": "", "role": ""}}'
+    transport = FakeTransport(openai('{"choice": ', finish="length"), openai(whole))
+    assert (await local(transport).choose(choose_request("a", "b"))).choice == "a"
+    limits = [body["max_tokens"] for _, _, body in transport.sent]
+    assert limits[1] == 2 * limits[0]
+
+
 async def test_a_transport_failure_is_retried_once(commands: tuple[Capability, ...]) -> None:
     good = FakeTransport(TransportError("timed out"), openai("done"))
     assert (await local(good).plan(plan_request(commands))).program == "done"

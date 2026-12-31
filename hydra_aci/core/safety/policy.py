@@ -12,7 +12,9 @@ so no page can talk it into anything. Readings from BUILD.md:
 * A read-only caller's write is refused, not paused.
 * The person may narrow approval to payments (``approvals="payments"``): then a
   validated write that neither spends money nor changes where it goes runs
-  without a pause. Only the program that builds the policy sets the mode.
+  without a pause, and so does a step that can be undone and costs nothing
+  (:func:`undoable`), even the first time (the person, 30 Dec). Only the program
+  that builds the policy sets the mode.
 """
 
 from __future__ import annotations
@@ -26,7 +28,7 @@ from ..ports import ActRequest, BoundArg, Clock, PolicyDecision
 from ..schema import (Approval, Capability, Caller, Grant, PauseCard, PauseKind, PauseReason, SideEffect,
                       SourcePolicy, capability_id, normalize_origin, site_key, stricter)
 
-__all__ = ["ApprovalMode", "HydraPolicy", "spends"]
+__all__ = ["ApprovalMode", "HydraPolicy", "spends", "undoable"]
 
 ApprovalMode = Literal["payments", "all"]
 
@@ -43,13 +45,20 @@ def _name(value_name: str) -> str:
     return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", value_name).lower()
 
 
-# Words of a command or of a card line that say money is spent, committed or redirected.
-_MONEY_WORDS = re.compile(
-    r"\b(pay\w*|payee|bank\w*|iban|bic|swift|routing|sort code|(credit|debit|payment|bank|gift) ?cards?|card number|"
-    r"wallet|billing|invoice\w*|subscri\w*|trial|recurring|renew\w*|upgrade\w*|auto ?pay|price\w*|total\w*|amount\w*|"
-    r"cost\w*|fees?|charg\w*|checkout|check out|purchas\w*|buy\w*|order\w*|book|booking\w*|reserv\w*|rent|"
-    r"donat\w*|transfer\w*|withdraw\w*|deposit\w*|refund\w*|tip|bid|money|funds|payout\w*)\b"
-)
+# Words of a command or of a card line that say money is spent, committed or redirected. A booking commits to
+# something, so it counts, except where only a price matters (:func:`undoable`).
+_PRICED = (r"pay\w*|payee|bank\w*|iban|bic|swift|routing|sort code|(?:credit|debit|payment|bank|gift) ?cards?|card number|"
+           r"wallet|billing|invoice\w*|subscri\w*|trial|recurring|renew\w*|upgrade\w*|auto ?pay|price\w*|total\w*|amount\w*|"
+           r"cost\w*|fees?|charg\w*|checkout|check out|purchas\w*|buy\w*|order\w*|rent|donat\w*|transfer\w*|withdraw\w*|"
+           r"deposit\w*|refund\w*|tip|bid|money|funds|payout\w*")
+_PRICE_WORDS = re.compile(rf"\b(?:{_PRICED})\b")
+_MONEY_WORDS = re.compile(rf"\b(?:{_PRICED}|book|booking\w*|reserv\w*)\b")
+
+# Steps that set something aside and can be taken back: a basket, cart or wish-list add or removal, a saved draft.
+_SET_ASIDE = re.compile(r"\b(?:add(?:ed|ing)?(?: \w+){0,2}? to (?:your |my |the )?(?:basket|cart|bag|wish ?list|favou?rites)|"
+                        r"remove(?: \w+){0,2}? from (?:your |my |the )?(?:basket|cart|bag)|save (?:as )?(?:a )?draft|"
+                        r"save for later)\b")
+_SLOT = re.compile(r"\b(?:book|booking|reserve|reservation|hold)\b")
 
 
 def spends(capability: Capability, args: Mapping[str, BoundArg] | None = None,
@@ -72,6 +81,50 @@ def spends(capability: Capability, args: Mapping[str, BoundArg] | None = None,
         return True
     values = [a.value for a in (args or {}).values()] + [line.value for line in lines]
     return any(parse_money(str(v)) is not None for v in values if v is not None)
+
+
+def _plain(*texts: object) -> str:
+    """The words of the texts; a card value that is not text (the fields a form sends) is not read as words."""
+
+    return " ".join(_name(t).replace("_", " ") for t in texts if isinstance(t, str))
+
+
+def undoable(capability: Capability, args: Mapping[str, BoundArg] | None = None,
+             card: PauseCard | None = None, page: str | None = None) -> bool:
+    """Whether a write can be undone and costs nothing: setting something aside (a basket or wish-list step, a
+    draft), or holding or booking a slot when no price or payment shows anywhere, the whole page included (so only
+    where the page's text is given). Read from the command and the page, never from a model; anything not
+    recognised here is not."""
+
+    if capability.side_effect not in (SideEffect.REVERSIBLE, SideEffect.DESTRUCTIVE):
+        return False
+    from ..write.quote import parse_money  # the write package imports this module
+
+    lines = card.lines if card is not None else ()
+    label = _plain(capability.name, *(s.human.target.name for s in capability.steps
+                                      if s.human is not None and s.human.target is not None))
+    sends = _plain(*(line.value for line in lines if line.label in ("sends", "to")))
+    if _SET_ASIDE.search(label) or (re.search(r"\badd\b", label) and re.search(r"\b(?:basket|cart|bag)\b", sends)):
+        # "Buy now" or "Subscribe and add" is more than setting aside; a price on the button is only the item's
+        return basket_step(capability, args, card)
+    if page is None or capability.side_effect is not SideEffect.REVERSIBLE or not _SLOT.search(label):
+        return False
+    values = [a.value for a in (args or {}).values()] + [line.value for line in lines] + [page]
+    words = _plain(capability.description, label, *(p.name for p in capability.params),
+                   *(line.label for line in lines), *(str(v) for v in values if isinstance(v, str)))
+    return not _PRICE_WORDS.search(words) and not any(parse_money(str(v)) for v in values if v is not None)
+
+
+def basket_step(capability: Capability, args: Mapping[str, BoundArg] | None = None,
+                card: PauseCard | None = None) -> bool:
+    """A step that only sets something aside (a basket, a draft): it moves no money and can be taken back."""
+
+    lines = card.lines if card is not None else ()
+    label = _plain(capability.name, *(s.human.target.name for s in capability.steps
+                                      if s.human is not None and s.human.target is not None))
+    sends = _plain(*(line.value for line in lines if line.label in ("sends", "to")))
+    set_aside = _SET_ASIDE.search(label) or (re.search(r"\badd\b", label) and re.search(r"\b(?:basket|cart|bag)\b", sends))
+    return bool(set_aside) and not _MONEY_WORDS.search(_SET_ASIDE.sub(" ", label))
 
 
 def _needs_secret(capability: Capability) -> bool:
@@ -109,6 +162,8 @@ class HydraPolicy:
     def _grant(self, caller: Caller) -> Grant | None:
         return self._grants(caller) if self._grants else None
 
+    sets_aside = staticmethod(basket_step)
+
     # --- commands -----------------------------------------------------------
 
     def pause_for(self, capability: Capability, *, validated: bool, asked_by: Caller) -> PauseReason | None:
@@ -130,18 +185,21 @@ class HydraPolicy:
         return None
 
     def waives(self, capability: Capability, *, validated: bool, args: Mapping[str, BoundArg] | None = None,
-               card: PauseCard | None = None) -> bool:
+               card: PauseCard | None = None, page: str | None = None) -> bool:
         """In "payments" mode: this write goes ahead without a pause, because it is no payment.
 
-        Never the first use of a command (it may charge), a one-time code, or a pause
-        of another kind the command declares. Refusals are decided elsewhere and stay.
+        A step that can be undone and costs nothing (:func:`undoable`) does, even the
+        first time. Otherwise never the first use of a command (it may charge), a
+        one-time code, or a pause of another kind the command declares. Refusals are
+        decided elsewhere and stay.
         """
 
         declared = capability.pause.kind if capability.pause else None
-        return (self._approvals == "payments" and capability.side_effect.is_write and validated
-                and declared in (None, PauseKind.SEND, PauseKind.DESTRUCTIVE, PauseKind.IDENTITY,
-                                 PauseKind.UNVALIDATED_ACT)
-                and not _needs_secret(capability) and not spends(capability, args, card))
+        if (self._approvals != "payments" or not capability.side_effect.is_write or _needs_secret(capability)
+                or declared not in (None, PauseKind.SEND, PauseKind.DESTRUCTIVE, PauseKind.IDENTITY,
+                                    PauseKind.UNVALIDATED_ACT)):
+            return False
+        return undoable(capability, args, card, page) or validated and not spends(capability, args, card)
 
     def refusal_for(self, capability: Capability, *, asked_by: Caller) -> str | None:
         """Why an outside caller may not use this command at all, or None."""

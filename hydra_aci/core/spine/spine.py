@@ -288,6 +288,36 @@ class Spine:
         await emit(deps, state, EventType.LOOP_CHOSEN, reason, loop=state.loop.value)
         await emit(deps, state, EventType.RUN_STARTED, goal=state.goal)
 
+    async def _look_first(self, state: RunState) -> bool:
+        """A question about a site Hydra has nothing for: look at its pages at once, as a person would.
+
+        Discovery, a plan and the act lane would take tens of seconds before anything is read, and the
+        step-by-step agent checks what they read anyway. A goal that asks for a change, a site seen before,
+        an announced interface and a page behind a check still go the usual way.
+        """
+
+        glance = getattr(self.deps.discovery, "glance", None)
+        if not (getattr(self.deps.model, "reads_pages_first", False) and self._steps_after(state)
+                and glance is not None and state.target and state.site and not state.others):
+            return False
+        self._read_inputs(state)
+        intent = getattr(state.inputs, "intent", None)
+        if intent is None or intent.actions or intent.requested:
+            return False
+        if await self.deps.store.get_profile(state.site) or await self.deps.store.capabilities_for_site(state.site):
+            return False
+        web, walls = await glance(state.target)
+        refused = next((w for w in walls if w.kind in (WallKind.REFUSAL, WallKind.RATE_LIMIT)), None)
+        if refused is not None:
+            raise Unreachable(refused.evolve(honest_route=False))
+        if not web or any(w.kind is WallKind.INTERACTIVE_CHECK for w in walls):
+            return False
+        state.loop, state.value_seeking = Loop.NEGOTIATE, True
+        await emit(self.deps, state, EventType.LOOP_CHOSEN, "a question about a new site: looking at its pages",
+                   loop=state.loop.value)
+        await emit(self.deps, state, EventType.RUN_STARTED, goal=state.goal)
+        return True
+
     async def _known(self, state: RunState, site: str) -> list[Capability]:
         """A site's stored commands. Those a fresh profile found stay usable in this run."""
 
@@ -369,11 +399,15 @@ class Spine:
     async def _start_work(self, state: RunState) -> None:
         """A kept way first (no model call); else the loops."""
 
+        if self.deps.tools is not None and await self.deps.tools(self, state):
+            return
         if state.replaying is not None and self.deps.replay is not None \
                 and await self.deps.replay(self, state, state.replaying):
             return
         if state.undecided:
             state.undecided = False
+            if await self._look_first(state):
+                return  # the step-by-step agent takes it from here
             await self._choose_loop(state)
         await self._loops(state)
 

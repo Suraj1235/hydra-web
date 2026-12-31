@@ -133,6 +133,28 @@ async def test_an_observe_is_answered_locally_and_the_model_asked_only_when_unsu
     assert any(e.type is EventType.DEFERRAL for e in unsure_world.sink.events)
 
 
+async def test_a_choice_resting_on_a_value_not_found_is_never_made() -> None:
+    """A reading that found nothing leaves the choice that needs it unmade: nothing is booked on a guess."""
+
+    flights, details, book = search_flights(), flight_details(), book_flight()
+    plan = program(
+        call(flights, "r1", origin=goal("origin"), destination=goal("destination")),
+        call(details, "r2", flight_id=lit("A1")),
+        ObserveOp(question=ObserveKind(expect="Time", of=VarRef(name="r2")), bind="end"),
+        ObserveOp(question=ObserveKind(expect="Offer", of=VarRef(name="r1"), also=(VarRef(name="end"),)),
+                  bind="best"),
+        call(book, "r3", flight_id=var("best", "id")), done("{r3.reference}"))
+    world = World(planner=FakePlanner(plan, inputs=INPUTS), decider=FakeDecider(choices=["r1"]),
+                  results={flights.id: [passed("ev_f", row("ev_f", id="A1"), row("ev_f", id="B2"))],
+                           details.id: [passed("ev_d", values={})]})
+    await world.add(flights, details, book)
+
+    result = await world.spine().run("Book the first flight after my appointment")
+
+    assert world.writer.prepared == [] and world.writer.commits == []
+    assert result.status is not RunStatus.VERIFIED
+
+
 async def test_a_branch_follows_the_typed_values_and_is_not_guessed_before_a_write() -> None:
     """A condition the values cannot settle asks the person before any write."""
 

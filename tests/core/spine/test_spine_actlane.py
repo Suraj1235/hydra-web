@@ -314,6 +314,9 @@ async def test_a_first_visit_write_is_planned_once_up_to_its_commit() -> None:
     assert [r.card.title for r in world.person.presented] == ["Confirm submit-book-now"]
     assert len(world.writer.commits) == 1
     assert result.status is RunStatus.VERIFIED, result.causes
+    # what was sent is kept in words, so a step-by-step takeover never makes the change again
+    saved = [await world.store.latest_checkpoint(task) for task in world.store.checkpoints]
+    assert any(k.startswith("@j:did:") for one in saved if one is not None for k in one.bindings)
 
 
 async def test_a_failed_form_field_is_repaired_or_the_commit_is_not_pressed() -> None:

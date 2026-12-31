@@ -48,7 +48,7 @@ async def run_tui(args: argparse.Namespace) -> int:
 
 
 async def run_ui(args: argparse.Namespace) -> int:
-    from ..person_approval import _open_browser
+    from ..core.surfaces.approval_server import _open_browser
     from ..ui.desk import Desk
     from ..ui.web import UiServer
 

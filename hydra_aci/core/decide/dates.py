@@ -477,6 +477,24 @@ def _periods(text: str, today: date, patterns: dict[str, re.Pattern[str]], past:
             yield _Found(m.start(), m.end(), 5, "period", *((far, today) if backwards else (today, far)))
 
 
+# "Friday 15 to Sunday 17 January", "Friday the 15th": a day of the month named by its weekday, with no month.
+# Only where nothing follows that could make the number a count or a time.
+_DAY_AFTER_WEEKDAY = re.compile(
+    r"(?<![a-z])(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\s+(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?"
+    r"(?=\s*(?:to|and|until|till|through)\s|\s*[-,.;!?)\u2013\u2014](?!\d)|\s*$)")
+
+
+def _named_days(text: str, today: date) -> Iterator[_Found]:
+    for m in _DAY_AFTER_WEEKDAY.finditer(text):
+        weekday, day = WEEKDAYS[m[1]], int(m[2])
+        if not 1 <= day <= 31:
+            continue
+        dated = [d for n in range(400) if (d := today + timedelta(days=n)).day == day]
+        value = next((d for d in dated[:6] if d.weekday() == weekday), dated[0] if dated else None)
+        if value is not None:
+            yield _Found(m.start(), m.end(), 3, "explicit", value=value, ambiguous=value.weekday() != weekday)
+
+
 def _weekdays(text: str, today: date, patterns: dict[str, re.Pattern[str]]) -> Iterator[_Found]:
     for m in patterns["weekday"].finditer(text):
         word, pre, post = m["wd"], (m["pre"] or "").strip(), (m["post"] or "").strip()
@@ -608,7 +626,7 @@ def find_dates(goal: str, today: date) -> list[DateMention]:
     past = bool(_PAST.search(text))
     future = bool(re.search(r"(?<![a-z])(?:book|reserve|need|want)(?![a-z])|बुक|चाहिए|लिए|जाना|जाऊंगा|जाएंगे|होगा", text))
     found = [*_explicit(text, today, patterns, langs), *_months_and_years(text, today, patterns, langs, text),
-             *_periods(text, today, patterns, past), *_weekdays(text, today, patterns),
+             *_periods(text, today, patterns, past), *_weekdays(text, today, patterns), *_named_days(text, today),
              *_relative(text, today, patterns, past, future)]
     # "in May": "may" counts as a month only when written with a capital
     for m in re.finditer(r"(?<![A-Za-z])(?:[Ii]n|[Ff]or|[Oo]f|[Dd]uring)\s+May(?![A-Za-z])(?!\s*\d)", goal):

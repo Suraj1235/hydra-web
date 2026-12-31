@@ -1,0 +1,932 @@
+[
+ {
+  "name": "navigate",
+  "description": "Explore a URL and list the commands found on it. No page is opened or kept.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "target": {
+     "type": "string",
+     "description": "URL to navigate to"
+    }
+   },
+   "required": [
+    "target"
+   ]
+  },
+  "title": "Hydra Navigate",
+  "outputSchema": {
+   "type": "object",
+   "additionalProperties": true
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "hydra_execute",
+  "description": "One-shot autonomous execution: provide a target URL and goal, and Hydra will complete the task automatically.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "target": {
+     "type": "string",
+     "description": "URL to navigate to"
+    },
+    "goal": {
+     "type": "string",
+     "description": "What to accomplish on the page"
+    }
+   },
+   "required": [
+    "target",
+    "goal"
+   ]
+  },
+  "title": "Hydra Execute",
+  "outputSchema": {
+   "type": "object",
+   "additionalProperties": true
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "hydra_mount",
+  "description": "Mount a website as a persistent Hydra web capability workspace and return its canonical capability catalog.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "target": {
+     "type": "string",
+     "description": "URL or domain to mount"
+    },
+    "goal": {
+     "type": "string",
+     "description": "Optional task context for route planning"
+    },
+    "credentials": {
+     "type": "object",
+     "description": "Optional scoped credentials for H6 Vault injection"
+    },
+    "session": {
+     "type": "string",
+     "description": "Optional explicit multi-session key. Omit to target the default Hydra session (back-compat); pass the same key given to hydra_mount/hydra_probe to address one of several concurrently mounted sessions instead of closing/replacing the default one."
+    }
+   },
+   "required": [
+    "target"
+   ]
+  },
+  "title": "Hydra Mount",
+  "outputSchema": {
+   "type": "object",
+   "additionalProperties": true
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "hydra_probe",
+  "description": "Mount a website for browser-as-probe discovery, then return direct machine-usable capabilities separately from browser-action fallbacks without executing a generated capability.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "target": {
+     "type": "string",
+     "description": "URL or domain to probe"
+    },
+    "goal": {
+     "type": "string",
+     "description": "Optional task context for probe route planning"
+    },
+    "credentials": {
+     "type": "object",
+     "description": "Optional scoped credentials for H6 Vault injection"
+    },
+    "session": {
+     "type": "string",
+     "description": "Optional explicit multi-session key. Omit to target the default Hydra session (back-compat); pass the same key given to hydra_mount/hydra_probe to address one of several concurrently mounted sessions instead of closing/replacing the default one."
+    }
+   },
+   "required": [
+    "target"
+   ]
+  },
+  "title": "Hydra Probe",
+  "outputSchema": {
+   "type": "object",
+   "additionalProperties": true
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "hydra_refresh",
+  "description": "Re-scout the mounted site and refresh its capability catalog.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "session": {
+     "type": "string",
+     "description": "Optional explicit multi-session key. Omit to target the default Hydra session (back-compat); pass the same key given to hydra_mount/hydra_probe to address one of several concurrently mounted sessions instead of closing/replacing the default one."
+    }
+   },
+   "required": []
+  },
+  "title": "Hydra Refresh",
+  "outputSchema": {
+   "type": "object",
+   "additionalProperties": true
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "hydra_call_tool",
+  "description": "Call a mounted Hydra capability by canonical id, namespaced capability name, or original tool name.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "tool_name": {
+     "type": "string",
+     "description": "Capability id/name or original Hydra tool name"
+    },
+    "arguments": {
+     "type": "object",
+     "description": "Tool arguments"
+    },
+    "session": {
+     "type": "string",
+     "description": "Optional explicit multi-session key. Omit to target the default Hydra session (back-compat); pass the same key given to hydra_mount/hydra_probe to address one of several concurrently mounted sessions instead of closing/replacing the default one."
+    }
+   },
+   "required": [
+    "tool_name"
+   ]
+  },
+  "title": "Hydra Call Tool",
+  "outputSchema": {
+   "type": "object",
+   "additionalProperties": true
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "hydra_inspect_session",
+  "description": "Inspect the current mounted Hydra session and route plan.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "session": {
+     "type": "string",
+     "description": "Optional explicit multi-session key. Omit to target the default Hydra session (back-compat); pass the same key given to hydra_mount/hydra_probe to address one of several concurrently mounted sessions instead of closing/replacing the default one."
+    }
+   },
+   "required": []
+  },
+  "title": "Hydra Inspect Session",
+  "outputSchema": {
+   "type": "object",
+   "additionalProperties": true
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "hydra_memory",
+  "description": "Inspect or manage H8 web memory for a domain.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "action": {
+     "type": "string",
+     "enum": [
+      "stats",
+      "export",
+      "forget"
+     ],
+     "description": "Memory operation to perform"
+    },
+    "domain": {
+     "type": "string",
+     "description": "Optional domain for stats; required for export and forget"
+    }
+   },
+   "required": [
+    "action"
+   ]
+  },
+  "title": "Hydra Memory",
+  "outputSchema": {
+   "type": "object",
+   "additionalProperties": true
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "hydra_compile",
+  "description": "Discovery-only compile of a URL: scout the destination and return its capability catalog without mounting a persistent Hydra session.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "url": {
+     "type": "string",
+     "description": "URL to compile"
+    },
+    "goal": {
+     "type": "string",
+     "description": "Optional task context for discovery"
+    }
+   },
+   "required": [
+    "url"
+   ]
+  },
+  "title": "Hydra Compile",
+  "outputSchema": {
+   "type": "object",
+   "additionalProperties": true
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "hydra_search_tools",
+  "description": "Search Hydra's capability catalog for tools matching a goal.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "goal": {
+     "type": "string",
+     "description": "Natural-language goal to search for"
+    },
+    "limit": {
+     "type": "integer",
+     "description": "Maximum number of results to return"
+    }
+   },
+   "required": [
+    "goal"
+   ]
+  },
+  "title": "Hydra Search Tools",
+  "outputSchema": {
+   "type": "object",
+   "additionalProperties": true
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "hydra_import_mcp",
+  "description": "Import an upstream MCP server's tools into the current Hydra session via the Hydra MCP app bridge.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "app": {
+     "type": "string",
+     "description": "Registered upstream MCP app name"
+    }
+   },
+   "required": []
+  },
+  "title": "Hydra Import Mcp",
+  "outputSchema": {
+   "type": "object",
+   "additionalProperties": true
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "hydra_auth_connect",
+  "description": "Initiate a login/auth flow for a domain via Hydra's login orchestrator.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "domain": {
+     "type": "string",
+     "description": "Domain to authenticate against"
+    },
+    "credentials_ref": {
+     "type": "string",
+     "description": "Name of a credential already stored in the Hydra vault for this domain (e.g. via SecurityVault.set_secret), used as the password field. An optional companion '{credentials_ref}_username' vault entry supplies the username field. Required -- hydra_auth_connect never accepts a plaintext secret as an MCP argument."
+    },
+    "session": {
+     "type": "string",
+     "description": "Optional explicit multi-session key. Omit to target the default Hydra session (back-compat); pass the same key given to hydra_mount/hydra_probe to address one of several concurrently mounted sessions instead of closing/replacing the default one."
+    }
+   },
+   "required": [
+    "domain"
+   ]
+  },
+  "title": "Hydra Auth Connect",
+  "outputSchema": {
+   "type": "object",
+   "additionalProperties": true
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "hydra_approve",
+  "description": "Continue or cancel a run that paused for a person. Financial and destructive actions can only be approved by the person themselves on Hydra's approval page: this tool cannot approve them. After they have, call it with approve=true to continue; approve=false cancels. For an 'mfa' pause, pass the person's one-time code as mfa_code. Use the resume_id from the 'pending_human' result.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "session": {
+     "type": "string",
+     "description": "Optional explicit multi-session key. Omit to target the default Hydra session (back-compat); pass the same key given to hydra_mount/hydra_probe to address one of several concurrently mounted sessions instead of closing/replacing the default one."
+    },
+    "resume_id": {
+     "type": "string",
+     "description": "The resume_id from the pending_human result."
+    },
+    "approve": {
+     "type": "boolean",
+     "description": "True to continue (financial/destructive: only takes effect once the person has approved); False to cancel."
+    },
+    "mfa_code": {
+     "type": "string",
+     "description": "MFA/one-time code, when the pause kind is 'mfa'."
+    }
+   },
+   "required": [
+    "session",
+    "approve"
+   ]
+  },
+  "title": "Hydra Approve",
+  "outputSchema": {
+   "type": "object",
+   "additionalProperties": true
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "hydra_run",
+  "description": "Run a goal end-to-end (mount+plan+execute+verify) with an optional target; the goal-first Hydra run contract. When the goal needs SEVERAL sources and more than one destination resolves, Hydra fans out into one independent sub-run per destination (max 3) and merges them: `answer` attributes each value to its host, `destinations` lists every destination run, `steps` is the TOTAL, and `route_plan.failed_destinations` names any that failed -- a run can be completed with a good PARTIAL answer and a failed source listed there, so check it. `max_steps` applies per sub-run; `wall_budget_seconds` is one shared deadline for the whole fan-out.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "goal": {
+     "type": "string"
+    },
+    "target": {
+     "type": "string",
+     "description": "Optional destination URL or domain. Omit it when Hydra should resolve a suitable destination from the goal. Naming a target also opts OUT of fan-out: an explicit destination is always run on its own."
+    },
+    "max_steps": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "goal"
+   ]
+  },
+  "title": "Hydra Run",
+  "outputSchema": {
+   "type": "object",
+   "additionalProperties": true
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "hydra_open_preview",
+  "description": "Open a short-lived, local-only live view of the mounted Hydra browser for direct human inspection or finalization.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "session": {
+     "type": "string",
+     "description": "Optional explicit multi-session key. Omit to target the default Hydra session (back-compat); pass the same key given to hydra_mount/hydra_probe to address one of several concurrently mounted sessions instead of closing/replacing the default one."
+    },
+    "ttl_seconds": {
+     "type": "integer",
+     "minimum": 30,
+     "maximum": 3600
+    }
+   },
+   "required": []
+  },
+  "title": "Hydra Open Preview",
+  "outputSchema": {
+   "type": "object",
+   "additionalProperties": true
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "hydra_preview_status",
+  "description": "Read redaction-safe status for a Hydra preview lease.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "session": {
+     "type": "string",
+     "description": "Optional explicit multi-session key. Omit to target the default Hydra session (back-compat); pass the same key given to hydra_mount/hydra_probe to address one of several concurrently mounted sessions instead of closing/replacing the default one."
+    },
+    "lease_id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "lease_id"
+   ]
+  },
+  "title": "Hydra Preview Status",
+  "outputSchema": {
+   "type": "object",
+   "additionalProperties": true
+  },
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "hydra_close_preview",
+  "description": "Close a Hydra preview lease owned by the mounted session.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "session": {
+     "type": "string",
+     "description": "Optional explicit multi-session key. Omit to target the default Hydra session (back-compat); pass the same key given to hydra_mount/hydra_probe to address one of several concurrently mounted sessions instead of closing/replacing the default one."
+    },
+    "lease_id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "lease_id"
+   ]
+  },
+  "title": "Hydra Close Preview",
+  "outputSchema": {
+   "type": "object",
+   "additionalProperties": true
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "hydra_scrape",
+  "description": "Fetch one URL as structured content, without a browser where possible. Returns the requested formats.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "target": {
+     "type": "string"
+    },
+    "formats": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "markdown | prose | links | metadata | html"
+    },
+    "authenticated": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "target"
+   ]
+  },
+  "title": "Hydra Scrape",
+  "outputSchema": {
+   "type": "object",
+   "additionalProperties": true
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "hydra_extract",
+  "description": "Extract typed fields from one URL against a JSON schema.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "target": {
+     "type": "string"
+    },
+    "schema": {
+     "type": "object",
+     "description": "JSON schema of the fields wanted."
+    },
+    "prompt": {
+     "type": "string"
+    },
+    "authenticated": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "target",
+    "schema"
+   ]
+  },
+  "title": "Hydra Extract",
+  "outputSchema": {
+   "type": "object",
+   "additionalProperties": true
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "hydra_crawl",
+  "description": "Follow links under a root URL and return their content.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "target": {
+     "type": "string"
+    },
+    "limit": {
+     "type": "integer"
+    },
+    "max_depth": {
+     "type": "integer"
+    },
+    "same_domain": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "target"
+   ]
+  },
+  "title": "Hydra Crawl",
+  "outputSchema": {
+   "type": "object",
+   "additionalProperties": true
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "hydra_map",
+  "description": "Enumerate the URLs reachable under a root URL.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "target": {
+     "type": "string"
+    },
+    "limit": {
+     "type": "integer"
+    },
+    "same_domain": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "target"
+   ]
+  },
+  "title": "Hydra Map",
+  "outputSchema": {
+   "type": "object",
+   "additionalProperties": true
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "hydra_diff",
+  "description": "Compare a URL against its last recorded snapshot.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "target": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "target"
+   ]
+  },
+  "title": "Hydra Diff",
+  "outputSchema": {
+   "type": "object",
+   "additionalProperties": true
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "hydra_archive_page",
+  "description": "Capture a URL into the permanent local content archive. Every distinct body is kept, so a later question about what the page used to say has an answer.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "target": {
+     "type": "string"
+    },
+    "pinned": {
+     "type": "boolean",
+     "description": "Exempt this version from eviction."
+    }
+   },
+   "required": [
+    "target"
+   ]
+  },
+  "title": "Hydra Archive Page",
+  "outputSchema": {
+   "type": "object",
+   "additionalProperties": true
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "hydra_pin_version",
+  "description": "Exempt an archived version of a URL from eviction, or release it. Defaults to the newest archived version.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "target": {
+     "type": "string"
+    },
+    "content_hash": {
+     "type": "string"
+    },
+    "pinned": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "target"
+   ]
+  },
+  "title": "Hydra Pin Version",
+  "outputSchema": {
+   "type": "object",
+   "additionalProperties": true
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "hydra_changelog",
+  "description": "Every recorded change to an archived URL, oldest first, each with its unified diff and a changed-lines ratio separating a trivial tweak from a redesign.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "target": {
+     "type": "string"
+    },
+    "limit": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "target"
+   ]
+  },
+  "title": "Hydra Changelog",
+  "outputSchema": {
+   "type": "object",
+   "additionalProperties": true
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "hydra_recall",
+  "description": "What an archived URL said at a past moment. Reports a miss rather than substituting the current body.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "target": {
+     "type": "string"
+    },
+    "at": {
+     "type": "string",
+     "description": "ISO-8601 timestamp or epoch seconds."
+    }
+   },
+   "required": [
+    "target",
+    "at"
+   ]
+  },
+  "title": "Hydra Recall",
+  "outputSchema": {
+   "type": "object",
+   "additionalProperties": true
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "hydra_compare_pages",
+  "description": "Diff two URLs against each other directly (both fetched now).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "target": {
+     "type": "string"
+    },
+    "other": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "target",
+    "other"
+   ]
+  },
+  "title": "Hydra Compare Pages",
+  "outputSchema": {
+   "type": "object",
+   "additionalProperties": true
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "hydra_watch_pages",
+  "description": "Check a LIST of URLs for changes in one request; reports which ones really changed, ignoring re-rendered timestamps.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "targets": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "max_urls": {
+     "type": "integer"
+    },
+    "concurrency": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "targets"
+   ]
+  },
+  "title": "Hydra Watch Pages",
+  "outputSchema": {
+   "type": "object",
+   "additionalProperties": true
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "hydra_wayback",
+  "description": "Read a URL from the Wayback Machine at a timestamp; with a second timestamp, diff the two captures.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "target": {
+     "type": "string"
+    },
+    "timestamp": {
+     "type": "string",
+     "description": "Wayback timestamp, e.g. 20200101."
+    },
+    "second_timestamp": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "target",
+    "timestamp"
+   ]
+  },
+  "title": "Hydra Wayback",
+  "outputSchema": {
+   "type": "object",
+   "additionalProperties": true
+  },
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": true
+  }
+ }
+]

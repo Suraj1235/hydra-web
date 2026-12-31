@@ -14,8 +14,8 @@ import ipaddress
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
 
-from ...egress import EgressGrant, EgressPolicy, _embedded_ipv4, _failover_addresses
 from ..ports import EgressRefused
+from ..netpolicy import EgressGrant, EgressPolicy, _embedded_ipv4, _failover_addresses
 
 __all__ = ["AddressGuard", "AllowList", "Resolver", "is_loopback_host"]
 

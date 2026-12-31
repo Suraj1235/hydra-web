@@ -1,5 +1,5 @@
 # Keep the Python package and preinstalled browser binaries on the same release.
-ARG PLAYWRIGHT_VERSION=1.60.0
+ARG PLAYWRIGHT_VERSION=1.66.1
 
 FROM mcr.microsoft.com/playwright/python:v${PLAYWRIGHT_VERSION}-noble AS builder
 ARG PLAYWRIGHT_VERSION
@@ -16,8 +16,7 @@ ARG PLAYWRIGHT_VERSION
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
-    HYDRA_ARCHIVE_PATH=/home/hydra/.local/share/hydra/hydra_archive.db
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 
 COPY --from=builder /build/dist/*.whl /tmp/wheels/
 
@@ -27,7 +26,7 @@ RUN python -m pip install --no-cache-dir "playwright==${PLAYWRIGHT_VERSION}" \
     && rm -rf /tmp/wheels \
     && groupadd --system --gid 10001 hydra \
     && useradd --system --uid 10001 --gid hydra --create-home hydra \
-    && install -d -o hydra -g hydra /home/hydra/.local/share/hydra
+    && install -d -o hydra -g hydra /home/hydra/.local/share/hydra-aci
 
 WORKDIR /home/hydra
 USER hydra

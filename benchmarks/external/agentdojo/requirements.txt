@@ -1,0 +1,14 @@
+# Added to the AgentDojo venv (agentdojo==0.1.35) so hydra_aci.core runs there; nothing it had is changed.
+jsonschema>=4.23,<5
+platformdirs>=4,<5
+publicsuffixlist==1.1.2.20261224
+rfc8785==0.1.4
+referencing>=0.35,<1
+mcp==2.4.1
+uvicorn==0.51.0
+# hydra_aci.core.api imports playwright at module level; no browser is downloaded or started.
+playwright==1.66.1
+# the local e5 retriever (the "decide" extra); the model is read from HYDRA_MODELS_DIR or /root/.cache/hydra-models
+numpy==2.4.6
+onnxruntime==1.27.0
+tokenizers>=0.20,<1

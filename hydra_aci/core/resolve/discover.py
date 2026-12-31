@@ -88,6 +88,8 @@ _HINTS: dict[str, re.Pattern[str]] = {
 }
 _SLOT_S = 1.0 / constants.AGENT_REQUESTS_PER_S  # one anonymous request per host in this time (SAF-20)
 _BLOCKING = (WallKind.RATE_LIMIT, WallKind.INTERACTIVE_CHECK, WallKind.REFUSAL)
+_ANCHOR = re.compile(r"<a\s[^>]*?href=", re.IGNORECASE)
+_BROWSABLE_LINKS = 20
 _SPEC_TYPES = ("application/openapi+json", "application/openapi+yaml", "application/vnd.oai.openapi",
                "application/vnd.oai.openapi+json", "application/openapi")
 
@@ -152,6 +154,8 @@ class _Run:
     graphql_compiled: bool = False
     blocked: bool = False
     root: tuple[str, str] | None = None  # (final url, html) of a server-rendered start page
+    web: bool = False  # the start address answered with a web page
+    anchors: int = 0  # links a person could follow from it
     robots: RobotsRules = field(default_factory=lambda: RobotsRules(disallow_all=True))  # until robots.txt is read
 
     @property
@@ -263,6 +267,26 @@ class DiscoveryService:
             await self.store.put_profile(profile)
         await self._announce(run, capabilities)
         return DiscoveryResult(profile=profile, capabilities=tuple(capabilities), walls=tuple(run.walls))
+
+    async def glance(self, url: str) -> tuple[bool, tuple[WallRecord, ...]]:
+        """One GET of the page the person named, before it is opened in a browser.
+
+        Returns whether it is a web page a person could browse (not an API's address or its short landing page),
+        and what stands before it: a refusal or a rate limit answered to Hydra's own name is kept, whatever a
+        browser would be served.
+        """
+
+        if "://" not in url:
+            url = f"https://{url}"
+        if _endpoint_path(urlsplit(url).path.lower()) or (self.sessions and self.sessions(url)):
+            return False, ()
+        site = site_key(url)
+        prober = Prober(self.egress, site=site, clock=self.clock,
+                        deadline=self.clock.monotonic() + constants.DISCOVERY_BUDGET_S, limiter=self.limiter)
+        run = _Run(site=site, origin=origin_of(url), url=url, prober=prober, at=self.clock.now())
+        await self._root(run)
+        announced = run.found.specs or run.found.catalogs or run.found.mcp or run.found.initializers
+        return run.web and (run.anchors >= _BROWSABLE_LINKS or not announced), tuple(run.walls)
 
     async def record_forms(self, url: str, *, record: str, noun: str, read: Capability,
                            budget_s: float = constants.DISCOVERY_BUDGET_S) -> tuple[Capability, ...]:
@@ -551,6 +575,8 @@ class DiscoveryService:
             run.problems.append(f"root: redirected to another site ({site_key(final)})")
             return
         run.origin = origin_of(final)  # e.g. http -> https://www: later probes skip the redirect
+        run.web = 200 <= response.status < 300 and "html" in probe.header("content-type").lower()
+        run.anchors = len(_ANCHOR.findall(html)) if run.web else 0
         if 200 <= response.status < 300 and "html" in probe.header("content-type").lower() \
                 and shell_reason(html, visible_text(html)) is None:
             run.root = (final, html)

@@ -78,7 +78,7 @@ def _fixture_repositories(tmp_path: Path) -> tuple[Path, Path]:
         source,
         {
             "README.md": "safe source snapshot\n",
-            "docs/current.md": "current\n",
+            "assets/current.md": "current\n",
             "internal/operator-notes.md": "must stay private\n",
             "scripts/publish-public-snapshot.sh": SCRIPT.read_text(encoding="utf-8"),
         },
@@ -87,7 +87,7 @@ def _fixture_repositories(tmp_path: Path) -> tuple[Path, Path]:
         public_seed,
         {
             "README.md": "old public snapshot\n",
-            "docs/removed-upstream.md": "deleted in source\n",
+            "assets/removed-upstream.md": "deleted in source\n",
         },
     )
     _git(tmp_path, "init", "--bare", str(remote))
@@ -143,7 +143,7 @@ def test_publisher_excludes_unknown_paths_and_preserves_source_deletions(tmp_pat
     assert result.returncode == 0, result.stderr
     assert _remote_paths(remote) == {
         "README.md",
-        "docs/current.md",
+        "assets/current.md",
         "scripts/publish-public-snapshot.sh",
     }
     assert _git(remote, "show", "main:README.md").stdout == "safe source snapshot\n"
@@ -177,8 +177,8 @@ def test_publisher_refuses_private_tracked_paths(tmp_path: Path, private_path: s
 def test_publisher_rejects_secret_content_without_echoing_it(tmp_path: Path) -> None:
     source, remote = _fixture_repositories(tmp_path)
     canary = "sk-" + "A" * 48
-    (source / "docs/current.md").write_text(f"accidental={canary}\n", encoding="utf-8")
-    _git(source, "add", "docs/current.md")
+    (source / "assets/current.md").write_text(f"accidental={canary}\n", encoding="utf-8")
+    _git(source, "add", "assets/current.md")
     _git(source, "commit", "-m", "add synthetic secret canary")
 
     result = _publish(source, remote)
@@ -243,9 +243,9 @@ def test_publisher_scans_binary_and_utf16_secret_content(
     payload: bytes,
 ) -> None:
     source, remote = _fixture_repositories(tmp_path)
-    canary_path = source / "docs/current.md"
+    canary_path = source / "assets/current.md"
     canary_path.write_bytes(payload)
-    _git(source, "add", "docs/current.md")
+    _git(source, "add", "assets/current.md")
     _git(source, "commit", "-m", "add encoded synthetic secret")
     before = _git(remote, "rev-parse", "main").stdout.strip()
 

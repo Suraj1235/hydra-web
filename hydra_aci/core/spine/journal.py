@@ -23,13 +23,15 @@ _STATE_KEYS = frozenset({"kind", "stage", "verdict", "write_state", "intent_id",
 
 
 def args_record(args: Mapping[str, BoundArg]) -> dict[str, Any]:
-    return {name: {"value": jsonable(a.value), "source": a.source.value, "evidence": a.evidence, "handle": a.handle}
+    return {name: {"value": jsonable(a.value), "source": a.source.value, "evidence": a.evidence, "handle": a.handle,
+                   "planned": a.planned}
             for name, a in args.items()}
 
 
 def args_from(record: Mapping[str, Any]) -> dict[str, BoundArg]:
     return {name: BoundArg(value=thaw_json(a.get("value")), source=SourcePolicy(a["source"]),
-                           evidence=a.get("evidence"), handle=a.get("handle"))
+                           evidence=a.get("evidence"), handle=a.get("handle"),
+                           planned=bool(a.get("planned")))
             for name, a in record.items()}
 
 

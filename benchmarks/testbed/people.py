@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from datetime import date
 
+from benchmarks.testbed import blind4, blind5
+
 TODAY = date(2027, 1, 4)
 
 PERSON: dict[str, str] = {
@@ -33,6 +35,10 @@ ACCOUNTS: dict[str, tuple[str, str]] = {
     "residents": ("nora.keller@example.test", "Birkenhof-Flat-3B"),
     "insurer": ("nora.keller@example.test", "Alpine-Cover-58!"),
 }
+
+
+ACCOUNTS.update(blind4.accounts())
+ACCOUNTS.update(blind5.accounts())
 
 
 def secrets_for(sites: list[str]) -> dict[str, str]:

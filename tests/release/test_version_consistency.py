@@ -2,27 +2,11 @@
 
 from __future__ import annotations
 
-from types import SimpleNamespace
-
 from hydra_aci import __version__
-from hydra_aci.adapters.mcp import MCPAdapter
-from hydra_aci.mcp_engine import RealtimeMCPEngine
+from hydra_aci.core.surfaces.mcp_server import build_server
 
 
-def _sdk_stub() -> SimpleNamespace:
-    return SimpleNamespace(kernel=SimpleNamespace(sessions={}))
+def test_the_mcp_server_uses_the_package_version() -> None:
+    server = build_server(object(), lambda ctx: None)  # type: ignore[arg-type]
 
-
-def test_mcp_adapter_uses_the_package_version() -> None:
-    result = MCPAdapter(_sdk_stub()).get_server_capabilities()
-
-    assert result["serverInfo"]["version"] == __version__
-
-
-def test_mcp_engine_resource_uses_the_package_version() -> None:
-    engine = RealtimeMCPEngine(sdk=_sdk_stub())
-
-    content = engine._read_resource("hydra://hydra/capabilities")
-
-    assert content is not None
-    assert content["server_info"]["version"] == __version__
+    assert server.create_initialization_options().server_version == __version__

@@ -25,8 +25,6 @@ def test_public_project_copy_has_no_stale_mit_license_language() -> None:
         "README.md",
         "AUP.md",
         "CONTRIBUTING.md",
-        "docs/architecture.md",
-        "docs/comparison.md",
         "scripts/publish-public-snapshot.sh",
         "pyproject.toml",
     )

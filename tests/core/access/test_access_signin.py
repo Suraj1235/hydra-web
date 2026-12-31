@@ -9,8 +9,10 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import threading
 from collections.abc import Iterator
 from datetime import datetime, timedelta, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
@@ -28,8 +30,17 @@ from hydra_aci.core.net.egress import HttpEgress
 from hydra_aci.core.page.host import ChromiumHost
 from hydra_aci.core.ports import FetchRequest
 from hydra_aci.core.safety.vault import Vault
-from hydra_aci.core.schema import (HttpBinding, IdentityMode, Method, PauseCard, PauseReason, PauseRecord, RunStatus,
-                                  origin_of, site_key)
+from hydra_aci.core.schema import (
+    HttpBinding,
+    IdentityMode,
+    Method,
+    PauseCard,
+    PauseReason,
+    PauseRecord,
+    RunStatus,
+    origin_of,
+    site_key,
+)
 from hydra_aci.core.surfaces.job import run_job
 from hydra_aci.core.surfaces.signin import Login, PasswordManager, logins_from
 from hydra_aci.core.surfaces.signin_window import SignInWindow
@@ -227,3 +238,46 @@ async def test_a_sign_in_in_the_window_shares_nothing_with_other_pages(server: W
 
     assert await window.open(card(url + "bills"))
     assert sessions.handle_at(url) is not None and not sessions.checks.get(origin_of(url))
+
+
+@pytest.mark.asyncio
+async def test_a_sign_in_that_leads_to_a_forms_target_still_counts() -> None:
+    """"next" may name an address that takes only a POST; the session cookie says the sign-in worked."""
+
+    class Members(BaseHTTPRequestHandler):
+        def log_message(self, *args: Any) -> None:
+            pass
+
+        def send(self, status: int, body: str = "", **headers: str) -> None:
+            data = body.encode()
+            self.send_response(status)
+            for name, value in headers.items():
+                self.send_header(name.replace("_", "-"), value)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def do_GET(self) -> None:
+            if self.path.startswith("/login"):
+                self.send(200, "<form method='post' action='/login'><input name='user'>"
+                               "<input name='password' type='password'><button>Sign in</button></form>")
+            elif self.path == "/":
+                self.send(200, "<p>Welcome, Nora.</p>")
+            else:
+                self.send(405, "<p>Method not allowed</p>")
+
+        def do_POST(self) -> None:
+            self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            self.send(303, Location="/tools/review", Set_Cookie="sid=ok; Path=/")
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Members)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        origin = f"http://127.0.0.1:{server.server_address[1]}"
+        sessions = SignIns(Vault())
+        person = PasswordManager({origin: Login(SecretStr("nora"), SecretStr("pw-123456"))}, sessions, allow=LOOPBACK)
+        assert await answer(person, card(origin + "/login?next=/tools/review")) is not None
+        assert person.session_cookies(origin).get("sid") == "ok"
+    finally:
+        server.shutdown()

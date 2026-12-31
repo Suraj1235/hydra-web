@@ -256,7 +256,8 @@ def _body(screen: Screen, model: Model, width: int) -> tuple[list[Line], int]:
         if not items:
             out += [("", ""), ("  Nothing has run yet.", "dim"),
                     ("  Hydra shows its plan and every value with where it came from.", "dim"),
-                    ("  It stops for you before money moves and before a command's first use.", "dim")]
+                    ("  It stops for you before money moves and before a new command's first use.", "dim"),
+                    ("  Free steps that can be undone, like a basket add, go ahead.", "dim")]
         else:
             out.append(("", ""))
             out.append(("This session", "accent"))

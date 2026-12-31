@@ -37,7 +37,7 @@ No secondary security email is currently published. Use GitHub's private vulnera
 A useful report typically includes:
 
 - A clear description of the vulnerability and the potential impact
-- Affected component(s) (e.g. vault, MCP server, WebSocket transport, a specific adapter)
+- Affected component(s) (e.g. vault, MCP server, approval page, network policy)
 - Steps to reproduce or a minimal proof-of-concept (describe the class of issue; full exploit code is not required and should not be shared publicly)
 - Any suggested mitigations you have identified
 
@@ -53,9 +53,9 @@ Reports are handled on a best-effort basis during developer alpha; no response-t
 
 The following components are within the scope of Hydra's security policy:
 
-- The `hydra` core package and its public API surface
-- Built-in adapters (browser, shell, file-system, etc.)
-- The MCP server and WebSocket server implementations
+- The `hydra_aci` package, its public API and the command line
+- The MCP servers (stdio and HTTP), the web UI and the approval page
+- The network policy that decides which addresses may be reached
 - The credential vault and key management logic
 - Default configuration shipped with the repository
 
@@ -74,29 +74,23 @@ If you are unsure whether something is in scope, err on the side of reporting it
 
 ## Known Security Posture
 
-Hydra is in **early beta**, and we want to be transparent about areas that are still being hardened rather than leave users with a false sense of production readiness. The following items are tracked as P0 work in the [production-readiness plan](./docs/plans/2026-06-12-hydra-production-readiness.md):
+Hydra is in **developer alpha**. Do not treat it as hardened.
 
-- **Credential-vault key lifecycle** — rotation, expiry, and re-encryption of vault-held secrets are not yet fully implemented. Operators should treat the vault as a convenience layer and apply defense-in-depth (container isolation, restricted file permissions).
-- **Cookie encryption** — session/cookie encryption is being reviewed and strengthened; the current implementation may not meet the bar expected for public-facing deployments.
-- **JavaScript execution isolation** — the current approach to restricting JS evaluation is a best-effort heuristic. Replacing it with a proper isolated-world execution model (e.g. a sandboxed renderer context or equivalent) is in progress. Until that work lands, treat any untrusted page content as potentially capable of influencing agent-controlled JS evaluation.
-
-We describe these areas at a high level so that operators can make informed deployment decisions. We do not publish step-by-step exploitation details here.
-
-Hardening work is active and progressing. Watch the [production-readiness plan](./docs/plans/2026-06-12-hydra-production-readiness.md) and the project's changelog for updates.
+- Text read from a web page is untrusted and reaches the model. The protections are deterministic checks around each act and your approval for consequential ones, not the model's judgement.
+- Without a durable key (`HYDRA_VAULT_KEY`, a passphrase or an OS keychain) secrets and sign-ins are kept in memory only.
+- A program that runs as your user on your computer can read your files and drive your browser. Hydra does not defend against it.
 
 ---
 
 ## Security Best Practices for Operators
 
-Until Hydra reaches a hardened 1.0, we strongly recommend the following:
-
-1. **Set a durable `HYDRA_VAULT_KEY`** — use a cryptographically random value of at least 32 bytes; store it in your secrets manager or environment, never in source code or committed config files.
-2. **Run in a container with least privilege** — Hydra should run as a non-root user inside an isolated container with only the filesystem mounts and network access it genuinely needs.
-3. **Keep the authorized-use gate enabled by default** — only disable it if you have a specific, understood reason to do so. It exists to prevent the agent from acting against targets you did not intend to authorize.
-4. **Do not run against targets you do not own or have explicit permission to access** — this is both a security and a legal concern; see [AUP.md](./AUP.md).
-5. **Keep all secrets in the vault or environment variables** — never hard-code credentials, API keys, or tokens in agent scripts, prompts, or config files checked into version control.
-6. **Pin dependency versions in production** — until the project reaches 1.0 and a stable release cadence, pinning avoids unexpected transitive changes.
-7. **Monitor and rotate credentials regularly** — given that vault key lifecycle management is still maturing, proactive rotation reduces the blast radius of any future issue.
+1. **Grant only the sites a caller needs** (`--site`), and add `--writes` or `--store-access` only when the caller needs them.
+2. **Keep approvals on** — use `--approvals all` when you want to be asked for every change.
+3. **Set a durable `HYDRA_VAULT_KEY`** if sign-ins should be kept: a random 32 bytes, base64-encoded, stored in your secrets manager or environment, never in source code or config files.
+4. **Run with least privilege** — a non-root user, ideally in a container with only the mounts and network access it needs.
+5. **Do not run against targets you do not own or have explicit permission to access**; see [AUP.md](./AUP.md).
+6. **Keep secrets in the vault or environment variables** — never in agent scripts, prompts or config files under version control.
+7. **Pin dependency versions in production** until a stable release cadence exists.
 
 ---
 
@@ -113,4 +107,4 @@ Hydra follows **coordinated disclosure**:
 
 ---
 
-*Last updated: 2026-06-11. For questions about this policy, open a discussion in the repository or reach out via the secondary contact above.*
+*Last updated: 2026-12-30. For questions about this policy, open a discussion in the repository.*

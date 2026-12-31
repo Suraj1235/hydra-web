@@ -9,6 +9,64 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased] — 0.2.0
 
+### One engine (breaking)
+
+The first Hydra engine is removed, with its camouflage, stealth, fingerprinting
+and CAPTCHA-solving code. Everything runs on `hydra_aci.core`. Entries further
+down that describe the first engine are history.
+
+#### Changed
+
+- `hydra run` uses the new engine. `--core` is accepted and does nothing. A url
+  is required: a goal alone no longer finds a site.
+- `hydra-mcp` (the same as `hydra mcp`) serves the new engine's tools and needs
+  a model (`HYDRA_LLM_BASE_URL`, `HYDRA_LLM_API_KEY`). `--compat` serves the
+  first Hydra's 29 tool names; some of them now refuse.
+- `hydra connect` and `hydra setup` only detect, write and remove harness MCP
+  configs. A config grants no site until you pass `--site`.
+- MCP support is part of the base install. The `mcp` extra is empty.
+- `from hydra_aci import RunResult, RunStatus` now gives the new result types,
+  which have other fields.
+- Unknown command-line flags are errors.
+
+#### Removed: commands
+
+- Programs: `hydra-daemon`, `hydra-mcp-http` (use `hydra mcp --http`),
+  `hydra-authorize`.
+- `hydra` subcommands: `archive`, `call`, `changelog`, `close`, `compare`,
+  `compile`, `crawl`, `diff`, `doctor`, `execute`, `extract`, `identity`,
+  `inspect`, `map`, `mount`, `navigate`, `pin`, `probe`, `recall`, `refresh`,
+  `scrape`, `serve`, `stealth`, `tools`, `wayback`. Where `hydra mcp --compat`
+  serves a tool of the same purpose, it remains available to MCP clients.
+- `hydra watch <url>...` (checking a list of pages for changes). `hydra watch`
+  reruns goals and collections.
+- `hydra connect` subcommands `doctor`, `mcp-apps` and `verify`.
+- Reading a local file by path or `file://` address.
+- Forgetting a site's stored pages (`hydra_memory` is refused). The page archive
+  is one file; delete it to remove them.
+
+#### Removed: Python API
+
+- `HydraSDK`, `execute`, `OrchestrationKernel`, `RunRequest`,
+  `setup_structured_logging`, `StructuredJsonFormatter`, `log_structured`.
+  Use `Hydra` or `run` with `model_from_env()`.
+- The packages `adapters` (Anthropic, Antigravity, AutoGen, Bedrock, CrewAI,
+  Gemini, Hermes, KimiClaw, LangChain, MCP, OpenAI, OpenClaw), `heads`,
+  `runtime`, `challenges`, `data`, `auth`, `mcp_client`, `preview`, `memory`,
+  `observability` and `audit`, and the other first-engine modules.
+
+#### Removed: settings and dependencies
+
+- `HYDRA_AUTHORIZED_USE`, `HYDRA_AUTHORIZED_DOMAINS`, `HYDRA_STEALTH_MODE`,
+  `HYDRA_RESPECT_ROBOTS` and the other first-engine settings. Provider keys such
+  as `GEMINI_API_KEY` or `ANTHROPIC_API_KEY` no longer select a model.
+- Extras `adapters`, `challenge-models`, `document`, `frameworks`, `ocr`,
+  `remote`, `solvers`, `stealth`, `tui` and `vector`. `websockets` is a test
+  dependency only.
+- The first engine's examples, documentation, benchmarks and tests.
+- The first engine's site memory is not read. An existing page archive
+  (`archive.db`) stays readable through `hydra mcp --compat`.
+
 This release represents the **production-hardening pass** (M1–M3 of the
 2026-06-12 production-readiness plan). The headline theme is: *fix real
 security issues, tighten the architecture, add compliance, and ship honest

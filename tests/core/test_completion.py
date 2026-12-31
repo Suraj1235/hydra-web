@@ -45,6 +45,16 @@ def test_every_asked_action_needs_its_own_write() -> None:
     assert unmet_actions(goal, [phone, phone, renew, note]) == []
 
 
+def test_a_write_of_another_verb_is_not_the_asked_act() -> None:
+    reserve = Write("update_reserve", SideEffect.REVERSIBLE, "id", "email")
+    assert unmet_actions("Please enrol me in the French B1 course.", [reserve])
+    assert unmet_actions("Rent the lamp for three months.", [Write("add_to_basket", SideEffect.REVERSIBLE, "id")])
+    for goal, write in (("Enrol me in the course.", "submit_form"), ("Rent the lamp.", "place_order"),
+                        ("Report my lost umbrella.", "submit_report"), ("Cancel my room booking.", "delete_booking")):
+        assert not unmet_actions(goal, [Write(write, SideEffect.REVERSIBLE if "delete" not in write
+                                              else SideEffect.DESTRUCTIVE)]), goal
+
+
 def test_a_cart_add_is_not_the_purchase() -> None:
     assert unmet_actions("Buy one mug.", [Write("add_to_cart", SideEffect.REVERSIBLE, "id")])
     assert not unmet_actions("Buy one mug and pay with my saved card.", [Write("place_order", SideEffect.FINANCIAL)])

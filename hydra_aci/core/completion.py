@@ -10,7 +10,7 @@ import re
 from collections.abc import Sequence
 from os.path import commonprefix
 
-from .decide.intent import Action, goal_intent
+from .decide.intent import Action, act_labels, goal_intent, is_basket_step, same_act
 from .decide.lang import languages
 from .decide.text import content_terms
 from .schema import Capability, SideEffect, TimedValue, WriteState
@@ -39,6 +39,15 @@ def _describes(capability: Capability) -> set[str]:
     return _words(capability.name, capability.op_key.entity, *(p.name for p in capability.params))
 
 
+def _names_the_act(action: Action, write: Capability) -> bool:
+    """Whether the write's own name is compatible with the asked verb; a basket step is never the order."""
+
+    labels = act_labels(write)
+    if is_basket_step(labels) and action.kind in ("buy", "pay", "book") and action.word not in ("add", "put"):
+        return False
+    return same_act(action.word, labels)
+
+
 def unmet_actions(goal: str, writes: Sequence[Capability]) -> list[str]:
     """The asked actions no confirmed write accounts for; one write accounts for one action."""
 
@@ -46,7 +55,7 @@ def unmet_actions(goal: str, writes: Sequence[Capability]) -> list[str]:
     taken: dict[int, int] = {}  # write index -> action index
 
     def can(action: Action, write: Capability) -> bool:
-        return write.side_effect in _CAN_BE[action.kind] and (
+        return write.side_effect in _CAN_BE[action.kind] and _names_the_act(action, write) and (
             action.kind != "note" or bool(_describes(write) & _words(*NOTE_WORDS)))
 
     def assign(index: int, seen: set[int]) -> bool:

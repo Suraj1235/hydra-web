@@ -146,6 +146,8 @@ class RunState:
     held: list[Held] = field(default_factory=list)
     report: Report | None = None
     stepped: bool = False  # the step-by-step agent has had its turn
+    composed: str | None = None  # a tool program's answer
+    card_notes: dict[str, list[tuple[str, str]]] = field(default_factory=dict)  # op key -> where values came from
     trail: dict[str, Any] | None = None  # the way the step-by-step agent read the answer, to take again
     replaying: dict[str, Any] | None = None  # a kept way to try before anything else
     undecided: bool = False  # no loop is chosen yet

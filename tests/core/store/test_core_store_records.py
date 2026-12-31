@@ -11,7 +11,7 @@ import pytest
 
 from hydra_aci.core import ports
 from hydra_aci.core import schema as s
-from hydra_aci.core.store import SqliteStore
+from hydra_aci.core.store import SqliteStore, records
 from hydra_aci.core.testing import START, FakeClock, make_capability, make_evidence, make_key, make_timed
 
 
@@ -34,6 +34,30 @@ def test_the_store_offers_every_port_method_with_its_parameters() -> None:
         assert list(given)[: len(declared)] == list(declared), name
         for extra in list(given)[len(declared):]:
             assert given[extra].default is not inspect.Parameter.empty, f"{name}({extra})"
+
+
+@pytest.mark.asyncio
+async def test_a_command_record_is_checked_once_however_often_the_site_is_listed(
+        store: SqliteStore, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Registering a site's commands lists them once per command: 200 of them took minutes to check again."""
+
+    checked: list[str] = []
+    load = records.load_capability
+
+    def counted(codec, stored: str, *, now):  # type: ignore[no-untyped-def]
+        checked.append(stored)
+        return load(codec, stored, now=now)
+
+    monkeypatch.setattr(records, "load_capability", counted)
+    command = make_capability()
+    await store.put_capability(command)
+    for _ in range(3):
+        assert await store.capabilities_for_site("flights.example") == [command]
+    assert len(checked) == 1
+    renamed = command.evolve(name="find-flights")
+    await store.put_capability(renamed)  # changed text is checked again
+    assert await store.capabilities_for_site("flights.example") == [renamed]
+    assert len(checked) == 2
 
 
 @pytest.mark.asyncio

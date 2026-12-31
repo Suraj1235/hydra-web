@@ -8,8 +8,7 @@ still rejects the dictionary form (checked 26 Dec 2026), so
 ``agent_format="string"`` sends the legacy form. Requests in the person's session
 are never signed, and nothing is signed without a directory URL.
 
-The first Hydra's JWK, thumbprint and serialisation code is reused; its key was
-regenerated on every start. This one is stored once, readable by the owner only.
+The key is stored once, readable by the owner only.
 """
 
 from __future__ import annotations
@@ -26,10 +25,10 @@ from typing import Literal
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from ...web_bot_auth import (DIRECTORY_MEDIA_TYPE, DIRECTORY_TAG, TAG, SignatureParams, _sf_string, authority_of,
-                             jwk_thumbprint, public_jwk)
 from ..ports import PublicKeyInfo
 from ..schema import IdentityMode, constants
+from .signature import (DIRECTORY_MEDIA_TYPE, DIRECTORY_TAG, TAG, SignatureParams, _sf_string, authority_of,
+                        jwk_thumbprint, public_jwk)
 
 __all__ = ["AgentIdentity"]
 

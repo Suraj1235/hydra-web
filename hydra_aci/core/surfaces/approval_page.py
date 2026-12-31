@@ -4,9 +4,8 @@ Why: nothing typed at a terminal or sent by an MCP client can be shown to come
 from the person, because a program can drive either. The address goes to the
 person's web browser and nowhere else: not into a tool result, and not onto a
 terminal, a log or a pipe, where the program at the other end would read it and
-approve. This reuses the first Hydra's page (:mod:`hydra_aci.person_approval`),
-whose limit holds here too: software with a shell as the same user can do what
-the person can.
+approve. The page is :mod:`.approval_server`, whose limit holds here too:
+software with a shell as the same user can do what the person can.
 """
 
 from __future__ import annotations
@@ -19,9 +18,9 @@ from datetime import datetime, timezone
 from types import SimpleNamespace
 from typing import Any
 
-from ...person_approval import PersonApprovalGate, _open_browser
 from ..ports import PauseReply
 from ..schema import Decision, PauseAnswer, PauseRecord
+from .approval_server import PersonApprovalGate, _open_browser
 from .cards import APPROVALS, card_text
 
 __all__ = ["PagePerson", "open_at_once", "to_browser"]

@@ -48,18 +48,32 @@ def test_the_core_loads_only_itself_from_hydra() -> None:
     assert report["rest"] == ["hydra_aci", "hydra_aci._version"]
 
 
-def test_old_exports_still_resolve_lazily() -> None:
-    """The lazy package inits keep every public name and submodule attribute."""
+def test_the_public_exports_resolve_lazily() -> None:
+    """``from hydra_aci import Hydra`` works, and importing the package alone loads no core module."""
 
     report = _run("""
         import json, sys
-        import hydra_aci, hydra_aci.runtime
-        early = "hydra_aci.sdk" in sys.modules
+        import hydra_aci
+        early = sorted(m for m in sys.modules if m.startswith("hydra_aci.core"))
         missing = [n for n in hydra_aci.__all__ if not hasattr(hydra_aci, n)]
-        missing += [n for n in hydra_aci.runtime.__all__ if not hasattr(hydra_aci.runtime, n)]
-        from hydra_aci import execute, HydraSDK
-        from hydra_aci.runtime import orchestrator
-        print(json.dumps({"early": early, "missing": missing, "sdk": hydra_aci.sdk.__name__,
+        from hydra_aci import Hydra, RunResult, RunStatus
+        from hydra_aci.core import api
+        print(json.dumps({"early": early, "missing": missing, "same": Hydra is api.Hydra,
                           "absent": hasattr(hydra_aci, "no_such_thing")}))
     """)
-    assert report == {"early": False, "missing": [], "sdk": "hydra_aci.sdk", "absent": False}
+    assert report == {"early": [], "missing": [], "same": True, "absent": False}
+
+
+def test_the_public_api_and_the_mcp_server_import_without_playwright() -> None:
+    """A plain install has no Playwright (the ``browser`` extra): Hydra and hydra-mcp must still import."""
+
+    report = _run("""
+        import json, sys
+        sys.modules["playwright"] = sys.modules["playwright.async_api"] = None  # any import of it now fails
+        from hydra_aci import Hydra
+        import hydra_aci.core.surfaces.compat, hydra_aci.core.surfaces.gateway, hydra_aci.core.surfaces.mcp_server
+        from hydra_aci.core.api import _browser_host
+        from hydra_aci.core.net.addresses import AllowList
+        print(json.dumps({"browser": _browser_host(AllowList()) is not None}))
+    """)
+    assert report == {"browser": False}

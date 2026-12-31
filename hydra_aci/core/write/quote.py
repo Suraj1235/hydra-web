@@ -65,6 +65,10 @@ _TOTAL_LINE = re.compile(r"(?i)\b(?:grand\s+total|order\s+total|total\s+(?:price
                          r"gesamtbetrag|gesamt|montant\s+total|importe\s+total|totale)\b")
 
 
+# What follows is another figure the total is held against, not the total.
+_COMPARED = re.compile(r"(?i)\(\s*(?:now|was|currently|previously|before|instead of)\b|\b(?:instead of|previously|was)\s")
+
+
 def _number(text: str) -> float:
     raw = re.sub(r"[ '\u00a0\u202f]", "", text)
     if "," in raw and "." in raw:
@@ -108,7 +112,7 @@ def find_total(text: str) -> tuple[float, str] | None:
         if match is None:
             continue
         # The amount sits after the word, or on the next line in a table layout.
-        rest = line[match.end():]
+        rest = _COMPARED.split(line[match.end():], maxsplit=1)[0]  # "new total CHF 532 (now CHF 415)"
         money = parse_money(rest) or (parse_money(lines[index + 1]) if index + 1 < len(lines) and not rest.strip(" :")
                                       else None)
         if money is not None:

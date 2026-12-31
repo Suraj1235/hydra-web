@@ -134,7 +134,7 @@ class Commands:
                         continue  # the person passed it: run the step once more
             break
         result = Result(values=dict(step.values), rows=[dict(r) for r in step.rows], capability=capability.id,
-                        args=dict(args))
+                        args=dict(args), data=step.data)
         if self.deps.learner is not None and step.wall is None:
             if step.verdict is Verdict.PASSED:
                 await self.deps.learner.record_outcome(capability.id, Outcome.VERIFIED)

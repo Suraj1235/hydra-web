@@ -7,6 +7,7 @@ the MCP server it launches is importable.
 
 import json
 import pathlib
+import re
 
 
 _PLUGIN = pathlib.Path(__file__).parent.parent / "claude-plugin"
@@ -42,27 +43,23 @@ def test_operator_skill_present_with_frontmatter():
     assert text.startswith("---"), "SKILL.md must open with YAML frontmatter"
     head = text.split("---", 2)[1]
     assert "name:" in head and "description:" in head
-    # The skill must teach the core loop and the direct-fetch/read/navigate split.
-    assert "hydra_mount" in text and "hydra_refresh" in text
+    # The skill must teach running a task and collecting a paused one.
+    assert "hydra_run" in text and "hydra_resume" in text
 
 
 def test_skill_and_readme_reference_only_real_mcp_tools():
-    """Doc-correctness (found via the adapter audit): SKILL.md/README must not
-    present MCP PROMPT names as if they were callable `tools/call` tools. The
-    real tools are hydra_inspect_session (not ..._current_session) and
-    hydra_execute / hydra_run (not hydra_execute_web_task)."""
-    skill = (_PLUGIN / "skills" / "hydra-operator" / "SKILL.md").read_text(encoding="utf-8")
-    readme = (_PLUGIN / "README.md").read_text(encoding="utf-8")
-    for doc in (skill, readme):
-        assert "hydra_inspect_current_session" not in doc, "names a prompt as a tool"
-        assert "hydra_execute_web_task" not in doc, "names a prompt as a tool"
-    assert "hydra_inspect_session" in skill
-    assert "hydra_run" in skill and "hydra_execute" in skill
+    """Every ``hydra_*`` name the skill or README presents is a tool the server lists."""
+    from hydra_aci.core.surfaces.mcp_server import _CORE
+
+    real = {tool.name for tool in _CORE}
+    for name in ("skills/hydra-operator/SKILL.md", "README.md"):
+        text = (_PLUGIN / name).read_text(encoding="utf-8")
+        named = set(re.findall(r"`(hydra_[a-z_]+)`", text))
+        assert named <= real, f"{name} names tools the server does not list: {sorted(named - real)}"
 
 
 def test_mcp_server_entrypoint_importable():
-    """The command the plugin launches (`python -m hydra_aci.mcp_server`) must
-    resolve to a module with a main()."""
-    import hydra_aci.mcp_server as srv
+    """The command the plugin launches (``python -m hydra_aci mcp``) must resolve."""
+    from hydra_aci.cli.commands import mcp_main
 
-    assert hasattr(srv, "main"), "hydra_aci.mcp_server.main is missing"
+    assert callable(mcp_main)

@@ -41,7 +41,9 @@ async def page_for(deps: SpineDeps, state: RunState, site: str, identity: Identi
             state.gate = deps.gate_factory()
         url = site_url(state, site)
         own = identity  # the lane names no command: a site the person signed in to is used as them
-        if state.options.identity is None and (signed_in := getattr(deps.browser, "signed_in", None)) and signed_in(url):
+        # one page may go on to the task's other sites, so a sign-in on any of them counts
+        if state.options.identity is None and (signed_in := getattr(deps.browser, "signed_in", None)) \
+                and any(signed_in(named) for named in (url, state.target, *state.others) if named):
             own = IdentityMode.PERSON_SESSION
         page = await deps.browser.open_page(identity=own, site=site, gate=state.gate)
         state.pages[(site, identity)] = page

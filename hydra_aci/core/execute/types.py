@@ -114,6 +114,7 @@ class RungResult:
     notes: list[str] = field(default_factory=list)
     rung: Rung | None = None
     label: str = ""  # "L4 openapi", for details and events
+    data: Any = None  # a tool's whole structured result, for a tool program
 
     @property
     def passed(self) -> bool:

@@ -82,7 +82,7 @@ def test_launcher_prefers_the_active_importable_interpreter():
         module_finder=lambda _name: object(),
         which=lambda _name: "C:/bin/hydra-mcp.exe",
     )
-    assert command == ["C:/venv/python.exe", "-m", "hydra_aci.mcp_server"]
+    assert command == ["C:/venv/python.exe", "-m", "hydra_aci", "mcp"]
 
 
 def test_launcher_falls_back_to_installed_console_script():
@@ -120,10 +120,11 @@ def test_launcher_rejects_recursion_and_reports_missing_package_safely(monkeypat
 
 def test_launcher_executes_an_argv_vector_without_a_shell(monkeypatch):
     launcher = _load_launcher()
-    expected = ["C:/venv/python.exe", "-m", "hydra_aci.mcp_server"]
+    expected = ["C:/venv/python.exe", "-m", "hydra_aci", "mcp"]
     observed = []
 
     monkeypatch.setattr(launcher, "resolve_hydra_command", lambda: expected)
+    monkeypatch.setattr(launcher.sys, "argv", ["launcher.py", "--site", "https://example.com/"])
 
     def _execv(program, argv):
         observed.append((program, argv))
@@ -132,7 +133,7 @@ def test_launcher_executes_an_argv_vector_without_a_shell(monkeypatch):
     monkeypatch.setattr(launcher.os, "execv", _execv)
     with pytest.raises(RuntimeError, match="exec intercepted"):
         launcher.main()
-    assert observed == [(expected[0], expected)]
+    assert observed == [(expected[0], [*expected, "--site", "https://example.com/"])]
 
 
 def test_plugin_docs_cover_both_hosts_and_verifier_backed_handoff():
@@ -142,5 +143,5 @@ def test_plugin_docs_cover_both_hosts_and_verifier_backed_handoff():
     assert "python" in readme.lower() and "hydra-aci" in readme
     assert "python -m hydra_aci install-browser" in readme
     assert "hydra_run" in skill
-    assert "pending_human" in skill
-    assert "verifier" in skill.lower() and "evidence" in skill.lower()
+    assert "needs_confirmation" in skill
+    assert "evidence" in skill.lower()

@@ -342,7 +342,7 @@ function askView(root) {
       : empty("goal", "Nothing has run yet",
         h("ul", { class: "promises" },
           h("li", {}, "Hydra shows its plan and every value with where it came from."),
-          h("li", {}, "It stops for you before money moves and before a command’s first use."),
+          h("li", {}, "It stops for you before money moves and before a new command’s first use. A step that costs nothing and can be undone, like a basket add, goes ahead."),
           h("li", {}, "You sign in on the site itself; Hydra never sees your password."))));
   };
 }
@@ -705,7 +705,7 @@ function applyState(next) {
   state = next;
   const rules = next.approvals === "all"
     ? "Hydra asks before every change."
-    : "Hydra asks before payments and before a command’s first use.";
+    : "Hydra asks before payments and before a new command’s first use. Free steps that can be undone, like a basket add, go ahead.";
   paint($("rules"), [next.approvals, next.model, next.scripted], () => [
     h("span", {}, icon("shield"), " ", rules),
     h("span", { class: "muted" }, next.scripted ? "Scripted plan: a wiring check, not a model."

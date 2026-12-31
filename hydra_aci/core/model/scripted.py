@@ -22,8 +22,9 @@ class ScriptedProvider(BaseProvider):
     name = "scripted"
 
     def __init__(self, script: Script, *, supports_images: bool = False, latency_ms: int = 0,
-                 finish: str | None = None) -> None:
+                 finish: str | None = None, programs: bool = False) -> None:
         super().__init__()
+        self.supports_programs = programs  # a script answers the plan language unless told otherwise
         self.finish = finish  # "length" scripts a cut-off reply
         self.supports_images = supports_images
         self.latency_ms = latency_ms

@@ -30,6 +30,7 @@ from .decide.layer import LocalDecisionLayer
 from .decide.retrieval import HybridRetriever
 from .completion import unmet
 from .stepper import replay_trail, take_over
+from .toolrun import run_tools
 from .contents import checked
 from .extreme import ranked_rows
 from .filling import complete_answer
@@ -314,7 +315,7 @@ class Hydra:
             gate_factory=lambda: gate, discovery=discovery, extractor=extractor, grounder=EvidenceGrounder(),
             learner=learner, admissions=ServerAdmissions(self.store, self.store, clock=clock),
             inputs=lambda goal: read_goal(goal, today), completion=unmet, fill=complete_answer,
-            takeover=take_over, replay=replay_trail,
+            takeover=take_over, replay=replay_trail, tools=run_tools,
             rank=ranked_rows, compose=checked, meters=self.kernel, stalls=self.kernel.stall,
             browser=browser, explorer=explorer, compile_lane=compile_lane, narrow=narrowed,
             waiter=waiter, points=points,

@@ -470,7 +470,7 @@ def cap_tables(tables: Sequence[Any]) -> tuple[list[Any], int]:
 def digest(tables: Sequence[TypedTable], goal: str = "") -> str:
     """What the model sees of a table: header, size, edge rows and goal-matching rows, within 6,000 chars."""
 
-    from ...data.table_model import Table, table_digest
+    from ..documents.tables import Table, table_digest
 
     kept, dropped = cap_tables(tables)
     if not kept:

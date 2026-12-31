@@ -1,13 +1,10 @@
-"""``hydra run "<goal>" <url> --core`` and ``hydra resume``: the harness core behind the command line (§22.2).
+"""``hydra run "<goal>" <url>`` and ``hydra resume``: the core behind the command line (§22.2).
 
 A write that pauses prints its card at the terminal and waits for the person's
 yes on the approval page Hydra opens in their browser; a sign-in or a human check
 opens the site itself in a window. Nothing typed at the terminal approves, since
 a program can type there. With ``--no-input``, or without a terminal, the run exits
 with the pause id, which ``hydra resume`` settles later.
-
-Why behind a flag for now: plain ``hydra run`` still drives the first Hydra until
-the compatibility server carries its behaviour (tasks.md, task 6).
 """
 
 from __future__ import annotations
@@ -31,26 +28,26 @@ USAGE_ERROR = 2
 
 
 def add_arguments(run_parser: argparse.ArgumentParser) -> None:
-    group = run_parser.add_argument_group("harness core")
-    group.add_argument("--core", action="store_true",
-                       help="Use the new harness core: plan once, typed commands, evidence for every value.")
-    group.add_argument("--scripted-plan", metavar="FILE",
-                       help="With --core: run this hand-written plan instead of a model (wiring checks only).")
-    group.add_argument("--allow-private", action="append", default=[], metavar="CIDR",
-                       help="With --core: open a private network (the literal loopback address you type as the url "
-                            "is opened already).")
-    group.add_argument("--my-browser", metavar="URL",
-                       help="With --core: work in a tab of your own running Chrome or Edge, with your sign-ins, at "
-                            "its debugging address (http://127.0.0.1:9222).")
-    group.add_argument("--store", metavar="PATH", help="With --core: the store file (default: your data folder).")
-    group.add_argument("--no-input", action="store_true",
-                       help="With --core: never wait for you; exit needs-confirmation or needs-auth with the pause id.")
-    _approvals_argument(group)
+    run_parser.add_argument("--core", action="store_true",
+                            help="Does nothing: every run uses the core. Kept so older scripts still work.")
+    run_parser.add_argument("--scripted-plan", metavar="FILE",
+                            help="Run this hand-written plan instead of a model (wiring checks only).")
+    run_parser.add_argument("--allow-private", action="append", default=[], metavar="CIDR",
+                            help="Open a private network (the literal loopback address you type as the url is opened "
+                                 "already).")
+    run_parser.add_argument("--my-browser", metavar="URL",
+                            help="Work in a tab of your own running Chrome or Edge, with your sign-ins, at its "
+                                 "debugging address (http://127.0.0.1:9222).")
+    run_parser.add_argument("--store", metavar="PATH", help="The store file (default: your data folder).")
+    run_parser.add_argument("--no-input", action="store_true",
+                            help="Never wait for you; exit needs-confirmation or needs-auth with the pause id.")
+    _approvals_argument(run_parser)
 
 
 def _approvals_argument(parser: Any) -> None:
     parser.add_argument("--approvals", choices=("payments", "all"), default="payments",
-                        help="Which changes ask you: payments (default; and a command's first use) or all.")
+                        help="Which changes ask you: payments (default; and a new command's first use, "
+                             "except free steps that can be undone) or all.")
 
 
 def add_resume_arguments(resume_parser: argparse.ArgumentParser) -> None:
@@ -224,7 +221,7 @@ async def run_core(args: argparse.Namespace) -> int:
     if model is None:
         return USAGE_ERROR
     if not args.target:
-        print("error: --core needs the site's url for now (hydra run \"<goal>\" <url> --core)", file=sys.stderr)
+        print("error: give the site's url (hydra run \"<goal>\" <url>)", file=sys.stderr)
         return USAGE_ERROR
     allow = _allow([args.target, *_addresses(args.goal)], args.allow_private)
     sessions = _kept_sessions(args.store)

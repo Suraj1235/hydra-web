@@ -1,1 +1,0 @@
-"""Hydra WebVoyager benchmark driver."""

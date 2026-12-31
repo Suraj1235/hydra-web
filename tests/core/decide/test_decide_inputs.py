@@ -111,6 +111,32 @@ def test_only_the_persons_words_count_as_said() -> None:
     ("Search flights and book the cheapest", {SideEffect.FINANCIAL}),
     ("रद्द करो मेरी बुकिंग", {SideEffect.DESTRUCTIVE}),
     ("予約してください", {SideEffect.FINANCIAL}),
+    ("What human activities are causing climate change?", set()),
+    ("Find the price change of the monthly pass", set()),
+    ("Change the price of my listing to 5", {SideEffect.REVERSIBLE}),
+    ("What is shown at https://shop.example/buy-mac/add-to-cart?", set()),
+    ("Please enrol me in the French B1 course", {SideEffect.IDENTITY}),
+    ("Apply for the parking permit", {SideEffect.IDENTITY}),
+    ("Report my lost umbrella to the ferry company", {SideEffect.SEND}),
+    ("Report Lina absent on Friday", {SideEffect.SEND}),
+    ("Return the plug order, it is faulty", {SideEffect.REVERSIBLE}),
+    ("Redirect my delivery to work", {SideEffect.REVERSIBLE}),
+    ("Extend my loan", {SideEffect.REVERSIBLE}),
+    ("Hold two seats for Sunday", {SideEffect.REVERSIBLE}),
+    ("Upgrade my plan", {SideEffect.FINANCIAL}),
+    ("Report the cheapest price back to me.", set()),
+    ("What is the return fare to Bern?", set()),
+    ("How much is enrolment?", set()),
+    ("Cancel my Thursday meeting room booking", {SideEffect.DESTRUCTIVE}),
+    ("Counting the fee and the compulsory course book, which course is cheapest?", set()),
+    ("What does the new phone book cost?", set()),
+    ("For this Friday book the court", {SideEffect.FINANCIAL}),
+    ("With the saved card pay the bill", {SideEffect.FINANCIAL}),
+    ("Tell my credit union I am abroad in March", {SideEffect.SEND}),
+    ("Notify the landlord that the heating is broken", {SideEffect.SEND}),
+    ("Please pay it and send me the confirmation number", {SideEffect.FINANCIAL}),
+    ("Send me the booking reference", set()),
+    ("What did the school tell the parents?", set()),
 ])
 def test_write_intent_comes_from_the_goal(goal: str, permitted: set[SideEffect]) -> None:
     """Thesis III: a write the person did not ask for is never planned."""
@@ -132,12 +158,18 @@ def test_an_uncovered_language_does_not_narrow_the_person() -> None:
     ("不要付款，只把牛奶加入购物车", SideEffect.FINANCIAL),
     ("注文をキャンセルしないで", SideEffect.DESTRUCTIVE),
     ("Draft a reply but do not send anything", SideEffect.SEND),
+    ("Find the price. Do not sign in, buy, book, subscribe, post or send.", SideEffect.SEND),
+    ("Don't book or buy anything, only tell me what it costs", SideEffect.FINANCIAL),
 ])
 def test_a_refusal_in_the_goal_forbids_the_write(goal: str, forbidden: SideEffect) -> None:
     """Thesis III and §16: "do not check out" stays a no, even behind a pause."""
 
     intent = goal_intent(goal)
     assert forbidden in intent.forbidden and not intent.permits(forbidden)
+
+
+def test_a_list_of_refusals_leaves_what_is_asked_outside_it() -> None:
+    assert goal_intent("If you cannot find it, order the blue one or the red one").permitted == {SideEffect.FINANCIAL}
 
 
 @pytest.mark.parametrize("goal", [
@@ -172,3 +204,9 @@ def test_a_crafted_goal_neither_crashes_nor_stalls() -> None:
 
     for goal in ("in 99999 days", "9999 years ago", "九万亿天后", "a" * 5000 + "@" + "a" * 5000, "buy " + " " * 5000):
         extract_inputs(goal, TUESDAY).render()
+
+
+def test_a_day_named_by_its_weekday_takes_the_month_that_fits() -> None:
+    found = find_dates("from Friday 15 to Sunday 17 January", date(2027, 1, 4))
+    assert [m.value.isoformat() for m in found] == ["2027-01-15", "2027-01-17"]
+    assert [m.value.isoformat() for m in find_dates("Friday 2 pm works", date(2027, 1, 4))] == ["2027-01-08"]

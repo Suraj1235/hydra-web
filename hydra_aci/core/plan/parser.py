@@ -95,11 +95,25 @@ class _Line:
         return len(self.tokens) == 1 and self.first() in ("end", "endif", "endfor")
 
 
+#: A line that starts a statement.
+_STATEMENT = re.compile(r"^[ \t]*(?:[A-Za-z_]\w*[ \t]*=[ \t]*(?:call|observe|sub)\b|(?:call|observe|pause)[ \t]+[A-Za-z]|"
+                        r"for[ \t]+\w+[ \t]+in\b|if[ \t].*:[ \t]*$|done\b(?=[ \t]*(?:answer=|$)))", re.M)
+
+
+def _is_talk(text: str) -> bool:
+    """Only sentences: each line has several words, ends like one, and holds no code."""
+
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    return all(len(line.split()) >= 4 and line[-1] in ".!?:" and not set("=(){}") & set(line) for line in lines)
+
+
 def _strip_wrapping(text: str) -> str:
     text = re.sub(r"<think>.*?</think>", "", text, flags=re.S | re.I)
     fenced = re.search(r"```[a-zA-Z0-9_-]*\n(.*?)(?:```|\Z)", text, flags=re.S)
     if fenced and fenced.group(1).strip():
         text = fenced.group(1)
+    elif (start := _STATEMENT.search(text)) and (before := text[:start.start()]).strip() and _is_talk(before):
+        text = text[start.start():]  # a sentence or two before the program, unfenced
     return text.replace("\ufeff", "")
 
 

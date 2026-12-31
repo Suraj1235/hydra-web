@@ -49,6 +49,9 @@ _NOUNS = {"order": "order", "orders": "order", "cart": "cart", "basket": "cart",
           "documents": "document", "docs": "document", "holds": "hold"}
 _ALSO_SHOWS = {"trip": "booking", "trips": "booking"}  # a traveller's page of bookings
 _BOOKS = frozenset("book rent reserve".split())
+# Words of a button or address that make something new: such a form is never one that holds the current state.
+_CREATES = frozenset("add book buy checkout donate enrol enroll hold join order pay purchase register rent request "
+                     "reserve send signup subscribe volunteer".split())
 
 
 def words_of(text: str) -> list[str]:
@@ -247,9 +250,19 @@ def shape_of(path: str, slots: Mapping[str, str]) -> str:
     return "/".join("{" + names[s] + "}" if s in names else s for s in path.split("/"))
 
 
-def _settings(form: PageForm) -> bool:
-    """A form that holds the current state: every field filled or ticked already, nothing to write."""
+def _creates(form: PageForm) -> bool:
+    button = words_of(form.button)
+    last = words_of(urlsplit(form.action).path.rstrip("/").rsplit("/", 1)[-1])
+    return bool(_CREATES & {*button, *last}) or "sign up" in " ".join(button)
 
+
+def _settings(form: PageForm) -> bool:
+    """A form that holds the current state: every field filled or ticked already, nothing to write. A form that
+    makes something new is none, however much it comes filled in: a booking form with the person's name on it is
+    not a booking."""
+
+    if _creates(form):
+        return False
     shown = [c for c in form.controls if c.kind != "hidden"]
     return not any(c.kind == "textarea" for c in shown) and all(c.value or c.kind == "checkbox" for c in shown)
 
@@ -402,7 +415,7 @@ def _named(spot: Spot, effect: SideEffect, walked: bool) -> tuple[str, Operation
                 hidden_ids[0] if hidden_ids else noun
     if _settings(form):
         return f"update_{last}", OperationVerb.UPDATE, last
-    if slots:  # an edit of the record the address names
+    if slots and not _creates(form):  # an edit of the record the address names
         return f"update_{previous or noun}", OperationVerb.UPDATE, previous or noun
     if any(c.kind == "textarea" for c in visible) or "title" in {c.name for c in visible}:
         return f"create_{noun}", OperationVerb.CREATE, noun

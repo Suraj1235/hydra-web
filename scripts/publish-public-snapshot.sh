@@ -32,10 +32,6 @@ PUBLIC_ALLOWLIST=(
   assets
   benchmarks
   claude-plugin
-  codex-plugin
-  demo.py
-  docs
-  examples
   hydra_aci
   pyproject.toml
   requirements.txt

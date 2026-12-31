@@ -2,7 +2,9 @@
 
 The script is intentionally cross-platform and uses no shell-specific command
 syntax. CI and release workflows run the same checks that maintainers can run
-locally on Windows, macOS, or Linux.
+locally on Windows, macOS, or Linux. Nothing here calls a model: the MCP server
+is started with a model address that is never used, and the browser run reads a
+page served on this machine with ``hydra collect``, which needs no model.
 """
 
 from __future__ import annotations
@@ -11,22 +13,32 @@ import argparse
 import json
 import os
 from pathlib import Path
+import queue
 import shutil
 import subprocess
 import sys
+import threading
+import time
 import venv
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
 PUBLIC_SCRIPTS = {
     "hydra",
-    "hydra-authorize",
     "hydra-connect",
-    "hydra-daemon",
     "hydra-mcp",
-    "hydra-mcp-http",
     "hydra-setup",
 }
 MCP_PROTOCOL_VERSION = "2025-06-18"
+CORE_TOOLS = {"hydra_run", "hydra_collect", "hydra_commands", "hydra_explore", "hydra_resume",
+              "hydra_watch_add", "hydra_watch_list", "hydra_watch_remove"}
+COMPAT_TOOL_COUNT = 29
+
+# The rows are written by script, so reading them needs the browser.
+PAGE = (b'<!doctype html><html lang="en"><head><title>Cellar</title></head><body><h1>Wine list</h1>'
+        b'<table id="t"></table><script>document.getElementById("t").innerHTML='
+        b'"<tr><th>Wine</th><th>Price</th></tr><tr><td>Merlot</td><td>CHF 18</td></tr>'
+        b'<tr><td>Chasselas</td><td>CHF 21</td></tr>";</script></body></html>')
 
 
 def _run(
@@ -34,14 +46,12 @@ def _run(
     *,
     cwd: Path,
     env: dict[str, str],
-    input_text: str | None = None,
     timeout: int = 120,
 ) -> subprocess.CompletedProcess[str]:
     result = subprocess.run(
         command,
         cwd=cwd,
         env=env,
-        input=input_text,
         text=True,
         encoding="utf-8",
         errors="replace",
@@ -83,14 +93,13 @@ def _isolated_environment(base: Path) -> dict[str, str]:
         path.mkdir(parents=True, exist_ok=True)
 
     env = os.environ.copy()
+    env.pop("PYTHONPATH", None)
     env.update(
         {
-            "HOME": str(home),
-            "USERPROFILE": str(home),
-            "XDG_CONFIG_HOME": str(home / ".config"),
             "XDG_DATA_HOME": str(data),
-            "HYDRA_AUTH_FILE": str(data / "auth.json"),
+            "HYDRA_CORE_STORE": str(data / "store.db"),
             "HYDRA_ARCHIVE_DB": str(data / "archive.db"),
+            "HYDRA_APPROVAL_BROWSER": "0",
             "PYTHONIOENCODING": "utf-8",
             "PYTHONUTF8": "1",
         }
@@ -116,67 +125,30 @@ print(json.dumps({
     "package_version": hydra_aci.__version__,
     "package_file": str(pathlib.Path(hydra_aci.__file__).resolve()),
     "scripts": scripts,
+    "api": hydra_aci.Hydra.__module__,
 }))
 """
     result = _run([str(python), "-I", "-c", program], cwd=cwd, env=env)
     return json.loads(result.stdout)
 
 
-def _verify_mcp(executable: Path, *, cwd: Path, env: dict[str, str]) -> None:
-    messages = [
-        {
-            "jsonrpc": "2.0",
-            "id": 1,
-            "method": "initialize",
-            "params": {
-                "protocolVersion": MCP_PROTOCOL_VERSION,
-                "capabilities": {},
-                "clientInfo": {"name": "hydra-release-verifier", "version": "1"},
-            },
-        },
-        {
-            "jsonrpc": "2.0",
-            "method": "notifications/initialized",
-            "params": {},
-        },
-        {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}},
-    ]
-    payload = "".join(json.dumps(message) + "\n" for message in messages)
-    result = _run(
-        [str(executable)],
-        cwd=cwd,
-        env=env,
-        input_text=payload,
-        timeout=45,
-    )
-    responses = [json.loads(line) for line in result.stdout.splitlines() if line.strip()]
-    by_id = {response.get("id"): response for response in responses}
-    assert by_id[1]["result"]["serverInfo"]["name"] == "project-hydra-mcp"
-    assert isinstance(by_id[2]["result"]["tools"], list)
-
-
 class _McpSession:
-    """One interactive stdio JSON-RPC session against an installed hydra-mcp.
+    """One interactive stdio JSON-RPC session against an installed hydra-mcp."""
 
-    The batch check above cannot express a DEPENDENT sequence (mount, then use
-    the returned session_id), which is what the release-grade lifecycle needs.
-    """
-
-    def __init__(self, executable: Path, *, cwd: Path, env: dict[str, str]) -> None:
-        import queue
-        import threading
-
-        self._proc = subprocess.Popen(
-            [str(executable)],
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            encoding="utf-8",
-            bufsize=1,
-            cwd=str(cwd),
-            env=env,
-        )
+    def __init__(self, command: list[str], *, cwd: Path, env: dict[str, str], log: Path) -> None:
+        self._log = log
+        with log.open("w", encoding="utf-8") as errors:
+            self._proc = subprocess.Popen(
+                command,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=errors,
+                text=True,
+                encoding="utf-8",
+                bufsize=1,
+                cwd=str(cwd),
+                env=env,
+            )
         self._id = 0
         # A reader THREAD, not a bare readline() in the deadline loop: readline()
         # blocks indefinitely on a silent server, so the deadline would never be
@@ -195,31 +167,22 @@ class _McpSession:
 
         threading.Thread(target=_pump, daemon=True).start()
 
-    def call(self, method: str, params: dict | None = None, *, timeout: float = 300.0):
-        import queue
-        import time as _time
-
-        self._id += 1
-        request: dict[str, object] = {"jsonrpc": "2.0", "id": self._id, "method": method}
-        if params is not None:
-            request["params"] = params
+    def _send(self, message: dict) -> None:
         assert self._proc.stdin is not None
-        self._proc.stdin.write(json.dumps(request) + "\n")
+        self._proc.stdin.write(json.dumps(message) + "\n")
         self._proc.stdin.flush()
-        deadline = _time.monotonic() + timeout
+
+    def call(self, method: str, params: dict | None = None, *, timeout: float = 90.0) -> dict:
+        self._id += 1
+        self._send({"jsonrpc": "2.0", "id": self._id, "method": method, "params": params or {}})
+        deadline = time.monotonic() + timeout
         while True:
-            remaining = deadline - _time.monotonic()
-            if remaining <= 0:
-                raise TimeoutError(f"{method} timed out after {timeout}s")
             try:
-                line = self._lines.get(timeout=remaining)
+                line = self._lines.get(timeout=max(0.0, deadline - time.monotonic()))
             except queue.Empty:
                 raise TimeoutError(f"{method} timed out after {timeout}s") from None
             if line is None:
-                raise RuntimeError(f"hydra-mcp closed stdout during {method}")
-            line = line.strip()
-            if not line:
-                continue
+                raise RuntimeError(f"hydra-mcp closed stdout during {method}:\n{self._log.read_text('utf-8')}")
             try:
                 message = json.loads(line)
             except ValueError:
@@ -227,43 +190,28 @@ class _McpSession:
             if message.get("id") == self._id:
                 return message
 
-    def notify(self, method: str, params: dict | None = None) -> None:
-        request: dict[str, object] = {"jsonrpc": "2.0", "method": method}
-        if params is not None:
-            request["params"] = params
-        assert self._proc.stdin is not None
-        self._proc.stdin.write(json.dumps(request) + "\n")
-        self._proc.stdin.flush()
+    def notify(self, method: str) -> None:
+        self._send({"jsonrpc": "2.0", "method": method, "params": {}})
 
-    def close(self) -> int:
+    def close(self) -> None:
         if self._proc.stdin:
             try:
                 self._proc.stdin.close()
             except Exception:
                 pass
         try:
-            return self._proc.wait(timeout=30)
-        except Exception:
+            self._proc.wait(timeout=30)
+        except subprocess.TimeoutExpired:
             self._proc.kill()
-            return self._proc.wait(timeout=10)
+            self._proc.wait(timeout=10)
 
 
-def _tool_names(response: dict) -> list[str]:
-    return [tool.get("name") for tool in (response.get("result") or {}).get("tools", [])]
+def _list_tools(executable: Path, flags: list[str], *, cwd: Path, env: dict[str, str]) -> set[str]:
+    """The tools ``hydra-mcp`` lists (tools/list) to a client; no model call is made."""
 
-
-def _verify_mcp_lifecycle(
-    executable: Path, *, cwd: Path, env: dict[str, str], target: str
-) -> dict[str, object]:
-    """The release-grade end-to-end MCP flow over the INSTALLED artifact.
-
-    Covers the lifecycle a harness actually exercises: initialize, list tools and
-    resources, mount a destination, observe the dynamic catalog, call a generated
-    capability, refresh without churning tool identities, and shut down cleanly.
-    Network-dependent, so it is opt-in (--lifecycle-target) and the offline
-    handshake check above stays the mandatory one.
-    """
-    session = _McpSession(executable, cwd=cwd, env=env)
+    env = {**env, "HYDRA_LLM_BASE_URL": "http://127.0.0.1:9/v1"}
+    session = _McpSession([str(executable), "--site", "https://example.com/", *flags], cwd=cwd, env=env,
+                          log=cwd / "hydra-mcp.log")
     try:
         initialized = session.call(
             "initialize",
@@ -273,53 +221,42 @@ def _verify_mcp_lifecycle(
                 "clientInfo": {"name": "hydra-release-verifier", "version": "1"},
             },
         )
-        assert initialized["result"]["serverInfo"]["name"] == "project-hydra-mcp"
+        assert initialized["result"]["serverInfo"]["name"] == "hydra"
         session.notify("notifications/initialized")
-
-        bootstrap = _tool_names(session.call("tools/list"))
-        for required in ("hydra_mount", "hydra_call_tool", "hydra_refresh"):
-            assert required in bootstrap, f"{required} missing from {bootstrap}"
-
-        resources = session.call("resources/list")
-        assert "result" in resources, f"resources/list errored: {resources.get('error')}"
-
-        mounted = session.call(
-            "tools/call", {"name": "hydra_mount", "arguments": {"target": target}}
-        )
-        assert not (mounted.get("result") or {}).get("isError"), mounted
-        structured = (mounted["result"].get("structuredContent") or {})
-        session_id = structured.get("session_id")
-        if not session_id:
-            text = "".join(
-                block.get("text", "") for block in (mounted["result"].get("content") or [])
-            )
-            session_id = json.loads(text).get("session_id")
-        assert session_id, f"mount returned no session id: {mounted}"
-
-        after_mount = _tool_names(session.call("tools/list"))
-        dynamic = [name for name in after_mount if name not in bootstrap]
-        assert dynamic, "mount produced no dynamic catalog"
-
-        called = session.call("tools/call", {"name": dynamic[0], "arguments": {}})
-        assert "result" in called, f"generated tool errored: {called.get('error')}"
-
-        session.call(
-            "tools/call", {"name": "hydra_refresh", "arguments": {"session_id": session_id}}
-        )
-        refreshed = _tool_names(session.call("tools/list"))
-        churn = sorted(set(after_mount) - set(refreshed))
-        assert not churn, f"refresh churned stable tool identities: {churn}"
+        return {tool["name"] for tool in session.call("tools/list")["result"]["tools"]}
     finally:
-        code = session.close()
-    assert code == 0, f"hydra-mcp exited {code} instead of shutting down cleanly"
-    return {
-        "target": target,
-        "bootstrap_tools": len(bootstrap),
-        "dynamic_tools": dynamic,
-        "called_tool": dynamic[0],
-        "identity_churn": 0,
-        "exit_code": code,
-    }
+        session.close()
+
+
+def _browser_run(python: Path, hydra: Path, *, cwd: Path, env: dict[str, str]) -> None:
+    """``hydra install-browser``, then collect a script-written table from a page on this machine."""
+
+    _run([str(hydra), "install-browser"], cwd=cwd, env=env, timeout=600)
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args: object) -> None:
+            pass
+
+        def do_GET(self) -> None:
+            found = self.path == "/"
+            body = PAGE if found else b"not found"
+            self.send_response(200 if found else 404)
+            self.send_header("Content-Type", "text/html; charset=utf-8" if found else "text/plain")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        url = f"http://127.0.0.1:{server.server_address[1]}/"
+        result = _run([str(hydra), "collect", "wines with price", url, "--json"], cwd=cwd, env=env, timeout=300)
+    finally:
+        server.shutdown()
+        server.server_close()
+    report = json.loads(result.stdout)
+    rows = [(row["values"]["name"], row["values"]["price"]) for row in report["rows"]]
+    assert rows == [("Merlot", 18), ("Chasselas", 21)], report
 
 
 def verify_artifact(
@@ -328,7 +265,6 @@ def verify_artifact(
     work_dir: Path,
     with_browser: bool,
     expected_version: str | None,
-    lifecycle_target: str | None = None,
 ) -> dict[str, object]:
     artifact = artifact.resolve()
     if not artifact.is_file():
@@ -358,6 +294,7 @@ def verify_artifact(
     assert metadata["metadata_version"] == metadata["package_version"]
     assert set(metadata["scripts"]) == PUBLIC_SCRIPTS
     assert str(work_dir.resolve()) in str(metadata["package_file"])
+    assert metadata["api"] == "hydra_aci.core.api"
     if expected_version:
         assert metadata["package_version"] == expected_version
 
@@ -367,44 +304,28 @@ def verify_artifact(
 
     version = _run([str(scripts["hydra"]), "--version"], cwd=cwd, env=env).stdout
     assert str(metadata["package_version"]) in version
+    assert "--approvals" in _run([str(scripts["hydra"]), "run", "--help"], cwd=cwd, env=env).stdout
     _run([str(scripts["hydra-connect"]), "--help"], cwd=cwd, env=env)
     _run([str(scripts["hydra-setup"]), "--help"], cwd=cwd, env=env)
-    _run([str(scripts["hydra-mcp-http"]), "--help"], cwd=cwd, env=env)
-    _run([str(scripts["hydra-authorize"]), "--status"], cwd=cwd, env=env)
-    _run([str(scripts["hydra-daemon"]), "--auth-status"], cwd=cwd, env=env)
 
-    doctor = _run(
-        [
-            str(scripts["hydra"]),
-            "doctor",
-            "--json",
-            "--home",
-            str(work_dir / "state" / "home"),
-            "--cwd",
-            str(cwd),
-        ],
-        cwd=cwd,
-        env=env,
-    )
-    assert json.loads(doctor.stdout)["ok"] is True
-    _verify_mcp(scripts["hydra-mcp"], cwd=cwd, env=env)
+    listed = _list_tools(scripts["hydra-mcp"], [], cwd=cwd, env=env)
+    assert listed >= CORE_TOOLS, f"hydra-mcp lists {sorted(listed)}"
+    compat = _list_tools(scripts["hydra-mcp"], ["--compat"], cwd=cwd, env=env)
+    assert len(compat) == COMPAT_TOOL_COUNT, f"hydra-mcp --compat lists {sorted(compat)}"
 
-    summary: dict[str, object] = {
+    if with_browser:
+        _browser_run(python, scripts["hydra"], cwd=cwd, env=env)
+
+    return {
         "artifact": artifact.name,
         "distribution": metadata["distribution"],
         "version": metadata["package_version"],
         "python": f"{sys.version_info.major}.{sys.version_info.minor}",
         "platform": sys.platform,
-        "with_browser": with_browser,
         "scripts": sorted(PUBLIC_SCRIPTS),
-        "doctor": "passed",
-        "mcp_handshake": "passed",
+        "mcp_tools": sorted(listed),
+        "browser_run": "passed" if with_browser else "not run",
     }
-    if lifecycle_target:
-        summary["mcp_lifecycle"] = _verify_mcp_lifecycle(
-            scripts["hydra-mcp"], cwd=cwd, env=env, target=lifecycle_target
-        )
-    return summary
 
 
 def _artifacts(dist_dir: Path, kind: str) -> list[Path]:
@@ -426,16 +347,9 @@ def main() -> int:
     parser.add_argument("--dist-dir", type=Path, required=True)
     parser.add_argument("--work-dir", type=Path, required=True)
     parser.add_argument("--kind", choices=("wheel", "sdist", "all"), default="all")
-    parser.add_argument("--with-browser", action="store_true")
+    parser.add_argument("--with-browser", action="store_true",
+                        help="Also install the browser extra and Chromium and read a local page with it.")
     parser.add_argument("--expected-version")
-    parser.add_argument(
-        "--lifecycle-target",
-        help=(
-            "Run the release-grade end-to-end MCP lifecycle (mount, dynamic catalog, "
-            "call, refresh, clean shutdown) against this URL. Network-dependent, so "
-            "it is opt-in; the offline handshake check always runs."
-        ),
-    )
     args = parser.parse_args()
 
     expected_version = args.expected_version
@@ -451,7 +365,6 @@ def main() -> int:
                 work_dir=args.work_dir.resolve() / artifact.name.replace(".", "-"),
                 with_browser=args.with_browser,
                 expected_version=expected_version,
-                lifecycle_target=args.lifecycle_target,
             )
         )
     print(json.dumps({"ok": True, "results": results}, indent=2, sort_keys=True))

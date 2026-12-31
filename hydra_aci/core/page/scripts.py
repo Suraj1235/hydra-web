@@ -1162,6 +1162,39 @@ RUNTIME_JS: Final = r"""
     else window.scrollTo(0, dy === undefined || dy === null ? before + innerHeight * 0.8 : dy);
     return { moved: root.scrollTop !== before, top: root.scrollTop, height: root.scrollHeight, client: innerHeight };
   }
+  // Scroll to the block of the page that holds the most of these words: what an answer was read from.
+  function showText(needles) {
+    const want = needles.map((n) => String(n).toLowerCase()).filter(Boolean);
+    const whole = new Map(want.map((n) => [n, new RegExp('(^|[^a-z0-9])' + n.replace(/[^a-z0-9 ]/g, '\\$&') + '($|[^a-z0-9])')]));
+    const walker = document.createTreeWalker(document.body || document.documentElement, 4);
+    const boxes = new Set(), times = new Map();
+    let node, seen = 0;
+    while (want.length && (node = walker.nextNode()) && seen++ < 30000) {
+      const text = node.data.toLowerCase();
+      const here = want.filter((n) => whole.get(n).test(text));
+      let box = here.length && node.parentElement;
+      if (!box || !E.getClientRects.call(box).length) continue;
+      if (box.checkVisibility && !box.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+      for (const n of here) times.set(n, (times.get(n) || 0) + 1);
+      while (box.parentElement && box.parentElement.textContent.length <= 600) box = box.parentElement;
+      boxes.add(box);
+    }
+    // a word the page says once points better than one it says everywhere, a figure better than a name, and a
+    // short block that holds them better than a long one (footnotes hold everything)
+    let best = null, score = 0;
+    for (const box of boxes) {
+      // its text nodes apart: textContent runs "5 stars" into the "84%" of the next element
+      const parts = document.createTreeWalker(box, 4), said = [];
+      for (let part = parts.nextNode(); part; part = parts.nextNode()) said.push(part.data);
+      const inner = said.join(' ').toLowerCase();
+      const worth = (n) => (/\d/.test(n) ? 4 : 1) * Math.min(n.length, 8) / (times.get(n) || 1);
+      const found = want.reduce((sum, n) => sum + (whole.get(n).test(inner) ? worth(n) : 0), 0) * 300 / (300 + inner.length);
+      if (found > score) { best = box; score = found; }
+    }
+    if (!best) return false;
+    E.scrollIntoView.call(best, { block: 'center', behavior: 'instant' });
+    return true;
+  }
   function listRows(ref) {
     const el = elementOf(ref);
     if (!el) return null;
@@ -1439,7 +1472,7 @@ RUNTIME_JS: Final = r"""
     pixelRegion, drawBoxes, refAtPoint,
     element: elementOf, candidates, before, describeRef, render, table, components, overlays, signals, settle, mark, reveal,
     hit, deepFromPoint, short, focus, read, valueLength, setValue, selectOptions, optionList, popupOptions, calendar, scroll,
-    listRows, chosenState, aroundText, recordTexts, listboxOptions,
+    listRows, showText, chosenState, aroundText, recordTexts, listboxOptions,
     form, fieldErrors, landmarks, regionText, regionCounts, itemCounts, embedded, layoutSignals, visibleText, closedCandidates,
     group, tabs, header, filterInput, pager, expander, adopt, submitOf, scrollOffset,
     addClosedRoots, webmcpTools, webmcpCall, webmcpResult, toolSubmit,
