@@ -76,10 +76,10 @@ hydra-connect = "hydra_aci.cli.connect:main"
 hydra-setup = "hydra_aci.cli.connect:setup_main"
 
 [project.urls]
-Homepage = "https://github.com/Suraj1235/Hydra-aci"
-Documentation = "https://github.com/Suraj1235/Hydra-aci#readme"
-Issues = "https://github.com/Suraj1235/Hydra-aci/issues"
-Source = "https://github.com/Suraj1235/Hydra-aci"
+Homepage = "https://github.com/Suraj1235/hydra-web"
+Documentation = "https://github.com/Suraj1235/hydra-web#readme"
+Issues = "https://github.com/Suraj1235/hydra-web/issues"
+Source = "https://github.com/Suraj1235/hydra-web"
 
 [tool.setuptools.dynamic]
 version = {attr = "hydra_aci._version.__version__"}

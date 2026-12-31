@@ -119,15 +119,20 @@ class Errands:
         cap = s.constants.LEASE_WAIT_ATTENDED_S if attended else s.constants.LEASE_WAIT_UNATTENDED_S
         assert self.clock.monotonic() - asked <= cap
         browser: ContextLease | None = await self._browser(task, node, PERSON)
+        # Two writers also hand over once while the others queue, so every run sees a lease yield to someone.
+        hands_over = task in ("write2", "write4")
         try:
-            for _ in range(self.rng.randint(1, 3)):
+            for turn in range(self.rng.randint(1, 3)):
                 assert browser is not None
                 await self._act(task, node, browser, PERSON)
-                if self.rng.random() < 0.5:  # the person is needed; anyone at the screen may go first
+                pause = self.rng.choice([2, 40]) if self.rng.random() < 0.5 else 0
+                if hands_over and turn == 0:
+                    pause = 40
+                if pause:  # the person is needed; anyone at the screen may go first
                     await self._leave(browser)
                     browser = None
                     await self.kernel.apply_task(task, "suspend")
-                    await self.clock.sleep(self.rng.choice([2, 40]))
+                    await self.clock.sleep(pause)
                     await self.kernel.apply_task(task, "resume")
                     if await self.kernel.leases.resume(task):
                         self.shop.stats["yielded"] += 1

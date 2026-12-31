@@ -26,7 +26,7 @@ Once 1.0 ships, this table will be updated with a formal support window.
 
 Use GitHub's private vulnerability reporting to submit a report confidentially:
 
-[https://github.com/Suraj1235/Hydra-aci/security/advisories/new](https://github.com/Suraj1235/Hydra-aci/security/advisories/new)
+[https://github.com/Suraj1235/hydra-web/security/advisories/new](https://github.com/Suraj1235/hydra-web/security/advisories/new)
 
 This keeps the details private while giving maintainers time to assess and patch before any public disclosure.
 

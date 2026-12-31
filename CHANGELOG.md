@@ -220,5 +220,5 @@ Initial prototype release.
 - Docker image.
 - Demo script.
 
-[Unreleased]: https://github.com/Suraj1235/Hydra-aci/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/Suraj1235/Hydra-aci/releases/tag/v0.1.0
+[Unreleased]: https://github.com/Suraj1235/hydra-web/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Suraj1235/hydra-web/releases/tag/v0.1.0

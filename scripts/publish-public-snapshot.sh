@@ -2,7 +2,7 @@
 # Publish a reviewed, allowlisted snapshot without exposing private-repo history.
 set -euo pipefail
 
-PUBLIC_REMOTE="${HYDRA_PUBLIC_REMOTE:-https://github.com/Suraj1235/Hydra-aci.git}"
+PUBLIC_REMOTE="${HYDRA_PUBLIC_REMOTE:-https://github.com/Suraj1235/hydra-web.git}"
 PUBLIC_BRANCH="${HYDRA_PUBLIC_BRANCH:-main}"
 REF="${1:-HEAD}"
 SOURCE_ROOT="$(git rev-parse --show-toplevel)"

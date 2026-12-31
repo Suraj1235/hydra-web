@@ -46,7 +46,7 @@ from .transport import BoundedDecoder, PinnedTransport
 
 __all__ = ["HttpEgress", "USER_AGENT", "parse_retry_after"]
 
-USER_AGENT = f"Hydra/{__version__} (agent; +https://github.com/Suraj1235/Hydra-aci)"
+USER_AGENT = f"Hydra/{__version__} (agent; +https://github.com/Suraj1235/hydra-web)"
 _METHODS = frozenset({"GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"})
 _SAFE = frozenset({"GET", "HEAD", "OPTIONS"})
 # Set by the egress layer or never by a caller: identity, credentials and framing.

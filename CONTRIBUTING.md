@@ -13,7 +13,7 @@ are welcome: bug fixes, tests, docs, and architecture improvements.
 | [`README.md`](README.md) | Project overview and quick-start |
 | [`AGENTS.md`](AGENTS.md) | Project conventions that all contributors (and agents) must follow |
 | [`benchmarks/README.md`](benchmarks/README.md) | The testbed and the other benchmarks |
-| [GitHub issues](https://github.com/Suraj1235/Hydra-aci/issues) | Work that is needed; new contributors start with **`good first issue`** |
+| [GitHub issues](https://github.com/Suraj1235/hydra-web/issues) | Work that is needed; new contributors start with **`good first issue`** |
 
 The engine is in `hydra_aci/core`, the command line in `hydra_aci/cli`, and the
 web and terminal screens in `hydra_aci/ui`.
@@ -31,8 +31,8 @@ web and terminal screens in `hydra_aci/ui`.
 
 ```bash
 # 1. Clone
-git clone https://github.com/Suraj1235/Hydra-aci.git
-cd Hydra-aci
+git clone https://github.com/Suraj1235/hydra-web.git
+cd hydra-web
 
 # 2. Create and activate a virtual environment
 python -m venv .venv

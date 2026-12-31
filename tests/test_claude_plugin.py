@@ -20,7 +20,7 @@ def test_plugin_manifest_is_valid():
     assert data.get("name"), "plugin.json must declare a non-empty name"
     assert isinstance(data.get("description", ""), str) and data["description"]
     assert data.get("license") == "AGPL-3.0-only"
-    assert data.get("repository") == "https://github.com/Suraj1235/Hydra-aci"
+    assert data.get("repository") == "https://github.com/Suraj1235/hydra-web"
 
 
 def test_plugin_mcp_json_launches_hydra_server():

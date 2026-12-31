@@ -5,8 +5,8 @@
   "author": {
     "name": "Project Hydra Contributors"
   },
-  "homepage": "https://github.com/Suraj1235/Hydra-aci",
-  "repository": "https://github.com/Suraj1235/Hydra-aci",
+  "homepage": "https://github.com/Suraj1235/hydra-web",
+  "repository": "https://github.com/Suraj1235/hydra-web",
   "license": "AGPL-3.0-only",
   "keywords": [
     "agents",
@@ -28,7 +28,7 @@
       "Read",
       "Write"
     ],
-    "websiteURL": "https://github.com/Suraj1235/Hydra-aci",
+    "websiteURL": "https://github.com/Suraj1235/hydra-web",
     "defaultPrompt": [
       "Use Hydra to complete this web task",
       "Explore this site and show what you can do on it",

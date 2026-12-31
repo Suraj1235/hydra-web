@@ -2,7 +2,7 @@
 
 **Project:** Hydra — Open Agent–Computer Interface (ACI)  
 **Maintainer:** Suraj Kuncham ([@Suraj1235](https://github.com/Suraj1235))  
-**Repo:** [github.com/Suraj1235/Hydra-aci](https://github.com/Suraj1235/Hydra-aci)
+**Repo:** [github.com/Suraj1235/hydra-web](https://github.com/Suraj1235/hydra-web)
 **License:** GNU Affero General Public License v3.0 only (`AGPL-3.0-only`)
 **Last updated:** 2026-12-30
 
