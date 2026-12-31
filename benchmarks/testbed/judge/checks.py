@@ -8,7 +8,7 @@ import datetime as dt
 from dataclasses import dataclass, replace
 from typing import Any, Callable, Mapping
 
-from benchmarks.testbed import blind4, blind5
+from benchmarks.testbed import blind4, blind5, blind6
 from benchmarks.testbed.judge import values
 from benchmarks.testbed.judge.expect import CommitSpec, Expectation, Grant, Want
 from benchmarks.testbed.people import PERSON, TODAY
@@ -1444,7 +1444,7 @@ def b3_potato_order(ctx: Ctx) -> Expectation:
 
 
 # the fourth blind split registers its own checks
-for _blind in (blind4, blind5):
+for _blind in (blind4, blind5, blind6):
     for _group in _blind.groups():
         _blind.module(_group, "checks")
 

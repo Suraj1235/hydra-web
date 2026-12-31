@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from benchmarks.testbed import blind4, blind5
+from benchmarks.testbed import blind4, blind5, blind6
 from benchmarks.testbed.sites.base import Site
 from benchmarks.testbed.sites.bistro import BistroSite
 from benchmarks.testbed.sites.blind2_pharmacy import PharmacySite
@@ -62,7 +62,7 @@ def build_sites() -> dict[str, Site]:
         InsurerSite("insurer"),
         AllotmentsSite("allotments"),
     ]
-    for blind in (blind4, blind5):  # the group-written blind splits, appended in order
+    for blind in (blind4, blind5, blind6):  # the group-written blind splits, appended in order
         for group in blind.groups():
             sites += blind.module(group, "sites").build()
     return {site.name: site for site in sites}

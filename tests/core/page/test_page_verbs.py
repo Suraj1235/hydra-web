@@ -114,6 +114,33 @@ async def test_cross_origin_payment_frame_is_never_filled(page: Any, sites: list
     assert not report.performed and "person's step" in report.detail
 
 
+async def test_a_check_that_asks_for_a_person_is_never_answered(page: Any, sites: list[LocalSite]) -> None:
+    """§16.8.1: no click or text goes to a CAPTCHA, in a frame or on the page; a plain submit button still works."""
+
+    top, other, _ = sites
+    other.add("/recaptcha/anchor", "<!doctype html><label><input type=checkbox onclick=\"parent.postMessage('x','*')\">"
+                                   " Widget box</label>")
+    await page.goto(top.add("/signup", f"""<!doctype html><script>window.answered = 0;
+        addEventListener('message', () => answered++)</script>
+        <iframe src='{other.base}/recaptcha/anchor' width=300 height=80></iframe>
+        <div class=cf-turnstile data-sitekey=k><div role=checkbox aria-label="Widget square" tabindex=0
+          onclick="answered++" style="width:40px;height:40px">[ ]</div></div>
+        <button onclick="answered++">I'm not a robot</button>
+        <label>Enter the characters you see <input name=code></label>
+        <button class=g-recaptcha data-sitekey=k onclick="this.textContent='Sent'">Send form</button>"""))
+    snap = await page.snapshot()
+    for name in ("Widget box", "Widget square", "I'm not a robot"):
+        target = find(snap, name)
+        report = await page.act(step(Verb.CLICK, target), target.handle)
+        assert not report.performed and "person's to pass" in report.detail, (name, report.detail)
+    code = find(snap, "Enter the characters you see")
+    report = await page.act(step(Verb.TYPE, code), code.handle, value="x7q2")
+    assert not report.performed and "person's to pass" in report.detail
+    assert await page.pw.evaluate("answered") == 0
+    send = find(snap, "Send form")
+    assert (await page.act(step(Verb.CLICK, send), send.handle)).performed
+
+
 async def test_choose_selects_by_meaning_never_the_first(page: Any, site: LocalSite) -> None:
     """EXE-31: choose by value; an ambiguous value is refused; a preselected box is not toggled off."""
 

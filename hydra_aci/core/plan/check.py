@@ -25,7 +25,7 @@ from ..ports import PlanFinding, SafetyPolicy, SideEffectClassifier
 from ..schema import (PERSON, AnswerTemplate, CallOp, Caller, Capability, DoneOp, ElementDescriptor, ForEachOp, GoalRef,
                       Grant, HumanOp, IfOp, LiteralValue, ObserveKind, ObserveOp, OperationVerb, PauseOp, PauseReason,
                       PlanOp, PlanProgram, Predicate, SecretRef, SideEffect, SourcePolicy, SubOp, VarRef, Verb,
-                      constants, schema_errors, template_refs)
+                      constants, schema_errors, site_key, site_names, template_refs)
 from .decide_bridge import (GoalBinding, GoalFacts, GoalIntent, another_act, asks_an_extreme, concept, content_terms, fits, fold,
                             id_producers, label_writes, parse_day, sort_order, sort_value, value_format)
 from .parser import OpNote, ParsedPlan, name_id
@@ -1088,6 +1088,18 @@ class Checker:
             schema = {**schema, "properties": {**properties, "site": {"type": "string"}}}
         return op.evolve(question=op.question.evolve(also=tuple(also))), schema
 
+    def site_named(self, predicate: Predicate) -> str | None:
+        """A row's ``site`` holds the person's name for it; an address compared with it means that site."""
+
+        left, right = predicate.left, predicate.right
+        if not (predicate.op in ("eq", "ne") and isinstance(left, VarRef) and left.path[-1:] == ("site",)
+                and isinstance(right, LiteralValue) and isinstance(right.value, str) and self.inputs is not None):
+            return None
+        goal = self.inputs.goal
+        sites = [site_key(url.lstrip("(").rstrip(".,;:!?)")) for url in _LINK.findall(goal)]
+        said = site_key(right.value) if "://" in right.value else right.value
+        return site_names(goal, sites).get(said) or None
+
     def predicate(self, predicate: Predicate, path: str, gates_write: bool) -> Predicate:
         if predicate.clauses:
             return predicate.evolve(clauses=tuple(self.predicate(c, path, gates_write) for c in predicate.clauses))
@@ -1104,6 +1116,9 @@ class Checker:
         if emptiness is not None:
             self.fix(f"read a comparison of a list with nothing as '{emptiness}'")
             return self.predicate(Predicate(op=emptiness, left=predicate.left), path, gates_write)
+        if (named := self.site_named(predicate)) is not None:
+            self.fix(f"compared the site by the name the goal gives it, {named!r}, not by its address")
+            predicate = predicate.evolve(right=LiteralValue(value=named, policy=SourcePolicy.GOAL))
         operands: dict[str, Any] = {}
         for side in ("left", "right"):
             value = getattr(predicate, side)

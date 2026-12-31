@@ -31,13 +31,16 @@ from .execute.base import body_leaves
 from .listed import HOW, Listed
 from .model.providers import ModelError
 from .replay import compares, element_key, places, shape, taken
-from .ports import (ActRequest, BoundArg, CapturedRequest, ElementCandidate, EventType, Page, Snapshot, StepRequest)
+from .ports import (ActRequest, BoundArg, CapturedRequest, ElementCandidate, EventType, ExpectedRequest, Page,
+                    Snapshot, StepRequest)
 from .resolve.forms import _CONTINUE, _REVIEW_STEP
-from .safety import GuardedRequest
+from .resolve.walls import retry_after
+from .safety import GuardedRequest, ReadRequest
 from .safety.gate import is_antiforgery_name
 from .safety.payload import Unreadable, read_body
 from .schema import (ActionSummary, BudgetExhaustedError, Capability, CardLine, EffectEntry, EffectState, Evidence,
-                      FreshnessClass, HumanStep, KernelUnit, Observation, PageState, ParamRef, PauseCard, PauseKind,
+                      FreshnessClass, HumanStep, IdentityMode, KernelUnit, Observation, PageState, ParamRef, PauseCard,
+                      PauseKind,
                       PauseReason, PauseState, Rung, SideEffect, SourcePolicy, SourceRef, TaskState, TimedValue,
                       Verb, WallKind, WallRecord, WriteOutcome, WriteState, RunStatus, StatusReport, jsonable, origin_of,
                       site_key)
@@ -90,14 +93,28 @@ _IDENTIFYING = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+|(?:\d[ ()./-]?){5,}")
 _DATE_LIKE = re.compile(r"\d{4}-\d\d(?:-\d\d)?|\d{1,2}[./-]\d{1,2}[./-]\d{2,4}")
 _TOTAL_FIELD = re.compile(r"(?i)(?:^|[.\[\]'\"])(?:grand_?|order_?)?total(?:_?amount|_?price)?[\]'\"]*$")
 _TO_PAY = re.compile(r"(?i)\b(?:amount )?to pay(?: now)?(?=\s*:)")
+# "Refundable deposit, charged now to Visa ending 4242: CHF 30.00": what this press takes.
+_CHARGED_NOW = re.compile(r"(?i)\b(?:charged|due|payable) (?:now|today)\b")
+# A page's own record of what the visitor did, by where it goes or by its field names.
+_ANALYTICS_PATH = re.compile(r"/(?:eventing|telemetry|analytics|metrics|beacon|rum|logging|log[-_]?events?|tp2|envelope)"
+                             r"(?:/|$)", re.IGNORECASE)
+_ANALYTICS_FIELD = re.compile(r"(?:^|[.\['])(?:event_?name|anonymous_?id|distinct_?id|stable_?id|sdk_?version)\b",
+                              re.IGNORECASE)
 _EXTRA = re.compile(r"(?i)\b(?:newsletter|offers|marketing|promotions?|donat\w*|protection|insurance|warranty)\b")
 _EACH = re.compile(r"(?i)\b(CHF|EUR|USD|GBP|[$\u20ac\u00a3])\s?(\d[\d'\u2019]*(?:\.\d{1,2})?)\s*"
                    r"(?:per|each|a|/)\s*(?:ticket|person|seat|place|night|item|pack|bottle)?\b")
 _COUNT_FIELD = re.compile(r"(?i)^(?:\$\.)?(?:qty|quantity|tickets|seats|places|persons|people|guests|nights|count)$")
-_BUTTON_PAYS = re.compile(r"(?i)\b(?:pay|send|buy for|charge|transfer)\b\D{0,12}?((?:CHF|EUR|USD|GBP|[$\u20ac\u00a3])"
-                          r"\s?\d[\d'\u2019,]*(?:\.\d{1,2})?)")
+_BUTTON_PAYS = re.compile(r"(?i)(?:\b(?:pay|send|buy for|charge|transfer)\b\D{0,12}?|\((?=[^()]*\)\s*$))"
+                          r"((?:CHF|EUR|USD|GBP|[$\u20ac\u00a3])\s?\d[\d'\u2019,]*(?:\.\d{1,2})?)")
 _AMOUNT_FIELD = re.compile(r"(?i)^(?:\$\.)?(?:amount|amount_chf|chf)$")
+# A page that asks to look things over before the last button ("Step 3 of 3: check and send").
+_CHECK_PAGE = re.compile(r"(?i)\bplease (?:check|review|confirm)\b|\bstep \d+ of \d+\b|"
+                         r"\bcheck (?:your|the) (?:details|order|booking|answers)\b|\bcheck and (?:send|submit|confirm|pay)\b")
+# "Renew every loan", "cancel both": the same button on another record is another thing asked.
+_EVERY = re.compile(r"(?i)\b(?:every|each|both)\b|(?<!\bat )\ball\b(?! or\b)")
 _SURE = re.compile(r"(?i)\bare you sure\b|\bplease confirm\b|\bconfirm (?:that )?you want\b")
+# "Move from 4 May 10:00 to 6 May 09:00? [Yes, move it]": the reply to a form asks before doing it.
+_YES = re.compile(r"(?i)\s*(?:yes\b|confirm\b)")
 _PAYS = re.compile(r"(?i)\b(?:pay|buy|order|checkout|check out|purchase)\b")
 _BASKET = frozenset({"basket", "cart", "trolley", "warenkorb", "panier", "carrito", "carrello"})
 _WRAPPER = re.compile(
@@ -160,6 +177,16 @@ def _but_fields(text: str) -> str:
 # "two nights", "both of us": a count written in words states that number.
 _NUMBER_WORDS = {word: number for number, word in enumerate(
     "two three four five six seven eight nine ten eleven twelve".split(), start=2)} | {"both": 2, "twice": 2}
+
+
+# "2 nights", "three tickets": how many of something the task asks for.
+_COUNTED = re.compile(r"\b(\d{1,3}|" + "|".join(_NUMBER_WORDS) + r")\s+(?:[a-z-]+\s+){0,2}?"
+                      r"(?:nights?|days?|weeks?|months?|hours?|people|persons?|adults?|children|kids|tickets?|passes|"
+                      r"seats?|places|items?|units?|bags?|boxes|copies|sessions?|lessons?|entries)\b", re.IGNORECASE)
+
+
+def stated_counts(goal: str) -> set[float]:
+    return {float(_NUMBER_WORDS.get(n.lower(), n)) for n in _COUNTED.findall(goal)}
 
 
 def numbers_in(text: str) -> set[float]:
@@ -267,7 +294,8 @@ def checked_value(name: str, kind: str, value: Any, expression: str | None, seen
         figures = numbers_in(seen)
         for entry in value:
             for cell in (entry.values() if isinstance(entry, Mapping) else [entry]):
-                if isinstance(cell, str) and _folded(cell) not in shown and not _words_seen(cell, shown):
+                if isinstance(cell, str) and _folded(cell) not in shown and not _words_seen(cell, shown) \
+                        and not _stated_moment(cell, seen, today):
                     return None, f"{name}: {cell!r} is on no page you saw"
                 if isinstance(cell, (int, float)) and not isinstance(cell, bool) and abs(cell) not in figures \
                         and not (float(cell).is_integer() and 0 <= cell <= 31):
@@ -282,6 +310,17 @@ def checked_value(name: str, kind: str, value: Any, expression: str | None, seen
     if name != "answer" and len(text) <= 160 and _folded(text) not in shown and not _words_seen(text, shown):
         return None, f"{name}={text!r} is on no page you saw"
     return text, ""
+
+
+def _stated_moment(text: str, seen: str, today: date) -> bool:
+    """A date or a time written one way in the answer and another on the page is the same one."""
+
+    if re.fullmatch(r"\d{4}-\d\d-\d\d", text):
+        return text in stated_dates(seen, today)
+    if re.fullmatch(r"\d\d?:\d\d", text):
+        moment = as_time(text)
+        return moment is not None and moment in times_in(seen)
+    return False
 
 
 def _words_seen(text: str, shown: str) -> bool:
@@ -371,6 +410,18 @@ def basket_line(basket: str, source: str, earlier: str, row: str = "") -> str | 
     return None
 
 
+def charged_now(source: str) -> tuple[float, str] | None:
+    """The one amount the page says is charged now, when it says so once."""
+
+    found: set[tuple[float, str]] = set()
+    for line in source.splitlines():
+        if match := _CHARGED_NOW.search(line):
+            stated = set(amounts(line[match.end():].split(". ", 1)[0]))
+            if len(stated) == 1:
+                found |= stated
+    return found.pop() if len(found) == 1 else None
+
+
 def card_total(source: str, fields: Mapping[str, Any], ticked: bool) -> tuple[float, str] | None:
     """The total the person is shown: the page's total line, else what the request itself states.
 
@@ -378,7 +429,7 @@ def card_total(source: str, fields: Mapping[str, Any], ticked: bool) -> tuple[fl
     box ticked the request's total is taken, when the page states that amount.
     """
 
-    if found := find_total(source):
+    if found := charged_now(source) or find_total(source):
         return found
     if ticked:
         return find_total(_TO_PAY.sub("total", source))
@@ -473,6 +524,7 @@ class Stepper:
         self._before: tuple[str, frozenset[tuple[str, str]]] = ("", frozenset())
         self._rows: Mapping[str, str] = {}
         self._walls: Counter[str] = Counter()  # walls met, by site
+        self._served = ""  # the last page a site gave, to go back to when another is refused
         self._unmade = False  # a change was tried while only reading, on a task not known to be only a question
         self._opener: ElementCandidate | None = None  # the last press that sent nothing: it may have opened the next
         self._went_on: set[str] = set()  # sign-in pages passed by their own "next" address
@@ -760,7 +812,20 @@ class Stepper:
             seen = await self._observe(page)
             if seen.state not in (PageState.LOGIN, PageState.WALL):
                 self._went_on.clear()  # past it: the same sign-in page may be passed the same way again
+                self._served = seen.url
                 return page, seen, ""
+            if seen.state is PageState.WALL and (refused := getattr(page, "refused", None)) and await refused():
+                # §14.8, alternates first: the same content may be in a feed, a list or a search of the site
+                there = site_key(seen.url)
+                self._walls[there] += 1
+                if not self._served or self._walls[there] > 2:
+                    return page, None, f"{there} refused the page"
+                logger.info("%s was refused; looking elsewhere on the site", seen.url)
+                self.history.append(f"{seen.url} was refused (HTTP 403): the site does not serve it, so do not open "
+                                    "it again; look for the same content elsewhere on the site, such as a feed, a "
+                                    "list or a search")
+                await page.goto(self._served)
+                continue
             kind = WallKind.SIGN_IN if seen.state is PageState.LOGIN else WallKind.INTERACTIVE_CHECK
             there = site_key(seen.url)  # the step agent goes from site to site: the wall is on this one
             if kind is WallKind.SIGN_IN and (onward := self._onward(seen.url)):
@@ -976,17 +1041,19 @@ class Stepper:
         problems: list[str] = []
         used: dict[str, str] = {}
         seen = self._known()
-        for name, kind in fields:
+        # arithmetic last: it may use what Hydra has added up for another field (a grand total over parts)
+        for name, kind in sorted(fields, key=lambda f: isinstance(computed.get(f[0]), str)):
             expression = computed.get(name)
             if expression and kind in ("number", "integer") and self._stated_outright(given.get(name), expression, seen):
                 expression = None  # a page states the figure itself: how it was also worked out does not matter
             if given.get(name) is None and not expression:
                 problems.append(f"the answer has no {name}")
                 continue
-            if kind in ("number", "integer") and isinstance(expression, Mapping):
-                value, expression, why = self.listed.total(expression)
+            if kind in ("number", "integer") and isinstance(expression, (Mapping, list)):
+                value, expression, why = self._added(expression if isinstance(expression, list) else [expression], seen)
                 why = why and f"{name}: {why}"
-            elif kind in ("number", "integer") and expression and self.listed.hand_sum_of_rows(str(expression)):
+            elif kind in ("number", "integer") and expression \
+                    and self.listed.hand_sum_of_rows(str(expression), stated_counts(self.state.goal)):
                 value, why = None, f"{name}: you added listed rows by hand; {HOW}"
             else:
                 value, why = checked_value(name, kind, given.get(name), str(expression) if expression else None,
@@ -996,16 +1063,44 @@ class Stepper:
             if why:
                 problems.append(why)
                 continue
+            if isinstance(expression, str) and isinstance(value, (int, float)) or name in computed:
+                seen += f"\n{value}"
             answer[name] = value
             if expression:
                 used[name] = str(expression)
         return answer, used, problems
 
+    def _added(self, parts: Sequence[Any], seen: str) -> tuple[float | int | None, str, str]:
+        """(the total, how it was made, why not): sums over tables' columns, which Hydra adds, plus arithmetic over
+        figures that stand in no table."""
+
+        specs = [p for p in parts if isinstance(p, Mapping)]
+        sums = [p for p in parts if isinstance(p, str)]
+        if not parts or len(specs) + len(sums) != len(parts):
+            return None, "", HOW
+        total: float = 0
+        how: list[str] = []
+        if specs:
+            value, made, why = self.listed.total(specs)
+            if value is None:
+                return None, "", why
+            total, how = value, [made]
+        for expression in sums:
+            if self.listed.hand_sum_of_rows(expression, stated_counts(self.state.goal)):
+                return None, "", f"you added listed rows by hand in {expression[:60]!r}; {HOW}"
+            figure = computed_value(expression, numbers_in(seen) | converted(seen))
+            if figure is None:
+                return None, "", f"{expression[:60]!r} uses figures you did not see, or is not arithmetic"
+            total += figure
+            how.append(expression)
+        total = round(total, 6)
+        return int(total) if total == int(total) else total, " + ".join(how), ""
+
     @staticmethod
     def _stated_outright(value: Any, expression: Any, seen: str) -> bool:
         """The figure given stands on a page (not a mere small count), and the arithmetic offered comes to it."""
 
-        if value is None or isinstance(value, bool) or isinstance(expression, Mapping):
+        if value is None or isinstance(value, bool) or isinstance(expression, (Mapping, list)):
             return False
         try:
             number = float(re.sub(r"[,'\u2019 ]", "", str(value)))
@@ -1154,7 +1249,8 @@ class Stepper:
         if d.target and not self._on_task(urljoin(seen.url, d.target)):  # a link or a form of another site
             return label, "not opened: it leaves for a site the task does not name"
         if name == "click":
-            return label, await self._press(page, element, before, node_id, meter)
+            pressed = await self._press(page, element, before, node_id, meter)
+            return label, pressed + await self._slowed(page, before)
         if name == "type":
             if is_secret_field(element):
                 return label, "not typed: Hydra signs in itself; never type a password or code"
@@ -1171,7 +1267,7 @@ class Stepper:
                 await enter(element.handle)
                 await page.settle()
                 held = await self._held(page, before, element, "Enter", node_id, meter, was=seen.url)
-                return label, held or "ok, Enter pressed"
+                return label, (held or "ok, Enter pressed") + await self._slowed(page, before)
             return label, "ok"
         if name in ("select", "check"):
             if name == "select":
@@ -1188,6 +1284,18 @@ class Stepper:
             held = await self._held(page, before, element, d.name or "", node_id, meter, was=seen.url)
             return label, held or ("ok" if report.performed else report.detail[:200])
         return name, "unknown action"
+
+    @staticmethod
+    async def _slowed(page: Page, before: set[str]) -> str:
+        """When the site answered "too often": wait as long as it says (half a minute at most), then say so."""
+
+        here = urlsplit(await page.url()).netloc
+        for request in await page.captured_requests():
+            if request.id not in before and request.status == 429 and urlsplit(request.url).netloc == here:
+                wait = min(retry_after(request.response_headers) or 5.0, 30.0)
+                await asyncio.sleep(wait)
+                return f"; the site answered 429, asked too often: Hydra waited {wait:.0f} s, so do it again"
+        return ""
 
     def _asks_no_change(self) -> bool:
         intent = goal_intent(self.state.goal)
@@ -1242,6 +1350,8 @@ class Stepper:
         here = urlsplit(await page.url()).netloc
         changes = documents or [r for r in new if r.method.upper() in _WRITES and urlsplit(r.url).netloc == here
                                 and r.resource_type not in ("ping", "beacon", "websocket")]
+        if not documents and self._asks_no_change():  # analytics stay unsent, and no one is asked about them
+            changes = [r for r in changes if not self._analytics(r)]
         if not documents and self._only_reading() and any(
                 r.resource_type == "document" and not r.held and r.method.upper() == "GET" for r in sent):
             return ""  # the press went to a new page; what its scripts also tried to send (a bot check) stays unsent
@@ -1252,6 +1362,16 @@ class Stepper:
         if not documents and self._asks_no_change() and self._background(element, changes[0], was, await page.url()):
             return ""  # it stays unsent: the press did what it was for, and no one is asked about it
         return await self._change(page, element, label, changes[0], node_id, meter)
+
+    @staticmethod
+    def _analytics(request: CapturedRequest) -> bool:
+        if _ANALYTICS_PATH.search(urlsplit(request.url).path):
+            return True
+        try:
+            body = read_body(request.request_headers, request.request_body)
+        except Unreadable:
+            return False
+        return body not in (None, {}, b"", "") and any(map(_ANALYTICS_FIELD.search, body_leaves(body)))
 
     def _background(self, element: ElementCandidate, request: CapturedRequest, was: str, now: str) -> bool:
         """A script's own request beside a press on a question: a consent banner's record of the choice, or one
@@ -1294,6 +1414,11 @@ class Stepper:
         guarded = GuardedRequest(method=method, url_pattern=url, body_fields=fields)
         if extra := self._ticked_extra():  # before a review step too: it would carry the choice on unseen
             return f"not sent: {extra!r} is ticked and the task did not ask for it; untick it, then press again"
+        if self._search_by_post(page, element, method, url):
+            step = f"search_{self.deps.ids.new_id('intent')}"
+            sent = await self._send(page, element, step, ReadRequest(method=method, url_pattern=url, body_fields=fields))
+            state.gate.clear(step)
+            return "ok, searched" if sent is not None else "not sent: the page changed"
         # "Review order" posting to a review page is a step, as the form writer takes it; a "see" or "check"
         # button is one only when nothing in its words commits to anything.
         if (words and segments and set(re.findall(r"[a-z]+", segments[-1].lower())) & _REVIEW_STEP
@@ -1318,6 +1443,17 @@ class Stepper:
         if lacking := self._lacking(capability, fields):
             return f"not sent: the text does not hold {', '.join(lacking)}; write it in full first"
         return await self._offer(page, element, request, guarded, fields, capability, total, node_id, meter)
+
+    def _search_by_post(self, page: Page, element: ElementCandidate, method: str, url: str) -> bool:
+        """A search a site sends by POST reads: from a search box, to a search address, as the agent and in
+        nobody's account, with nothing in its words that changes anything."""
+
+        d = element.descriptor
+        return (method == "POST" and getattr(page, "identity", None) is IdentityMode.AGENT
+                and (d.role == "searchbox" or re.match(r"\s*search\b", d.name or "", re.IGNORECASE) is not None)
+                and "search" in urlsplit(url).path.lower().split("/")
+                and self.deps.classifier.classify(method=method, url=url, label=d.name, role=d.role,
+                                                  declared=SideEffect.READ) is SideEffect.READ)
 
     async def _page_text(self, page: Page) -> str:
         read = getattr(page, "read_text", None)
@@ -1364,7 +1500,8 @@ class Stepper:
                 and (not missing or effect.rank >= SideEffect.SEND.rank
                      and len(unmet_actions(state.goal, [*confirmed, capability])) == len(missing)) \
                 and not (self._asked_on_each_site(url, confirmed)
-                         and (not intent.actions or len(unmet_actions(state.goal, [capability])) < len(intent.actions))):
+                         and (not intent.actions or len(unmet_actions(state.goal, [capability])) < len(intent.actions))) \
+                and not (_EVERY.search(state.goal) and re.search(r"\d", urlsplit(url).path)):
             return ("what that button does was already done, and nothing still asked needs it; never send it again. "
                     "If the task asks nothing else, reply done now")
         if (sent := state.journal.get(f"sent:step:{self._signature(method, url, fields)}")) and not sent.get("void"):
@@ -1405,7 +1542,7 @@ class Stepper:
         return list(missing) if told < 2 else []
 
     async def _send(self, page: Page, element: ElementCandidate, intent: str,
-                    guarded: GuardedRequest) -> list[CapturedRequest] | None:
+                    guarded: ExpectedRequest) -> list[CapturedRequest] | None:
         """Arm the gate for exactly this request and press again; None when the element is gone."""
 
         assert self.state.gate is not None
@@ -1535,7 +1672,8 @@ class Stepper:
         state.gate.clear(intent_id)
         asks_again = left and (await self._confirms_there(page, request.url) if guarded.method == "GET"
                                else await self._asks_to_confirm(page, request.url))
-        if left and not asks_again:
+        step_on = left and not asks_again and await self._more_to_fill(page, guarded.method, d.name or "")
+        if left and not asks_again and not step_on:
             state.journal.record(f"sent:step:{signature}", kind="sent", intent_id=intent_id, void=False,
                                  basket=site_key(request.url) if basket_step_in(effect, d.name or "", request.url) else "")
         status = next((r.status for r in reversed(replies or []) if r.status is not None), None)
@@ -1545,6 +1683,8 @@ class Stepper:
             done, detail = WriteState.FAILED, "nothing was sent"
         elif asks_again:
             done, detail = WriteState.FAILED, "that only opened a page that asks to confirm; press its button"
+        elif step_on and status is not None and 200 <= status < 400:
+            done, detail = WriteState.FAILED, "that was one step, not the end: fill in this page and go on"
         elif status is not None and 400 <= status < 500 and status not in _AMBIGUOUS:
             done, detail = WriteState.FAILED, f"the site refused it ({status})"
         elif answered_ok and (_SUCCESS.search(said) or set(_REFERENCE.findall(said)) - set(_REFERENCE.findall(excerpt))):
@@ -1577,16 +1717,41 @@ class Stepper:
 
 
     async def _asks_to_confirm(self, page: Page, url: str) -> bool:
-        """The reply to a form is a question ("are you sure?") with a button that posts to a confirm address:
-        nothing is done until that button is pressed."""
+        """The reply to a form is a question with a button that does the thing: nothing is done until that button
+        is pressed. Either "are you sure?" with a button that posts to a confirm address, or, on a reply that
+        claims no success, a question with a "Yes" button that posts under the same address."""
 
-        if not _SURE.search((await self._page_text(page))[:3000]):
+        text = (await self._page_text(page))[:3000]
+        sure = bool(_SURE.search(text))
+        asked = "?" in text and not _SUCCESS.search(text)
+        if not sure and not asked:
             return False
         here, sent = await page.url(), urlsplit(url).path
-        items = await self._listed(page, await page.snapshot())
-        return any(e.descriptor.role == "button" and e.descriptor.target
-                   and (path := urlsplit(urljoin(here, e.descriptor.target)).path) != sent and "confirm" in path
-                   for e in items)
+        parent = sent.rstrip("/").rsplit("/", 1)[0]
+        for e in await self._listed(page, await page.snapshot()):
+            if e.descriptor.role != "button" or not e.descriptor.target:
+                continue
+            path = urlsplit(urljoin(here, e.descriptor.target)).path
+            name = e.descriptor.name or ""
+            if path == sent:
+                continue
+            if sure and "confirm" in path or asked and parent and path.startswith(parent + "/") \
+                    and _YES.match(name) and not _EXTRA.search(name):
+                return True
+        return False
+
+    async def _more_to_fill(self, page: Page, method: str, name: str) -> bool:
+        """The reply to a link, or to a "Next" or "Continue" button, is the next page of a form: it claims nothing
+        done and has more to choose or type before a button."""
+
+        words = re.findall(r"[a-z]+", name.lower())
+        if method != "GET" and not (words and words[0] in _CONTINUE):
+            return False
+        if _SUCCESS.search((await self._page_text(page))[:3000]):
+            return False
+        roles = {e.descriptor.role for e in await self._listed(page, await page.snapshot())}
+        return "button" in roles and (bool(roles & {"textbox", "combobox", "radio", "checkbox", "listbox", "spinbutton"})
+                                      or _CHECK_PAGE.search((await self._page_text(page))[:3000]) is not None)
 
     async def _confirms_there(self, page: Page, url: str) -> bool:
         """A "delete" or "cancel" link that only showed a page whose own button sends the change."""

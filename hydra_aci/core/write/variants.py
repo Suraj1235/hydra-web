@@ -158,6 +158,9 @@ def _dates(goal: str, args: Mapping[str, BoundArg], quote: Quote, mismatches: li
         if match:
             shown.add(date.fromisoformat(match[1]))
     ranged = any(m.end_value for m in mentions)
+    weeks = [m for m in mentions if m.kind == "week"]
+    if weeks and len(weeks) == len(mentions):  # "that week": every date the write shows falls in a named week
+        ranged = all(any(m.value <= d <= (m.end_value or m.value) for m in weeks) for d in shown)
     if shown and not ranged and not shown <= wanted:
         mismatches.append(f"the goal says {', '.join(sorted(d.isoformat() for d in wanted))}; the prepared write "
                           f"has {', '.join(sorted(d.isoformat() for d in shown))}")

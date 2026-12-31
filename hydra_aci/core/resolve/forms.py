@@ -42,6 +42,7 @@ _DRAFTED = frozenset("message body subject comment comments description title no
 _ADDRESSED = frozenset("to recipient email subject topic".split())
 _CONTACT_DATA = frozenset("email phone tel mobile street postcode zip city address iban".split())
 _PASSED_OVER = frozenset("account accounts api submit do action new edit index".split())
+_PRICE = re.compile(r"(?i)\(?\s*(?:\b(?:CHF|EUR|USD|GBP)|[$\u20ac\u00a3])\s?\d[\d'\u2019,]*(?:\.\d{1,2})?\s*\)?")
 _GENERIC_BUTTON = frozenset("submit send save ok go apply update confirm".split())
 _NOUNS = {"order": "order", "orders": "order", "cart": "cart", "basket": "cart", "booking": "booking",
           "bookings": "booking", "reservation": "booking", "reservations": "booking", "message": "message",
@@ -409,7 +410,7 @@ def _named(spot: Spot, effect: SideEffect, walked: bool) -> tuple[str, Operation
         return "send_message", OperationVerb.SUBMIT, "message"
     noun = singular(last)
     if not visible:  # one button: the page offers one change
-        label = slug(form.button, 40)
+        label = slug(_PRICE.sub(" ", form.button), 40)  # "Pay CHF 64.60" is paying, at whatever price
         if label and set(label.split("_")) - _GENERIC_BUTTON:
             return label, OperationVerb.HOLD if "hold" in words else OperationVerb.UPDATE, \
                 hidden_ids[0] if hidden_ids else noun

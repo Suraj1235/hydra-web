@@ -25,7 +25,7 @@ from urllib.parse import urljoin, urlsplit
 from pydantic import SecretStr
 
 from ..ports import ActReport
-from ..schema import HumanStep, PageState, Verb, constants, registrable_domain
+from ..schema import ElementDescriptor, HumanStep, PageState, Verb, constants, registrable_domain
 from . import config, matching, settle
 from .frames import Frame, PageGone, PageUnresponsive
 
@@ -36,6 +36,12 @@ logger = logging.getLogger("hydra_aci.core.page")
 
 NATIVE_VALUE_TYPES = frozenset({"date", "datetime-local", "month", "week", "time", "color", "range"})
 _PAYMENT_FRAME = re.compile(r"payment|checkout|creditcard|card-?field|stripe|adyen|braintree|paypal|klarna", re.I)
+# Checks that ask whether a person is there. Hydra never answers one: no click, no key, no text (§16.8.1).
+_CHECK_FRAME = re.compile(r"recaptcha|hcaptcha|challenges\.cloudflare|turnstile|arkoselabs|funcaptcha|"
+                          r"captcha-delivery|px-captcha|geetest", re.I)
+_CHECK_NAME = re.compile(r"\b(?:i'?m|i am) not a robot\b|\bverify (?:that )?you(?: are|'re)? (?:a )?human\b|"
+                         r"\bpress (?:and|&) hold\b|captcha|characters (?:you see|shown|in the (?:image|picture))", re.I)
+_HUMAN_CHECK = "a check that asks whether a person is there is the person's to pass"
 _UNCHECK = frozenset({"false", "0", "no", "off", "unchecked", "uncheck", "deselect", "none", "unselected"})
 
 # Runs on an <iframe> element in the parent's isolated world: is the point inside it uncovered?
@@ -61,6 +67,13 @@ def is_payment_frame(page: HydraPage, frame: Frame) -> bool:
                 and _PAYMENT_FRAME.search(frame.url))
 
 
+def is_human_check(frame: Frame, element: ElementDescriptor) -> bool:
+    if frame.parent_key is not None and _CHECK_FRAME.search(frame.url):
+        return True
+    return element.role in ("checkbox", "button", "switch", "textbox", "spinbutton") \
+        and bool(_CHECK_NAME.search(element.name or ""))
+
+
 async def live(page: HydraPage, handle: str | None, target: Any = None) -> tuple[Frame, str, dict[str, Any]]:
     """The node behind ``handle``, only if it is still there and still the same element."""
 
@@ -76,6 +89,8 @@ async def live(page: HydraPage, handle: str | None, target: Any = None) -> tuple
     current = page.descriptor(frame, raw["d"]) if raw else None
     if current is None:
         raise Refused("the element was removed or re-rendered")
+    if is_human_check(frame, current):
+        raise Refused(_HUMAN_CHECK)
     # A later snapshot may have re-recorded a recycled node, so the step's own target is checked too.
     named = target is not None and (target.name or target.row_key or matching.identity_target(target))
     score = matching.similarity(target, current) if named else None
@@ -120,6 +135,8 @@ async def point_for(page: HydraPage, frame: Frame, ref: str) -> tuple[float, flo
 
 
 async def click_at(page: HydraPage, x: float, y: float) -> None:
+    if await page.call_main("humanCheckAt", x, y):
+        raise Refused(_HUMAN_CHECK)
     try:
         await asyncio.wait_for(page.pw.mouse.click(x, y, delay=config.CLICK_HOLD_MS), config.READ_TIMEOUT_S)
     except TimeoutError:

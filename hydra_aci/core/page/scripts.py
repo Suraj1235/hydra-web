@@ -1462,6 +1462,14 @@ RUNTIME_JS: Final = r"""
     rootElG.call(document).appendChild(layer);
     return true;
   }
+  function humanCheckAt(x, y) {
+    // A widget that asks whether a person is there. A submit button that only runs an invisible check is not one.
+    const el = deepFromPoint(x, y);
+    if (!el) return false;
+    if (el.tagName === 'IFRAME' && /recaptcha|hcaptcha|challenges\.cloudflare|turnstile|arkoselabs|funcaptcha|captcha-delivery|px-captcha|geetest/i.test(attr(el, 'src') || '')) return true;
+    return !!closest(el, '.g-recaptcha,.h-captcha,.cf-turnstile,[data-sitekey],.frc-captcha,.geetest_holder,[id^="px-captcha"]')
+      && !closest(el, 'button,input[type="submit"],input[type="button"],a[href]');
+  }
   function refAtPoint(x, y) {
     const el = deepFromPoint(x, y);
     if (!el) return null;
@@ -1469,7 +1477,7 @@ RUNTIME_JS: Final = r"""
   }
 
   Object.defineProperty(globalThis, '__hydra', { value: Object.freeze({
-    pixelRegion, drawBoxes, refAtPoint,
+    pixelRegion, drawBoxes, refAtPoint, humanCheckAt,
     element: elementOf, candidates, before, describeRef, render, table, components, overlays, signals, settle, mark, reveal,
     hit, deepFromPoint, short, focus, read, valueLength, setValue, selectOptions, optionList, popupOptions, calendar, scroll,
     listRows, showText, chosenState, aroundText, recordTexts, listboxOptions,

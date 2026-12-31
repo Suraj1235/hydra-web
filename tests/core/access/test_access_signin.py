@@ -240,8 +240,9 @@ async def test_a_sign_in_in_the_window_shares_nothing_with_other_pages(server: W
     assert sessions.handle_at(url) is not None and not sessions.checks.get(origin_of(url))
 
 
+@pytest.mark.parametrize("onward", [405, 409])
 @pytest.mark.asyncio
-async def test_a_sign_in_that_leads_to_a_forms_target_still_counts() -> None:
+async def test_a_sign_in_that_leads_to_a_forms_target_still_counts(onward: int) -> None:
     """"next" may name an address that takes only a POST; the session cookie says the sign-in worked."""
 
     class Members(BaseHTTPRequestHandler):
@@ -265,7 +266,7 @@ async def test_a_sign_in_that_leads_to_a_forms_target_still_counts() -> None:
             elif self.path == "/":
                 self.send(200, "<p>Welcome, Nora.</p>")
             else:
-                self.send(405, "<p>Method not allowed</p>")
+                self.send(onward, "<p>Not without its form.</p>")  # 409: a page that needs a value lost here
 
         def do_POST(self) -> None:
             self.rfile.read(int(self.headers.get("Content-Length") or 0))

@@ -224,9 +224,10 @@ class PasswordManager:
             data[password_field] = login.password.get_secret_value()
             had = {(c.name, c.value) for c in client.cookies.jar}
             done = await _get(client, origin, await client.post(action, data=data))
-            if done is not None and done.status_code in (404, 405, 410) \
+            if done is not None and done.status_code in (400, 404, 405, 409, 410, 422) \
                     and {(c.name, c.value) for c in client.cookies.jar} - had:
-                # signed in (a new session cookie), but sent on to an address that takes no GET: a form's target
+                # signed in (a new session cookie), but sent on to an address that takes no plain GET: a form's
+                # target, or a page that needs a value the return address lost
                 done = await _get(client, origin, await client.get(origin + "/"))
             if done is None or done.status_code >= 400 or _Page(done.text).sign_in_form() is not None:
                 return False

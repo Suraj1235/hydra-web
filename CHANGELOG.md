@@ -15,6 +15,35 @@ The first Hydra engine is removed, with its camouflage, stealth, fingerprinting
 and CAPTCHA-solving code. Everything runs on `hydra_aci.core`. Entries further
 down that describe the first engine are history.
 
+#### Fixed
+
+- A question about a site that refuses a plain request (HTTP 403) is read in
+  Hydra's own browser, which says what it is. A browser refused too, or a rate
+  limit, still stops the run.
+- Nothing is clicked or typed in a check that asks whether a person is there
+  (reCAPTCHA, Turnstile, hCaptcha and the like), framed or not.
+- A page's own Cloudflare browser check may send its requests, so one that
+  clears by itself can clear.
+- A search a site sends by POST, as the agent and signed in to nothing, is a
+  read and asks no one.
+- Read batches sent to a GraphQL gateway address load, so pages that need them
+  show their data.
+- A page's analytics posts stay unsent on a question and ask no one.
+- A filter the task names must be visibly applied before an answer is called
+  verified.
+- A page refused with 403 sends the step agent to look for the content elsewhere
+  on the site; rate limits are waited out.
+- Totals: dates in list answers, price times a stated count, sums across tables
+  and other figures, written dates in filters, one list named once per page.
+- "The week of 18 January" is the whole week; "Jan 12:" is a date.
+- Cards show what is charged now and a button's own price; commands are not named
+  after a price.
+- The next page of a form, a review page or a link that opens a form is a step, not
+  an unconfirmed change; a "Yes, move it" question is answered; "renew every loan"
+  renews each one.
+- A sign-in that returns to a page missing a value still counts.
+- A plan comparing a site by its address matches the name the task gives it.
+
 #### Changed
 
 - `hydra run` uses the new engine. `--core` is accepted and does nothing. A url

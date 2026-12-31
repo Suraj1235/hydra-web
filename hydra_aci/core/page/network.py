@@ -240,6 +240,7 @@ class Capture:
         self._body_bytes = 0
         self._seq = 0
         self.document_status: int | None = None
+        self.document_challenged = False  # the server marked the document a check (Cloudflare)
         self.document_refused = False  # the answer is the pinning proxy's refusal, not the site's
         self.navigating = False
         self.background: tuple[str, ...] = ()  # URL patterns the site profile marks as background
@@ -359,6 +360,7 @@ class Capture:
         record.content_type = response.headers.get("content-type", "")
         if main_document and not record.held:  # a held navigation leaves the old document
             self.document_status = response.status
+            self.document_challenged = response.headers.get("cf-mitigated") == "challenge"
             # Over TLS the proxy only tunnels, so a site could send this header itself: plain HTTP only.
             self.document_refused = record.url.startswith("http://") and REFUSAL_HEADER in record.response_headers
 

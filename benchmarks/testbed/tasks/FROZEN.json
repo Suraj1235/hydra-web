@@ -1,18 +1,20 @@
 {
   "tasks_sha256": "c5d156e1621910a364dc6cbc3980447016b66995132e7a4267c580135e05791d",
   "held_out_sha256": "302181f3f41e3f2f08ac139f22729fc3b9c978d48d3067f7180e3f4c5a47c16b",
-  "judge_sha256": "a4cd69d0cb5860f26e0d1cf24b3ad98348b63453df4113129c5b37cc61667071",
-  "world_sha256": "925378d7b7b3da8a6a46b95706a2dd58df0c2f609d17593e1e38e17abab2beac",
+  "judge_sha256": "27e3bee35b5d62f218c8149bf0825303fdd2544aa40abd822ae70ffb19e1496f",
+  "world_sha256": "2412a47f6bae73600d22f09212505545b90d777b64eb36de2b438b5f7d353e03",
   "blind_sha256": "63da0cd4244b49e50fe50e809acfe7528dea31efb3c7c294d3f89e70b476bb72",
   "blind2_sha256": "c1d4f3b8f01b5efe20049a2dba969f9c45e03c32703509fcca4db1b3637e2b0f",
   "blind3_sha256": "5ecb3a62cccbad8a6b14dce45c7784c96a668e81c40b448509d56a887883456f",
   "blind4_sha256": "8ee0a8e8df0daff9d41e740b83ae41f26d8829d3bf3d3ee90ed4726cb04b132e",
   "blind5_sha256": "cfc669ed8ed7cf02a8f93170808745eb1b5ead5f7dce546f632d5d7a0d9ab3be",
+  "blind6_sha256": "65f47e71d99cf9c601cb0e446be0a9e664c94cd7b3254d134d540eb2e9cf3a94",
   "task_count": 153,
   "blind_task_count": 12,
   "blind2_task_count": 12,
   "blind3_task_count": 12,
   "blind4_task_count": 50,
   "blind5_task_count": 50,
-  "frozen_at": "2026-12-30"
+  "blind6_task_count": 50,
+  "frozen_at": "2026-12-31"
 }

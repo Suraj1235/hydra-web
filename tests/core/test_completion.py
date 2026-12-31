@@ -45,6 +45,15 @@ def test_every_asked_action_needs_its_own_write() -> None:
     assert unmet_actions(goal, [phone, phone, renew, note]) == []
 
 
+def test_one_press_that_names_two_asked_acts_does_both() -> None:
+    goal = "Reserve the trailer (pay the deposit) and buy one adult ticket for the boat."
+    reserve = Write("pay_deposit_and_reserve", SideEffect.FINANCIAL, "day")
+    ticket = Write("pay_with_visa", SideEffect.FINANCIAL, "sailing")
+    assert unmet_actions(goal, [reserve, ticket]) == []
+    assert unmet_actions(goal, [reserve]) == ["the goal asks to buy, but no such action was confirmed"]
+    assert unmet_actions("Book a room and pay the deposit.", [Write("book_room", SideEffect.FINANCIAL)])
+
+
 def test_a_write_of_another_verb_is_not_the_asked_act() -> None:
     reserve = Write("update_reserve", SideEffect.REVERSIBLE, "id", "email")
     assert unmet_actions("Please enrol me in the French B1 course.", [reserve])

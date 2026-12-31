@@ -194,12 +194,12 @@ def _patterns(langs: frozenset[str]) -> dict[str, re.Pattern[str]]:
             rf"(?P<d2>\d{{1,2}})(?:st|nd|rd|th|\.)?\s+(?:of\s+|de\s+)?(?P<m>{month}){end}{year}"),
         "range_mdy": re.compile(
             rf"{b}(?P<m>{month})\.?\s+(?P<d1>\d{{1,2}})(?:st|nd|rd|th)?\s*(?:-|–|—|~|to|until|through)\s*"
-            rf"(?P<d2>\d{{1,2}})(?:st|nd|rd|th)?(?![\d:])(?![a-z]){year}"),
+            rf"(?P<d2>\d{{1,2}})(?:st|nd|rd|th)?(?!\d|:\d)(?![a-z]){year}"),
         "range_cjk": re.compile(
             r"(?:(?P<y>\d{4})年)?(?P<m1>\d{1,2})月(?P<d1>\d{1,2})[日号號]\s*(?:から|到|至|-|–|~|〜)\s*"
             r"(?:(?P<m2>\d{1,2})月)?(?P<d2>\d{1,2})[日号號]"),
         "dmy": re.compile(rf"{b}{day}\s*(?:of\s+|de\s+|del\s+)?(?P<m>{month})\.?{end}{year}"),
-        "mdy": re.compile(rf"{b}(?P<m>{month})\.?\s+(?:the\s+)?{day}(?![\d:])(?![a-z]){year}"),
+        "mdy": re.compile(rf"{b}(?P<m>{month})\.?\s+(?:the\s+)?{day}(?!\d|:\d)(?![a-z]){year}"),
         "cjk": re.compile(r"(?:(?P<y>\d{4})年)?(?P<m>\d{1,2})月(?P<d>\d{1,2})[日号號]"),
         "hangul": re.compile(r"(?:(?P<y>\d{4})년\s*)?(?P<m>\d{1,2})월\s*(?P<d>\d{1,2})일"),
         "iso": re.compile(r"(?<![\d\w-])(?P<y>20\d{2})([-/])(?P<m>\d{1,2})\2(?P<d>\d{1,2})(?![\d-])"),
@@ -311,6 +311,8 @@ _POSTFIX_ROLES: tuple[tuple[str, str], ...] = (
 _POSTFIX = tuple((role, re.compile(rf"^\s*(?:{pattern})")) for role, pattern in _POSTFIX_ROLES)
 _CLAUSE = re.compile(r"[.;!?。！？]")
 _LODGING = re.compile(r"(?<![a-z])(?:hotel|room|stay|apartment|hostel|nights?|check ?in|accommodation|bnb|inn)(?![a-z])")
+# "the week of 18 January", "the week starting Monday 25 January": the whole week, not the one day.
+_WEEK_OF = re.compile(r"(?<![a-z])week\s+(?P<how>of|starting|commencing|beginning)\s+(?:on\s+)?(?:the\s+)?$")
 _PAST = re.compile(r"(?<![a-z])(?:did|was|were|spent|paid|ordered|received|sent|bought|charged|history|previous|"
                    r"ago|been)(?![a-z])|था|थी|थे|गया|गई|हुआ|मिला|भेजा|पिछल|昨|先月|先週|しました|でした|了|过")
 
@@ -661,13 +663,18 @@ def find_dates(goal: str, today: date) -> list[DateMention]:
             if shifted is not None:
                 value = shifted
                 start = max(0, item.start - 24) + offset.start()
+        kind = item.kind
+        if end_value is None and (week := _WEEK_OF.search(text[max(0, start - 40):start])):
+            if week["how"] == "of":
+                value -= timedelta(days=value.weekday())
+            end_value, kind = value + timedelta(days=6), "week"
         a, b = offsets[start], offsets[item.end - 1] + 1
         role = _role(text, start, previous_end, item.end, langs)
         if item.kind == "explicit" and not item.has_year and value > today and end_value is None and \
                 (role == "since" or (past and _PAST.search(_CLAUSE.split(text[:item.start])[-1]))):
             value = _latest_occurrence(value.month, value.day, today) or value
         out.append(DateMention(value=value, start=a, end=b, text=goal[a:b].strip(), role=role, end_value=end_value,
-                               ambiguous=ambiguous, kind=item.kind))
+                               ambiguous=ambiguous, kind=kind))
         previous = end_value or value
         previous_end = item.end
     return _pair_ranges(goal, out)

@@ -22,12 +22,12 @@ from ..ports import BoundArg, EventType, PlanPreview, RunOptions
 from ..schema import (FormBinding, Budget, BudgetExhaustedError, Caller, Capability, Constraint, DoneOp, ExpiredPause,
                       CauseKind, FreshnessStatus, RunStatus, StatusCause,
                       DescriptorState, GrantRefused, IdentityMode, KernelUnit, Loop, NodeStatus, ObserveOp, PauseCard,
-                      PauseReason, SiteProfile, Source, WallKind,
+                      PageState, PauseReason, SiteProfile, Source, WallKind,
                       PauseState, PlanProgram, RunResult, SourcePolicy, TaskRecord, TaskState, TimedValue, VarRef,
                       Verdict, constants, site_key)
 from .actlane import ActLane
 from .ask import answer_for, open_card
-from .context import RUN_KEY, approve, emit, origins_of
+from .context import RUN_KEY, approve, emit, identity_of, origins_of, page_for
 from .finish import Finisher
 from .interfaces import Meter, MeterProvider, SpineConfig, SpineDeps, StallCounts
 from .journal import Journal
@@ -308,15 +308,33 @@ class Spine:
             return False
         web, walls = await glance(state.target)
         refused = next((w for w in walls if w.kind in (WallKind.REFUSAL, WallKind.RATE_LIMIT)), None)
+        why = "a question about a new site: looking at its pages"
         if refused is not None:
-            raise Unreachable(refused.evolve(honest_route=False))
-        if not web or any(w.kind is WallKind.INTERACTIVE_CHECK for w in walls):
+            # §14.8: a refusal is answered with another route, not another face: Hydra's own browser, which says
+            # what it is. A rate limit means come back later, and a browser refused too is the answer.
+            if refused.kind is not WallKind.REFUSAL or not await self._browser_is_served(state):
+                raise Unreachable(refused.evolve(honest_route=False))
+            why = "the site refused a plain request: reading its pages in Hydra's browser"
+        elif not web or any(w.kind is WallKind.INTERACTIVE_CHECK for w in walls):
             return False
         state.loop, state.value_seeking = Loop.NEGOTIATE, True
-        await emit(self.deps, state, EventType.LOOP_CHOSEN, "a question about a new site: looking at its pages",
-                   loop=state.loop.value)
+        await emit(self.deps, state, EventType.LOOP_CHOSEN, why, loop=state.loop.value)
         await emit(self.deps, state, EventType.RUN_STARTED, goal=state.goal)
         return True
+
+    async def _browser_is_served(self, state: RunState) -> bool:
+        """Whether the browser is given the page itself where a plain request was refused."""
+
+        assert state.site is not None
+        try:
+            page = await page_for(self.deps, state, state.site, identity_of(state, None))
+            if page is None:
+                return False
+            report = await page.settle()
+        except Exception as error:  # a browser that cannot open it changes nothing: the refusal stands
+            logger.info("the browser could not open %s either: %s", state.site, type(error).__name__)
+            return False
+        return report.state not in (PageState.WALL, PageState.LOGIN, PageState.ERROR)
 
     async def _known(self, state: RunState, site: str) -> list[Capability]:
         """A site's stored commands. Those a fresh profile found stay usable in this run."""

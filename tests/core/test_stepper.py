@@ -32,6 +32,8 @@ from hydra_aci.core.page.host import ChromiumHost
 from hydra_aci.core.page.page import HydraPage
 from hydra_aci.core.ports import PauseReply, RunOptions
 from hydra_aci.core.replay import compares, place, places, shape, taken
+from hydra_aci.core.resolve.forms import _PRICE, lines_of, post_forms
+from hydra_aci.core.resolve.htmlpage import main_area, parse_html, slug
 from hydra_aci.core.safety.effects import classify
 from hydra_aci.core.safety.vault import Vault
 from hydra_aci.core.schema import (Decision, IdentityMode, PauseAnswer, PauseReason, PauseRecord, RunStatus, SideEffect,
@@ -39,10 +41,11 @@ from hydra_aci.core.schema import (Decision, IdentityMode, PauseAnswer, PauseRea
 from hydra_aci.core.spine.journal import Journal
 from hydra_aci.core.spine.unit_price import asked_amounts, per_unit
 from hydra_aci.core.write.quote import find_total
+from hydra_aci.core.write.forms import FormDriver
 from hydra_aci.core.stepper import (Stepper, _short, amount_total, basket_add, button_total, basket_line, basket_step_in, card_total, checked_value, compact,
                                      computed_value, unit_total,
                                      consent_button, invented, lines_with, numbers_in,
-                                     repeats, same_reading)
+                                     repeats, same_reading, stated_counts)
 from hydra_aci.core.surfaces.answer import typed_answer
 from hydra_aci.core.surfaces.signin import Login, PasswordManager
 from hydra_aci.core.truth.kinds import as_date, as_time, field_kind_of
@@ -58,6 +61,7 @@ class Desk(BaseHTTPRequestHandler):
     posts: list[dict[str, str]] = []
     elsewhere = "http://127.0.0.1:9/"  # a site the task never names; a test sets the collector's address
     basket: list[str] = []
+    asked = 0
     names_items = True  # does the basket page name what it holds?
     order_reply = "<p>Thank you, your order SH-1042 was placed.</p>"
 
@@ -114,6 +118,48 @@ class Desk(BaseHTTPRequestHandler):
         elif self.path.startswith("/bar"):
             self.page("<div style='position:fixed;top:0;left:0;width:100%;height:100%;background:#eee'>Menu</div>"
                       "<a href='/tickets'>Price list</a>")
+        elif self.path == "/loans":
+            self.page("<h1>Loans</h1>" + "".join(
+                f"<p>Loan L-{n}: {what}</p><form method='post' action='/loans/L-{n}/renew'><button>Renew</button></form>"
+                for n, what in ((71, "drill"), (95, "ladder"))))
+        elif self.path == "/course":
+            self.page("<h1>Ukulele</h1><form method='post' action='/course/details'><label>Pupil "
+                      "<input name='pupil'></label> <button>Next</button></form>")
+        elif self.path == "/visit":
+            self.page("<h1>Your visit</h1><p>Tue 12 January 10:00</p><form method='post' action='/visit/move'>"
+                      "<button>Move to Thursday</button></form>")
+        elif self.path == "/limited":
+            self.page("<h1>Fares</h1><button onclick=\"fetch('/limited/fares').then(async r => { if (r.ok) "
+                      "document.getElementById('out').textContent = await r.text() })\">Search fares</button>"
+                      "<p id=out></p>")
+        elif self.path == "/limited/fares":
+            Desk.asked += 1
+            data = b"Cheapest fare: CHF 79.00" if Desk.asked > 1 else b"slow down"
+            self.send_response(200 if Desk.asked > 1 else 429)
+            self.send_header("Content-Type", "text/plain")
+            self.send_header("Retry-After", "1")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+        elif self.path == "/news":
+            self.page("<h1>News</h1><a href='/news/solar'>Solar output hits record</a> <a href='/news/feed'>RSS feed</a>")
+        elif self.path == "/news/solar":
+            data = b"<!doctype html><title>Access denied</title><h1>403 Forbidden</h1><p>Not in your region.</p>"
+            self.send_response(403)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+        elif self.path == "/news/feed":
+            self.page("<h1>Feed</h1><p>Solar generation rose 34.2 percent.</p>")
+        elif self.path.startswith("/courses"):
+            self.page("<h1>Courses</h1><button onclick=\"fetch('/api/gate/eval', {method: 'POST', headers: "
+                      "{'Content-Type': 'application/json'}, body: JSON.stringify({events: [{eventName: 'seen'}]})});"
+                      "document.getElementById('out').textContent='Beginner: Printing in 3D'\">Level</button>"
+                      "<p id=out></p>")
+        elif self.path.startswith("/catalogue"):
+            self.page("<h1>Catalogue</h1><form method='post' action='/search'>"
+                      "<input type='search' name='q' aria-label='Search the shop'></form>")
         elif self.path.startswith("/find"):
             self.page("<h1>Find a ticket</h1><form method='get' action='/found'><input name='q' aria-label='Ticket'>"
                       "<button onclick=\"fetch('/bot-check', {method: 'POST', body: 'proof=1'})\">Search</button></form>")
@@ -188,6 +234,9 @@ class Desk(BaseHTTPRequestHandler):
         if self.path == "/order":
             self.page(Desk.order_reply)
             return
+        if self.path == "/search":
+            self.page("<h1>Results</h1><p>Seed potatoes, 2 kg bag: CHF 9.00</p>")
+            return
         if self.path == "/box/book":
             self.page("Thank you, the room is booked: BK-7012.")
             return
@@ -195,6 +244,29 @@ class Desk(BaseHTTPRequestHandler):
             self.page("<h1>Before you go</h1><p>Are you sure? Members save.</p>"
                       "<form method='post' action='/newsletter/keep'><button>Keep my savings</button></form>"
                       "<form method='post' action='/newsletter/confirm'><button>Yes, unsubscribe me</button></form>")
+            return
+        if self.path.startswith("/loans/"):
+            self.page("<p role='status'>The loan was renewed.</p>")
+            return
+        if self.path == "/course/details":
+            self.page("<h1>Lessons</h1><form method='post' action='/course/check'><label>Level "
+                      "<select name='level'><option>New</option><option>Some</option></select></label> "
+                      "<button>Next</button></form>")
+            return
+        if self.path == "/course/check":
+            self.page("<h1>Enrol: check and send</h1><p>Step 3 of 3. Course TL-102. We send the invoice later.</p>"
+                      "<form method='post' action='/course/enrol'><button>Enrol (binding)</button></form>")
+            return
+        if self.path == "/course/enrol":
+            self.page("<p role='status'>You are enrolled.</p>")
+            return
+        if self.path == "/visit/move":
+            self.page("<h1>Move appointment</h1><p>Move from Tue 12 January 10:00 to Thu 14 January 09:00?</p>"
+                      "<form method='post' action='/visit/APT-1/move'><button>Yes, move it</button></form>"
+                      "<form method='post' action='/visit/move-none'><button>Keep it</button></form>")
+            return
+        if self.path == "/visit/APT-1/move":
+            self.page("<p role='status'>Your appointment was moved to Thu 14 January 09:00.</p>")
             return
         if self.path == "/newsletter/confirm":
             self.page("<p role='status'>You are now unsubscribed.</p>")
@@ -214,7 +286,7 @@ class Desk(BaseHTTPRequestHandler):
 
 @pytest.fixture
 def desk() -> Iterator[str]:
-    Desk.posts, Desk.basket, Desk.names_items = [], [], True
+    Desk.posts, Desk.basket, Desk.names_items, Desk.asked = [], [], True, 0
     Desk.order_reply = "<p>Thank you, your order SH-1042 was placed.</p>"
     server = ThreadingHTTPServer(("127.0.0.1", 0), Desk)
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -671,6 +743,52 @@ def test_a_hand_sum_of_rows_is_taken_only_when_it_holds_the_whole_column() -> No
         assert listed.hand_sum_of_rows(wrong), wrong
     for other in ("7 * 12", "7 + 2.50", "10 - 7", "10 * 100 / 40"):
         assert not listed.hand_sum_of_rows(other), other
+    counts = stated_counts("Two nights for 3 adults from 4 January 2027")
+    assert counts == {2, 3}
+    assert not listed.hand_sum_of_rows("10 * 2", counts)  # two nights at CHF 10, however many rows say 10
+    for wrong in ("10 * 2 + 7", "10 * 4", "10 + 10"):
+        assert listed.hand_sum_of_rows(wrong, counts), wrong
+
+
+def test_a_total_over_two_tables_adds_each_list_once() -> None:
+    listed = _listing([("2026-01-01", "Internet", "CHF 49.00"), ("2025-12-01", "Internet", "CHF 49.00")])
+    listed.see("http://y.test/topups", "Day | Value\n2026-03-05 | CHF 20.00\n2026-07-01 | CHF 10.50", [], [], False)
+    year = [{"sum": "Amount", "where": {"Date": "2026"}}, {"sum": "Value", "where": {"Day": "2026"}}]
+    value, how, why = listed.total(year)
+    assert (value, why) == (79.5, ""), why
+    assert how.startswith("sum of Amount where Date=2026 over 1 rows + sum of Value")
+    assert listed.total([year[0], {"sum": "Amount"}])[2] == "the same rows are counted twice; give each row once"
+    assert listed.total([year[0], "CHF 20"])[0] is None
+
+
+def test_the_same_columns_on_two_pages_are_told_apart_by_page() -> None:
+    listed = _listing([("2026-01-01", "Fee", "CHF 10.00")])
+    listed.see("http://y.test/owed", "Date | Type | Amount\n2026-02-01 | Fee | CHF 4.00", [], [], False)
+    value, _, why = listed.total({"sum": "Amount"})
+    assert value is None and 'add "page": one of' in why and "y.test/owed" in why, why
+    assert listed.total({"sum": "Amount", "page": "http://y.test/owed"})[0] == 4
+    assert listed.total({"sum": "Amount", "page": "/owed"})[0] == 4
+    assert listed.total([{"sum": "Amount", "page": "x.test"}, {"sum": "Amount", "page": "y.test"}])[0] == 14
+    assert "the tables have: Date | Type | Amount" in listed.total({"sum": "kWh"})[2]
+
+
+def test_a_period_matches_dates_however_the_table_writes_them() -> None:
+    listed = _listing([("05.12.2026", "Single", "CHF 4.40"), ("28.11.2026", "Single", "CHF 4.40"),
+                       ("17 December 2026", "Single", "CHF 6.80")])
+    assert listed.total({"sum": "Amount", "where": {"Date": "2026-12"}})[0] == 11.2
+    assert listed.total({"sum": "Amount", "where": {"Date": [">=2026-12-01", "<=2026-12-31"]}})[0] == 11.2
+    twice = [{"sum": "Amount", "page": "x.test/p"}, {"sum": "Amount", "where": {"page": "x.test/p"}}]
+    assert listed.total(twice)[0] == 15.6  # the same rows named twice are added once
+
+
+def test_a_total_may_add_a_table_and_figures_in_no_table() -> None:
+    listed = _listing([("2026-01-01", "Internet", "CHF 49.00"), ("2026-02-01", "Internet", "CHF 49.00")])
+    stepper = SimpleNamespace(listed=listed, state=SimpleNamespace(goal="What did internet and mobile cost?"))
+    seen = "2026-03-05: Top-up of CHF 20.00\n2026-07-01: Top-up of CHF 10.50"
+    add = [{"sum": "Amount"}, "20 + 10.50"]
+    assert Stepper._added(stepper, add, seen)[::2] == (128.5, "")  # type: ignore[arg-type]
+    for wrong in ([{"sum": "Amount"}, "49 + 49"], [{"sum": "Amount"}, "20 + 11"], [{"sum": "Amount"}, 20], []):
+        assert Stepper._added(stepper, wrong, seen)[0] is None, wrong  # type: ignore[arg-type]
 
 
 def test_a_row_total_reads_amounts_either_way_and_refuses_what_it_cannot_tell() -> None:
@@ -720,6 +838,10 @@ def test_an_answer_holds_only_what_was_seen_or_computed_from_it() -> None:
     assert checked_value("at", "time", "08:30", None, seen, TODAY) == ("08:30", "")
     assert checked_value("option", "string", "Trailer load", None, seen, TODAY)[0] is None
     assert computed_value("__import__('os')", {1.0}) is None
+    listed = [{"title": "Big bag", "date": "2027-01-06", "at": "8:30"}]  # as written another way on the page
+    assert checked_value("pickups", "array", listed, None, seen, TODAY) == (listed, "")
+    for wrong in ({"date": "2027-01-07"}, {"at": "09:30"}):
+        assert checked_value("pickups", "array", [{"title": "Big bag", **wrong}], None, seen, TODAY)[0] is None
     assert invented("079 123 45 67", "call 044 555 12 90") and not invented("044 555 12 90", "call 044-555-12-90")
     assert invented("x@y.example", "no address here") and not invented("2027-01-06", "")
 
@@ -943,6 +1065,44 @@ async def test_a_reply_that_asks_are_you_sure_is_not_the_change(desk: str, tmp_p
     assert [c.card.title.split(" on ")[0] for c in person.cards] == ["Unsubscribe", "Yes, unsubscribe me"], \
         [c.detail for c in result.causes]
     assert result.status is RunStatus.VERIFIED, [c.detail for c in result.causes]
+
+
+@pytest.mark.asyncio
+async def test_a_question_with_a_yes_button_is_answered_to_make_the_change(desk: str, tmp_path: Path) -> None:
+    person = Person()
+    provider = model(lambda p: "this is no program",
+                     [click("Move to Thursday"), click("Yes, move it"), done({"moved": True})])
+    result = await run(desk + "visit", tmp_path / "s.db", provider,
+                       f"Move my visit to Thursday 14 January. ({desk}visit)", (), person=person)
+    assert [c.card.title.split(" on ")[0] for c in person.cards] == ["Move to Thursday", "Yes, move it"], \
+        [c.detail for c in result.causes]
+    assert result.status is RunStatus.VERIFIED, [c.detail for c in result.causes]
+
+
+@pytest.mark.asyncio
+async def test_the_next_page_of_a_form_is_not_an_unconfirmed_change(desk: str, tmp_path: Path) -> None:
+    person = Person()
+    provider = model(lambda p: "this is no program",
+                     [type_("Pupil", "Nora Keller"), click("Next"), click("Next"), click("Enrol (binding)"),
+                      done({"enrolled": True})])
+    result = await run(desk + "course", tmp_path / "s.db", provider,
+                       f"Enrol Nora Keller in the course, level New. ({desk}course)", (), person=person)
+    assert [p.get("pupil") or p.get("level") for p in Desk.posts] == ["Nora Keller", "New", None], Desk.posts
+    assert result.status is RunStatus.VERIFIED, [c.detail for c in result.causes]
+
+
+@pytest.mark.asyncio
+async def test_every_record_asked_for_gets_its_own_change(desk: str, tmp_path: Path) -> None:
+    def renew(which: int) -> Callable[[Prompt], dict[str, Any]]:
+        return lambda p: {"action": "click",
+                          "index": int(re.findall(r'\[(\d+)\] button "Renew"', p.variable)[which])}
+
+    person = Person()
+    provider = model(lambda p: "this is no program",
+                     [renew(0), lambda p: {"action": "goto", "url": "/loans"}, renew(-1), done({"renewed": 2})])
+    await run(desk + "loans", tmp_path / "s.db", provider, f"Renew every loan of mine. ({desk}loans)", (),
+              person=person)
+    assert len(person.cards) == 2 and len(Desk.posts) == 2, [c.card.title for c in person.cards]
 
 
 @pytest.mark.asyncio
@@ -1217,6 +1377,113 @@ async def test_a_change_on_a_new_site_still_discovers_it_first(desk: str, tmp_pa
     assert [p for p in provider.prompts if p.kind is CallKind.PLAN]
 
 
+class Picky(BaseHTTPRequestHandler):
+    """Refuses some visitors: ``refuses`` says which, by the name each one gives."""
+
+    refuses: Callable[[str], int] = staticmethod(lambda agent: 403)
+    agents: list[str] = []
+
+    def log_message(self, *args: Any) -> None:
+        pass
+
+    def do_GET(self) -> None:
+        agent = self.headers.get("User-Agent", "")
+        Picky.agents.append(agent)
+        status = type(self).refuses(agent)
+        body = ("<h1>Price list</h1><p>Lamp repair: CHF 7.50.</p>" if status == 200
+                else "<h1>No automated visitors</h1>")
+        data = f"<!doctype html><title>Shop</title><main>{body}</main>".encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+
+@pytest.fixture
+def picky() -> Iterator[str]:
+    Picky.agents = []
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Picky)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_address[1]}/"
+    server.shutdown()
+
+
+@pytest.mark.asyncio
+async def test_a_refused_plain_request_is_answered_from_the_browser(picky: str, tmp_path: Path) -> None:
+    """§14.8: another route, not another face. The browser says what it is, and no request claims otherwise."""
+
+    Picky.refuses = staticmethod(lambda agent: 403 if agent.startswith("Hydra/") else 200)
+    provider = model(lambda p: "no plan is asked for", [done({"answer": "CHF 7.50"})])
+    provider.reads_pages_first = True
+    result = await run(picky, tmp_path / "s.db", provider, f"What does the lamp repair cost? ({picky})")
+    assert result.status is RunStatus.VERIFIED, [c.detail for c in result.causes]
+    browsers = [a for a in Picky.agents if not a.startswith("Hydra/")]
+    assert browsers and all("HeadlessChrome" in a for a in browsers), Picky.agents
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("status", "browser_tries"), [(403, True), (429, False)])
+async def test_a_site_that_refuses_the_browser_too_or_says_later_stays_blocked(
+        picky: str, tmp_path: Path, status: int, browser_tries: bool) -> None:
+    Picky.refuses = staticmethod(lambda agent: status)
+    provider = model(lambda p: "no plan is asked for", [done({"answer": "CHF 7.50"})])
+    provider.reads_pages_first = True
+    result = await run(picky, tmp_path / "s.db", provider, f"What does the lamp repair cost? ({picky})")
+    assert result.status is RunStatus.BLOCKED, (result.status, [c.detail for c in result.causes])
+    assert [p for p in provider.prompts if p.kind is CallKind.STEP] == []
+    assert any(not a.startswith("Hydra/") for a in Picky.agents) is browser_tries, Picky.agents
+
+
+@pytest.mark.asyncio
+async def test_a_search_sent_by_post_is_a_read_and_asks_no_one(desk: str, tmp_path: Path) -> None:
+    person = Person(Decision.DECLINE)
+
+    def search(prompt: Prompt) -> dict[str, Any]:
+        return {"action": "type", "index": index(prompt, "Search the shop"), "text": "potatoes", "submit": True}
+
+    provider = model(lambda p: "no plan is asked for", [search, done({"answer": "CHF 9.00"})])
+    provider.reads_pages_first = True
+    result = await run(desk + "catalogue", tmp_path / "s.db", provider,
+                       f"What do the potatoes cost? ({desk}catalogue)", person=person)
+    assert result.status is RunStatus.VERIFIED, [c.detail for c in result.causes]
+    assert person.cards == [] and Desk.posts == [{"q": "potatoes"}]
+
+
+@pytest.mark.asyncio
+async def test_a_pages_analytics_stay_unsent_and_ask_no_one(desk: str, tmp_path: Path) -> None:
+    person = Person(Decision.APPROVE)
+    provider = model(lambda p: "no plan is asked for", [click("Level"), done({"answer": "Printing in 3D"})])
+    provider.reads_pages_first = True
+    result = await run(desk + "courses", tmp_path / "s.db", provider,
+                       f"Which beginner course is there? ({desk}courses)", person=person)
+    assert result.status is RunStatus.VERIFIED, [c.detail for c in result.causes]
+    assert person.cards == [] and Desk.posts == []
+
+
+@pytest.mark.asyncio
+async def test_a_refused_page_is_looked_for_elsewhere_on_the_site(desk: str, tmp_path: Path) -> None:
+    provider = model(lambda p: "no plan is asked for",
+                     [click("Solar output hits record"), click("RSS feed"), done({"answer": "34.2 percent"})])
+    provider.reads_pages_first = True
+    result = await run(desk + "news", tmp_path / "s.db", provider,
+                       f"By what percentage did solar generation rise? ({desk}news)")
+    assert result.status is RunStatus.VERIFIED, [c.detail for c in result.causes]
+    steps = [p.variable for p in provider.prompts if p.kind is CallKind.STEP]
+    assert "was refused (HTTP 403)" in steps[1] and '"RSS feed"' in steps[1], steps[1]
+
+
+@pytest.mark.asyncio
+async def test_a_rate_limit_is_waited_out_and_said(desk: str, tmp_path: Path) -> None:
+    provider = model(lambda p: "no plan is asked for",
+                     [click("Search fares"), click("Search fares"), done({"answer": "CHF 79.00"})])
+    provider.reads_pages_first = True
+    result = await run(desk + "limited", tmp_path / "s.db", provider, f"What is the cheapest fare? ({desk}limited)")
+    assert result.status is RunStatus.VERIFIED, [c.detail for c in result.causes]
+    steps = [p.variable for p in provider.prompts if p.kind is CallKind.STEP]
+    assert "answered 429" in steps[1] and Desk.asked == 2, steps[1]
+
+
 @pytest.mark.asyncio
 async def test_a_long_page_is_searched_and_read_past_what_one_look_shows(desk: str, tmp_path: Path) -> None:
     provider = model(lambda p: "this is no program", [
@@ -1372,3 +1639,27 @@ def test_a_consent_button_is_one_of_a_banner_and_lines_are_found_by_their_words(
     text = "Alpha\nbeta price 4\ngamma\ndelta\nepsilon\nzeta"
     assert lines_with(text, "price") == "Alpha\nbeta price 4\ngamma\ndelta"
     assert lines_with(text, "nothing") == ""
+
+
+@pytest.mark.parametrize(("label", "price"), [
+    ("Renew for 7 days (CHF 2.50)", (2.5, "CHF")), ("Change room and pay CHF 76.00", (76.0, "CHF")),
+    ("Renew (CHF 2.50) later", None), ("Book a CHF 2.50 lane", None)])
+def test_a_price_in_brackets_at_the_end_of_a_button_is_what_it_pays(label: str, price: tuple[float, str] | None) -> None:
+    assert button_total(label, "Renewal CHF 2.50 per week. New total CHF 76.00") == price
+
+
+def test_the_card_shows_what_is_charged_now() -> None:
+    page = ("Refundable deposit, charged now to Visa ending 4242: CHF 30.00. The daily fee of CHF 5.00 is paid "
+            "at pickup.\nTotal of fees: CHF 50.00")
+    assert card_total(page, {}, False) == (30.0, "CHF")
+    assert card_total("Total: CHF 50.00", {}, False) == (50.0, "CHF")
+
+
+def test_a_one_button_payment_shows_its_price_and_is_not_named_after_it() -> None:
+    page = parse_html("<h1>Invoice 7</h1><table><tr><th>Amount</th><td>CHF 64.60</td></tr></table>"
+                      "<form method='post' action='/invoices/7/pay'><input type='hidden' name='csrf' value='x'>"
+                      "<button>Pay CHF 64.60 with Visa ending 4242</button></form>")
+    [form] = post_forms(page, "http://clinic.test/invoices/7")
+    shown = lines_of(main_area(page))
+    assert FormDriver._price(form, [("csrf", "x")], shown) == (64.6, "CHF")
+    assert slug(_PRICE.sub(" ", form.button), 40) == "pay_with_visa_ending_4242"

@@ -257,3 +257,20 @@ def test_the_port_check_reports_what_compile_would_change(catalogue: list[Capabi
     compiled = compiler.compile(text, shortlist=catalogue, inputs=inputs)
     assert compiled.ok
     assert compiler.check(compiled.program, shortlist=catalogue, inputs=inputs, asked_by=Caller()) == []
+
+
+def test_a_site_compared_by_its_address_means_the_name_the_goal_gives_it(catalogue: list[Capability]) -> None:
+    """A row's site holds "Northwind Goods", so a plan comparing it with the address would never match."""
+
+    goal = ("Which of Northwind Goods (http://127.0.0.3:4001/) and Daily Pantry (http://127.0.0.4:4002/) sells "
+            "olive oil cheaper?")
+    checked = compile_plan(catalogue, goal, '''
+a = call shop.search_products(query="olive oil")
+b = call shop.search_products(query="olive oil")
+best = observe a, b : Product "cheaper olive oil"
+if best.site == "http://127.0.0.3:4001/":
+    done answer="Northwind: {best.price}"
+done answer="Daily Pantry: {best.price}"''')
+    assert checked.ok, checked.findings
+    [condition] = [op.cond for _, op in checked.program.walk() if isinstance(op, IfOp)]
+    assert condition.right == LiteralValue(value="Northwind Goods", policy=SourcePolicy.GOAL), condition

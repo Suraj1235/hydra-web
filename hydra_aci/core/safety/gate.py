@@ -232,9 +232,23 @@ def _is_graphql_path(url: Url) -> bool:
     return any(s.lower() in ("graphql", "gql", "graphql.json") for s in url.path.split("/"))
 
 
+# "graphql-gateway", "api-graphql": a POST there passes only when its body is a readable GraphQL query.
+_GRAPHQL_SEGMENT = re.compile(r"(?:[a-z0-9]+[-_])?(?:graphql|gql)(?:[-_.][a-z0-9]+)?", re.I)
+
+
 def _mutates(document: Any) -> bool:
     operations = graphql_operations(document) if isinstance(document, str) else None
     return operations is not None and any(kind != "query" for kind, _ in operations)
+
+
+def _browser_check(url: Url, headers: Mapping[str, str]) -> bool:
+    """Cloudflare's check, which a page runs on itself before it is shown: waiting it out (§16.8.1) needs its
+    POSTs. Only the page's own, to the reserved ``/cdn-cgi/challenge-platform/`` path, changing nothing of the
+    person's."""
+
+    parts = url.path.split("/")
+    return parts[:3] == ["", "cdn-cgi", "challenge-platform"] and not any("%" in p or p in (".", "..") for p in parts[3:]) \
+        and headers.get("origin") == url.origin
 
 
 class CommitGate:
@@ -354,6 +368,8 @@ class CommitGate:
                 return Match(GateDecision(True, "safe method"), "safe")
         if method == "POST" and override is None and not payment and self._graphql_query(url, headers, request.body):
             return Match(GateDecision(True, "GraphQL query"), "graphql_query")
+        if method == "POST" and override is None and not payment and not as_write and _browser_check(url, headers):
+            return Match(GateDecision(True, "the site's own browser check"), "safe")
         return self._match_armed(request, method, headers, url, intent_id=intent_id, writes=writes, consume=consume)
 
     def _approved_write(self, method: str, url: Url) -> bool:
@@ -363,7 +379,8 @@ class CommitGate:
 
     @staticmethod
     def _graphql_query(url: Url, headers: Mapping[str, str], body: bytes | None) -> bool:
-        if not _is_graphql_path(url) or any(k.lower() in _GRAPHQL_PARAMS for k, _ in url.query_pairs()):
+        if not any(map(_GRAPHQL_SEGMENT.fullmatch, url.path.split("/"))) \
+                or any(k.lower() in _GRAPHQL_PARAMS for k, _ in url.query_pairs()):
             return False  # some servers run the URL's query instead of the body's
         kind = media_type(headers)
         types: list[str] | None = None

@@ -51,9 +51,10 @@ _SLOT = re.compile(r"\{([^{}\s]+)\}")
 _REFERENCE = re.compile(r"\b[A-Z]{1,5}-[A-Z]?\d{3,12}\b")
 _SUCCESS = re.compile(r"\b(?:thank you|confirmed|received|sent|saved|placed|booked|created|updated|cancell?ed|"
                       r"is now|removed|added|ordered|reported|recorded|registered|submitted|unsubscribed|subscribed|"
-                      r"paid|enrol?led|reserved|renewed|returned)\b", re.I)
+                      r"paid|enrol?led|reserved|renewed|returned|moved|rescheduled|skipped)\b", re.I)
 _DOUBT = re.compile(r"\b(?:not (?:yet )?(?:processed|sent|saved|placed|booked|changed|ordered|reported|recorded|"
-                    r"registered|submitted|subscribed|unsubscribed|paid|enrol?led|reserved|renewed|returned|confirmed)|"
+                    r"registered|submitted|subscribed|unsubscribed|paid|enrol?led|reserved|renewed|returned|confirmed|moved|"
+                    r"rescheduled|skipped)|"
                     r"intercepted|could not|cannot|failed|"
                     r"error|expired|nothing was)\b", re.I)
 # A conflict page that says so plainly ("you have not been charged") is a refusal; the read-back still decides.
@@ -531,11 +532,27 @@ class FormDriver:
             self._review(walk, area, shown)
         elif capability.side_effect is SideEffect.DESTRUCTIVE:  # the person sees what goes away
             walk.record = shown[:12]
-        elif form.near:  # and what a one-button purchase or change is about
-            walk.record = [form.near]
-            if capability.side_effect is SideEffect.FINANCIAL and len(stated := amounts(form.near)) == 1:
-                walk.total = next(iter(stated))  # "CHF 46.00 a month": the price this button buys
+        else:
+            if form.near:  # and what a one-button purchase or change is about
+                walk.record = [form.near]
+            if capability.side_effect is SideEffect.FINANCIAL:
+                walk.total = self._price(form, walk.pairs, shown)
         return walk
+
+    @staticmethod
+    def _price(form: PageForm, pairs: Sequence[tuple[str, str]], shown: Sequence[str]) -> tuple[float, str] | None:
+        """What one press of the button pays: the one price beside it, else on the button itself, else in the
+        amount the form sends, each only when the page shows it too."""
+
+        near = amounts(form.near)
+        if len(near) == 1:
+            return next(iter(near))  # "CHF 46.00 a month": the price this button buys
+        page = amounts("\n".join(shown))
+        if (label := amounts(form.button)) and len(label) == 1 and (price := next(iter(label))) in page:
+            return price
+        sent = {v for n, v in pairs if set(words_of(n)) & {"amount", "total"} and re.fullmatch(r"\d+(\.\d{1,2})?", v)}
+        found = {(figure, c) for figure, c in page if len(sent) == 1 and abs(figure - float(next(iter(sent)))) < 0.005}
+        return next(iter(found)) if len(found) == 1 else None
 
     @staticmethod
     def _review(walk: Walk, area: Node, shown: Sequence[str]) -> None:

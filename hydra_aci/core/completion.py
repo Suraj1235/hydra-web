@@ -68,8 +68,15 @@ def unmet_actions(goal: str, writes: Sequence[Capability]) -> list[str]:
                 return True
         return False
 
+    both: set[int] = set()  # one press that names two asked acts ("Pay deposit and reserve") does both
+    for write in writes:
+        said = set(re.findall(r"[a-z]+", str(act_labels(write)).lower()))
+        named = {a.word: index for index, a in reversed(list(enumerate(actions)))
+                 if index not in both and a.word in said and can(a, write)}
+        both.update(sorted(named.values())[1:])
+
     return [f"the goal asks to {action.word}, but no such action was confirmed"
-            for index, action in enumerate(actions) if not assign(index, set())]
+            for index, action in enumerate(actions) if index not in both and not assign(index, set())]
 
 
 def unfilled(fields: Sequence[tuple[str, str]], values: Sequence[TimedValue], text: str) -> list[str]:

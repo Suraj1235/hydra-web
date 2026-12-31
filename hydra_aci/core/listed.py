@@ -9,7 +9,8 @@ from __future__ import annotations
 import ast
 import re
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
+from datetime import date
 from typing import Any
 from urllib.parse import parse_qsl, urlsplit
 
@@ -26,7 +27,7 @@ _ISO = re.compile(r"\d{4}-\d\d-\d\d")
 _SCALES = frozenset({10.0, 100.0, 1000.0})
 
 HOW = ('give it in "computed" as {"sum": "<amount column>", "where": {"<column>": "<text its cell holds>"}}; '
-       "Hydra adds the rows")
+       "Hydra adds the rows. A list adds several: one spec per table, and figures in no table as \"12 + 30\"")
 
 
 def amount(cell: str) -> float | None:
@@ -135,65 +136,110 @@ class Listed:
             return "not every page of the list was read; open the other pages first"
         return ""
 
-    def total(self, spec: Mapping[str, Any]) -> tuple[float | int | None, str, str]:
-        """(the sum, how it was made, why not) of one column over the rows the spec picks."""
+    def total(self, spec: Any) -> tuple[float | int | None, str, str]:
+        """(the sum, how it was made, why not) of one column over the rows the spec picks; a list of specs adds
+        several lists' totals, no row twice."""
 
-        column, where = spec.get("sum"), spec.get("where") or {}
-        if not isinstance(column, str) or not isinstance(where, Mapping):
+        specs = spec if isinstance(spec, list) else [spec]
+        if not specs or not all(isinstance(s, Mapping) for s in specs):
             return None, "", HOW
+        figures: list[float] = []
+        currencies: set[str] = set()
+        taken: set[tuple[int, int]] = set()
+        chosen: list[set[tuple[int, int]]] = []
+        hows: list[str] = []
+        for one in specs:
+            picked, how, why = self._picked(one)
+            if why:
+                return None, "", why
+            if picked.keys() and picked.keys() <= taken and any(picked.keys() == other for other in chosen):
+                continue  # the same list named once per page: added once
+            chosen.append(set(picked))
+            if taken & picked.keys():
+                return None, "", "the same rows are counted twice; give each row once"
+            taken |= picked.keys()
+            for figure, found in picked.values():
+                figures.append(figure)
+                currencies |= found
+            hows.append(how.format(n=len(picked)))
+        if len(currencies) > 1:
+            return None, "", f"the rows are in different currencies: {', '.join(sorted(currencies))}"
+        value = round(sum(figures), 6)
+        return int(value) if value == int(value) else value, " + ".join(hows), ""
+
+    def _picked(self, spec: Mapping[str, Any]) -> tuple[dict[tuple[int, int], tuple[float, set[str]]], str, str]:
+        """The rows one spec picks, as (row -> figure and currencies, how, why not)."""
+
+        column, where, page = spec.get("sum"), spec.get("where") or {}, spec.get("page")
+        if not isinstance(column, str) or not isinstance(where, Mapping):
+            return {}, "", HOW
+        if "page" in where and not any(_column(e["header"], "page") is not None for e in self.entries):
+            where = dict(where)
+            page = page or where.pop("page")
         for wanted in where.values():
             ends = {m[1][0] for w in (wanted if isinstance(wanted, list) else [wanted])
                     if (m := _COMPARISON.match(str(w))) and _ISO.fullmatch(m[2].strip())}
             if len(ends) == 1:  # "since January" takes next year's rows too
-                return None, "", 'give both ends of a period: [">=<first day>", "<=<last day>"], or the year as text'
+                return {}, "", 'give both ends of a period: [">=<first day>", "<=<last day>"], or the year as text'
         lists = self._lists([column, *map(str, where)])
+        if page:  # the page's address, with or without "http://", or its site or path
+            named = str(page).split("://", 1)[-1].partition("?")[0].rstrip("/")
+            lists = [group for group in lists
+                     if any((where_at := e["list"].partition("?")[0].rstrip("/")) == named
+                            or named.startswith("/") and where_at.endswith(named)
+                            or "/" not in named and where_at.split("/")[0] == named for e in group)]
         if not lists:
-            return None, "", f"no table you saw has the columns {', '.join([column, *map(str, where)])}"
+            seen = sorted({" | ".join(e["header"]) for e in self.entries})
+            return {}, "", (f"no table you saw{f' on {page}' if page else ''} has the columns "
+                            f"{', '.join([column, *map(str, where)])}; "
+                            + (f"the tables have: {'; '.join(seen[:4])}" if seen else
+                               "no table was seen, so give the figures as arithmetic, e.g. \"12 + 30\""))
         if len(lists) > 1:
-            return None, "", "several different lists have these columns, so which rows to add is not clear"
+            where_from = sorted({group[0]["url"].partition("?")[0] for group in lists})
+            return {}, "", ("several different lists have these columns, so which rows to add is not clear: add "
+                            f"\"page\": one of {', '.join(where_from[:5])}")
         if why := self._unread(lists[0]):
-            return None, "", why
-        figures: list[float] = []
-        currencies: set[str] = set()
+            return {}, "", why
+        picked: dict[tuple[int, int], tuple[float, set[str]]] = {}
         for entry in lists[0]:
             header = entry["header"]
             at = _column(header, column)
             assert at is not None
-            for row in entry["rows"]:
+            for number, row in enumerate(entry["rows"]):
                 if _is_sum_row(row):
                     continue
                 if len(row) != len(header):
-                    return None, "", "a row of the table does not line up with its header"
-                picked = [_matches(row[_column(header, str(name))], wanted)  # type: ignore[index]
-                          for name, wanted in where.items()]
-                if None in picked:
-                    return None, "", "a comparison in where needs a date written YYYY-MM-DD or a number"
-                if not all(picked):
+                    return {}, "", "a row of the table does not line up with its header"
+                matched = [_matches(row[_column(header, str(name))], wanted)  # type: ignore[index]
+                           for name, wanted in where.items()]
+                if None in matched:
+                    return {}, "", "a comparison in where needs a date written YYYY-MM-DD or a number"
+                if not all(matched):
                     continue
                 figure = amount(row[at])
                 if figure is None:
-                    return None, "", f"{row[at]!r} in {column} is not one figure"
-                figures.append(figure)
-                currencies |= set(_CURRENCY.findall(row[at]))
-        if not figures:
-            return None, "", "no row matches where"
-        if len(currencies) > 1:
-            return None, "", f"the rows are in different currencies: {', '.join(sorted(currencies))}"
-        value = round(sum(figures), 6)
+                    return {}, "", f"{row[at]!r} in {column} is not one figure"
+                picked[(id(entry), number)] = (figure, set(_CURRENCY.findall(row[at])))
+        if not picked:
+            return {}, "", "no row matches where"
         picks = ", ".join(f"{k}={v}" for k, v in where.items())
-        how = f"sum of {column}" + (f" where {picks}" if picks else "") + f" over {len(figures)} rows"
-        return int(value) if value == int(value) else value, how, ""
+        how = f"sum of {column}" + (f" where {picks}" if picks else "")
+        return picked, how.replace("{", "{{").replace("}", "}}") + " over {n} rows", ""
 
-    def hand_sum_of_rows(self, expression: str) -> bool:
+
+    def hand_sum_of_rows(self, expression: str, counts: Collection[float] = ()) -> bool:
         """Does the arithmetic add up rows of a listed column by hand, other than the whole column?
 
         A hand-added column is taken only when it holds every row of a list read to its end: a row
-        left out, or counted once too often, cannot be told from a choice of rows.
+        left out, or counted once too often, cannot be told from a choice of rows. One figure times a
+        count the task states ("two nights") is a price times a quantity, whatever the column repeats.
         """
 
         try:
             tree = ast.parse(expression.replace(",", "").strip(), mode="eval").body
         except (SyntaxError, ValueError, RecursionError):
+            return False
+        if isinstance(tree, ast.BinOp) and (term := _term(tree)) and any(times in counts for _, times in term):
             return False
         chains = [_terms(node) for node in _chains(tree)]
         if not chains:
@@ -263,14 +309,28 @@ def _matches(cell: str, wanted: Any) -> bool | None:
         left: Any
         right: Any
         if _ISO.fullmatch(bound):
-            dated = _ISO.search(cell)
-            left, right = (dated[0] if dated else None), bound
+            left, right = _iso_date(cell), bound
         else:
             left, right = amount(cell), amount(bound)
         if left is None or right is None:
             return None
         return bool({">": left > right, ">=": left >= right, "<": left < right, "<=": left <= right}[sign])
+    if re.fullmatch(r"\d{4}-\d\d(-\d\d)?", text) and (dated := _iso_date(cell)) is not None:
+        return dated.startswith(text)  # "2026-12" against a cell that says 05.12.2026
     return bool(text) and re.search(rf"(?<!\w){re.escape(text.casefold())}(?!\w)", cell.casefold()) is not None
+
+
+def _iso_date(cell: str) -> str | None:
+    """The one date a cell states with its year, however written, as YYYY-MM-DD."""
+
+    if found := _ISO.search(cell):
+        return found[0]
+    from .decide.dates import find_dates
+
+    mentions = [m for m in find_dates(cell, date(2000, 1, 1)) if m.end_value is None and not m.ambiguous]
+    if len(mentions) != 1 or str(mentions[0].value.year) not in cell:
+        return None
+    return mentions[0].value.isoformat()
 
 
 def _constant(node: ast.AST) -> float | None:

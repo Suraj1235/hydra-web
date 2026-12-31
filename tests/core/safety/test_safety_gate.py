@@ -237,3 +237,38 @@ def test_private_values_may_follow_an_approved_write_but_not_a_read() -> None:
     assert not gate.check(post("/search", {"q": "Rue de la Paix 12"})).allow
     gate.expect("i", [GuardedRequest("POST", SHOP + "/order", {"$.address": "Rue de la Paix 12"})])
     assert gate.check(post("/order", {"address": "Rue de la Paix 12"})).allow
+
+
+CHECK = "/cdn-cgi/challenge-platform/h/g/fo/1:2:a/b9/c"
+
+
+def test_a_pages_own_browser_check_may_send_its_requests() -> None:
+    """§16.8.1: a self-clearing check is waited out, which needs its POSTs. Nothing else is opened."""
+
+    gate = CommitGate()
+    own = {"Content-Type": "application/x-www-form-urlencoded", "Origin": SHOP}
+    assert gate.check(post(CHECK, "v=1", own)).allow
+    other_site = {**own, "Origin": "https://elsewhere.example"}
+    for request in (post(CHECK, "v=1", other_site), post(CHECK, "v=1", {"Content-Type": "text/plain"}),
+                    post("/cdn-cgi/rum", "v=1", own), post("/cdn-cgi/challenge-platformx/a", "v=1", own),
+                    post("/cdn-cgi/challenge-platform/%2e%2e/%2e%2e/order", "v=1", own),
+                    post("/cdn-cgi/challenge-platform/../../order", "v=1", own),
+                    post(CHECK, "v=1", {**own, "X-HTTP-Method-Override": "DELETE"}),
+                    post(CHECK, "v=1", {**own, "X-PAYMENT": "abc"}),
+                    OutgoingRequest("PUT", SHOP + CHECK, own, b"v=1")):
+        assert not gate.check(request).allow, request
+    taint = TaintLedger()
+    taint.mark_private("Rue de la Paix 12", "https://bank.example")
+    held = post(CHECK, "v=Rue+de+la+Paix+12", own)  # private values still never cross to another site
+    assert not CommitGate(taint=taint).check(held).allow
+
+
+def test_a_query_posted_to_a_graphql_gateway_is_a_read_and_a_mutation_is_not() -> None:
+    gate = CommitGate()
+    search = [{"operationName": "Search", "variables": {"q": "3d"}, "query": "query Search($q: String) { s(q: $q) }"}]
+    for path in ("/graphql-gateway?opname=Search", "/api-graphql", "/graphql"):
+        assert gate.check(post(path, search)).allow, path
+    change = [*search, {"query": "mutation Enrol { enrol(id: 1) }"}]
+    for request in (post("/graphql-gateway", change), post("/graphql-gateway", [{"operationName": "Search"}]),
+                    post("/graphqlish-orders", search), post("/orders", search)):
+        assert not gate.check(request).allow, request

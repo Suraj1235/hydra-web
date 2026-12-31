@@ -39,6 +39,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger("hydra_aci.core.page")
 
 _REF = re.compile(r"\[(e\d+)\]")
+_CHECK_TITLE = re.compile(r"(?i)\s*(?:just a moment|attention required|security check|verification required)")
 # Non-interactive roles described by default; rows, cells and images only when a descriptor asks
 # (describing every cell of a 1,000-row table took 764 ms).
 _STRUCTURAL = ("heading", "dialog", "alertdialog", "table", "grid", "status", "alert", "tablist", "tabpanel",
@@ -391,6 +392,17 @@ class HydraPage:
         if fresh:
             await self.pw.context.add_cookies(fresh)
 
+    async def refused(self) -> bool:
+        """The page was refused outright (HTTP 403 or 451), with no check anyone could pass."""
+
+        if self.capture.document_status not in (403, 451) or self.capture.document_challenged:
+            return False
+        try:
+            signals = await self.call_main("signals")
+        except (PageGone, PageUnresponsive):
+            return False
+        return not (signals["challenge"] or _CHECK_TITLE.match(signals["title"]))
+
     async def cookies(self) -> list[dict[str, str]]:
         """The cookies this page's profile holds for its address."""
 
@@ -405,6 +417,7 @@ class HydraPage:
         await self.mark("open")
         start_seq, downloads = self.capture.last_seq, len(self.download_names)
         self.capture.document_status = None
+        self.capture.document_challenged = False
         self.capture.document_refused = False
         self.capture.navigating = True
         started = asyncio.get_running_loop().time()
