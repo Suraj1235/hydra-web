@@ -19,7 +19,7 @@
 Hydra is not on PyPI yet. Install version `0.2.0` from a clone (Python 3.11+):
 
 ```bash
-pip install ".[mcp]"
+pip install ".[browser]"
 hydra install-browser
 ```
 

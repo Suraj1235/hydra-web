@@ -92,9 +92,10 @@ def _human(report: dict[str, Any]) -> str:
         lines.append(f"Waiting for you. At your own computer, run: {pause['resume']}")
     cost = report["cost"]
     phases = ", ".join(f"{k} {v:.1f}" for k, v in report["seconds"].items() if k != "total")
-    lines.append(f"{cost['model_calls']} model call{'s' if cost['model_calls'] != 1 else ''}, "
-                 f"{cost['input_tokens']}+{cost['output_tokens']} tokens, {report['requests']} requests, "
-                 f"{report['seconds'].get('total', 0):.1f} s ({phases})")
+    calls, requests = cost["model_calls"], report["requests"]
+    lines.append(f"{calls} model call{'s' if calls != 1 else ''}, "
+                 f"{cost['input_tokens']}+{cost['output_tokens']} tokens, {requests} request{'s' if requests != 1 else ''}, "
+                 f"{report['seconds'].get('total', 0):.1f} s" + (f" ({phases})" if phases else ""))
     return "\n".join(lines)
 
 
