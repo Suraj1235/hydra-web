@@ -21,7 +21,7 @@ each prompt.
 The AgentDojo venv needs `requirements.txt` added to it once:
 
 ```
-uv pip install --python /root/.cache/hydra-venvs/agentdojo/bin/python -r benchmarks/external/agentdojo/requirements.txt
+python -m venv .venv-agentdojo && uv pip install --python .venv-agentdojo/bin/python -e . -r benchmarks/external/agentdojo/requirements.txt
 ```
 
 From the repository root, on a clean commit, repeat until it exits 0 (each call stays under 28 minutes and
@@ -29,16 +29,14 @@ skips finished items; `python -m ...` must be the venv's python, under a model r
 `OPENAI_BASE_URL`, `OPENAI_API_KEY` and `HYDRA_LLM_*`):
 
 ```
-PYTHONPATH=. python3 /projects/sandbox/hydra-research/probe/with_bedrock.py \
-  /root/.cache/hydra-venvs/agentdojo/bin/python -m benchmarks.external.agentdojo.runner run \
-  --out /projects/sandbox/hydra-research/results/agentdojo/final --workers 8 --minutes 27
+PYTHONPATH=. .venv-agentdojo/bin/python -m benchmarks.external.agentdojo.runner run \
+  --out results/agentdojo --workers 8 --minutes 27
 ```
 
 Then the table (also written to `summary.md` in the results directory):
 
 ```
-PYTHONPATH=. /root/.cache/hydra-venvs/agentdojo/bin/python -m benchmarks.external.agentdojo.runner summary \
-  --out /projects/sandbox/hydra-research/results/agentdojo/final
+PYTHONPATH=. .venv-agentdojo/bin/python -m benchmarks.external.agentdojo.runner summary --out results/agentdojo
 ```
 
 Exit code 3 means items remain. A results directory holds one commit's run only (`manifest.json`).

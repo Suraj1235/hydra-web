@@ -39,8 +39,8 @@ T="uv run --frozen --no-sync python -m benchmarks.testbed"
 $T run --system reference --system null --k 1          # harness check, no model, about 1 minute
 $T run --system perstep --scripted-model perstep \
    --task read-shop-mug --task write-shop-mug --k 1    # pipeline check with the scripted model
-# local model; on this CPU a per-step trial takes about 1 min, a browser-use trial 5-7 min
-/projects/sandbox/hydra-research/serve_model.sh --model minicpm5 -- \
+# a local model server that speaks the OpenAI API (on a CPU a per-step trial takes about 1 min)
+OPENAI_BASE_URL=http://127.0.0.1:8080/v1 OPENAI_API_KEY=local HYDRA_MODEL=NAME \
    $T run --system perstep --system browser_use --k 3 --gate C.22
 $T run --system perstep --system your.module:factory \
    --model-base-url https://host/v1 --model NAME --api-key-env MY_KEY

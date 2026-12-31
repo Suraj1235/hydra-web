@@ -14,29 +14,27 @@ and time limit differ.
 
 ## Run
 
-Needs browser-use in `/root/.cache/hydra-venvs/bu10` (or `TESTBED_BROWSER_USE_PYTHON`) and a model in
-`HYDRA_LLM_BASE_URL`, `HYDRA_LLM_API_KEY` and `HYDRA_MODEL`, which `probe/with_bedrock.py` sets.
-browser-use runs model-written code, so wrap the run in `probe/aside.sh`.
+Needs browser-use in its own virtual environment (`TESTBED_BROWSER_USE_PYTHON` names its python) and a model in
+`OPENAI_BASE_URL`, `OPENAI_API_KEY`, `HYDRA_LLM_BASE_URL`, `HYDRA_LLM_API_KEY` and `HYDRA_MODEL`. browser-use runs
+model-written code, so keep secrets outside anything it can read.
 
 ```bash
 export XDG_DATA_HOME=/root/.cache/hydra-data PLAYWRIGHT_NODEJS_PATH=$(which node)
 uv run --frozen --no-sync python -m benchmarks.external.fetch      # tasks and scorers, pinned by SHA-256
-R=/projects/sandbox/hydra-research
-python3 $R/probe/with_bedrock.py $R/probe/aside.sh uv run --frozen --no-sync \
-  python -m benchmarks.external.run --out $R/results/external-final --jobs 6
+R=results/external
+uv run --frozen --no-sync python -m benchmarks.external.run --out $R --jobs 6
 ```
 
 One call is one chunk: it runs `--jobs` tasks at once, starts none that could outlast
 `--chunk-seconds` (1650), and stops at `--max-usd` (30). Run the same command until it prints
 `nothing left to start`; scored tasks are skipped and infrastructure failures are run again. Give the
-shell call 30 minutes. Do not start two such commands at once: `aside.sh` moves the key file while it
-runs. If a call is killed hard and `model.env` is missing, move `/root/.cache/.aside-*` back to it.
+shell call 30 minutes.
 
 Output in `--out`: `results.jsonl` (one line per task and system: success, score, seconds, model calls,
 tokens, USD, answer, cards, commit), `summary.md`, and `runs/` with each log and final screenshot.
 
 ```bash
-uv run --frozen --no-sync python -m benchmarks.external.report $R/results/external-final   # the summary again
+uv run --frozen --no-sync python -m benchmarks.external.report $R                           # the summary again
 uv run --frozen --no-sync python -m benchmarks.external.run --pilot --task "Apple--1" ...  # outside the subsets
 uv run --frozen --no-sync python -m benchmarks.external.precheck --out /some/dir           # bot walls
 uv run --frozen --no-sync python -m pytest benchmarks/external -q                          # tests

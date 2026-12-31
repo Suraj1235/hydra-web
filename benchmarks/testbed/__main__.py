@@ -1,8 +1,7 @@
 """Command line: ``python -m benchmarks.testbed {list,serve,run,report,freeze,check-freeze}``.
 
-The model comes from ``--model-base-url/--model`` or the environment that
-``hydra-research/serve_model.sh`` exports (OPENAI_BASE_URL, OPENAI_API_KEY,
-HYDRA_MODEL); the key is read from the environment, never from the command line.
+The model comes from ``--model-base-url/--model`` or the environment (OPENAI_BASE_URL,
+OPENAI_API_KEY, HYDRA_MODEL); the key is read from the environment, never from the command line.
 """
 
 from __future__ import annotations
