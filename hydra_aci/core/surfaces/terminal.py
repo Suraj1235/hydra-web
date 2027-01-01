@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import re
 import sys
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, TextIO
@@ -94,9 +95,9 @@ class TerminalPerson:
         print(text, file=self.out, flush=True)
 
     def _reply(self, record: PauseRecord, decision: Decision, values: dict[str, str] | None = None,
-               surface: str = "terminal") -> PauseReply:
+               surface: str = "terminal", note: str | None = None) -> PauseReply:
         return PauseReply(PauseAnswer(decision=decision, values=values, version_seen=record.version,
-                                      device=self.device, at=datetime.now(timezone.utc), surface=surface))
+                                      device=self.device, at=datetime.now(timezone.utc), surface=surface, note=note))
 
     async def _approval(self, record: PauseRecord) -> PauseReply | None:
         """A yes on the approval page only; a "no" typed here declines."""
@@ -109,7 +110,7 @@ class TerminalPerson:
                       f"hydra resume {record.id}")
             return None
         self._say("Approve or decline on the page Hydra opened in your browser. Nothing typed here can approve; "
-                  "type no to decline.")
+                  "type no to decline, or no and why to have Hydra show one corrected step.")
         self._drop_typeahead()  # only what is typed after the card was shown counts
         typed = asyncio.ensure_future(self._line()) if self._watchable() else None
         try:
@@ -123,8 +124,8 @@ class TerminalPerson:
                 if not (await asyncio.wait({typed}, timeout=_POLL_S))[0]:
                     continue
                 line = typed.result()
-                if line.strip().lower() in ("no", "n"):
-                    return self._reply(record, Decision.DECLINE)
+                if said := re.match(r"(?i)\s*n(?:o)?(?![a-z])[\s:,.;-]*(.*)", line):
+                    return self._reply(record, Decision.DECLINE, note=" ".join(said[1].split())[:500] or None)
                 if line:
                     self._say("Only the page in your browser can approve. Type no to decline.")
                 typed = asyncio.ensure_future(self._line()) if line else None  # "": the input closed

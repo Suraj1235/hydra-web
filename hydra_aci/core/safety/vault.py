@@ -305,6 +305,10 @@ _PHRASES = (
     re.compile(r"(?i)\b(?:password|passcode|passphrase)\s+([^\s,;]*\d[^\s,;]*)"),
     re.compile(r"(?i)\b(?:pin|otp|cvv|cvc|one[- ]time code|verification code|security code)\b\s*(?:is\s+|:\s*|=\s*)?(\d{3,8})\b"),
     re.compile(r"(?i)\b(?:api[- ]?key|access token|client secret)\s*(?:is\s+|:\s*|=\s*)([^\s,;]{8,})"),
+    # "update the password to 'x'", "change my passcode to abc123": the new value is a secret too
+    re.compile(r"(?i)\b(?:password|passcode|passphrase)\s+(?:to|as)\s+['\"\u201c\u2018]([^'\"\u201d\u2019]{1,128})['\"\u201d\u2019]"),
+    re.compile(r"(?i)\b(?:password|passcode|passphrase)\s+(?:to|as)\s+([^\s,;'\"]*\d[^\s,;'\"]*?)(?=[.!?]?(?:\s|,|;|$))"),
+    re.compile(r"(?i)\b(?:pin|security code)\s+(?:to|as)\s+(\d{3,8})\b"),
 )
 
 

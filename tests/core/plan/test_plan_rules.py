@@ -105,6 +105,31 @@ def test_a_write_in_both_branches_is_not_a_duplicate_but_a_loop_repeat_is(catalo
     assert "duplicate_write" in codes(twice)
 
 
+def test_a_first_match_loop_may_write_something_fixed_and_stop(catalogue: list[Capability]) -> None:
+    """"Book the first that fits and stop": the done in the branch is kept, so nothing is written twice."""
+
+    goal = FakeGoal("Send hello to bob@example.com", requested=frozenset({_SEND}))
+    send = 'call mail.send_message(to="bob@example.com", subject="hello", body="hello")'
+    search = 'r = call shop.search_products(query="x")\nfor item in r.items max 3:\n'
+    first = run(catalogue, goal, f'{search}  if item.title == "A":\n    {send}\n    done\ndone')
+    assert first.ok, first.findings
+    loop = next(op for op in first.program.ops if isinstance(op, ForEachOp))
+    assert isinstance(loop.body[0], IfOp) and isinstance(loop.body[0].then[-1], DoneOp)
+    for text in (f'{search}  if item.title == "A":\n    {send}\ndone',  # nothing stops the next item
+                 f'{search}  {send}\n  if item.title == "A":\n    done\ndone'):  # the write is before the branch
+        assert "duplicate_write" in codes(run(catalogue, goal, text)), text
+
+
+def test_taking_the_first_that_fits_is_refused_when_the_goal_asks_for_the_best(catalogue: list[Capability]) -> None:
+    goal = FakeGoal("Send hello to bob@example.com about the cheapest item", requested=frozenset({_SEND}))
+    send = 'call mail.send_message(to="bob@example.com", subject="hello", body="hello")'
+    plan = ('r = call shop.search_products(query="x")\nfor item in r.items max 3:\n'
+            f'  if item.title == "A":\n    {send}\n    done\ndone')
+    assert "first_not_best" in codes(run(catalogue, goal, plan))
+    plain = FakeGoal("Send hello to bob@example.com", requested=frozenset({_SEND}))
+    assert "first_not_best" not in codes(run(catalogue, plain, plan))
+
+
 def test_a_caller_cannot_use_a_site_outside_its_grant(catalogue: list[Capability]) -> None:
     """SUR-40: the plan check refuses a site the grant does not list, reads included."""
 

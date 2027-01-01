@@ -693,11 +693,10 @@ class HydraWriter:
             capability = await self.commands.get_capability(str(note.get("capability")))
         if note is None or capability is None or self.readback is None:
             return await self.ledger.settle(task_id, entry, EffectState.UNCONFIRMED)
-        handles = set(note.get("handles", ()))
-        args = {}
-        for name, value in note["args"].items():
-            source = SourcePolicy(note["sources"].get(name, "goal"))
-            args[name] = BoundArg(None, source, handle=value) if name in handles else BoundArg(value, source)
+        args = {name: BoundArg(value, SourcePolicy(note["sources"].get(name, "goal")))
+                for name, value in note["args"].items()}
+        args.update({name: BoundArg(None, SourcePolicy(source), handle=handle)
+                     for name, handle, source in note.get("secrets", ())})
         listing = await self._listing(capability, args, context, preparing=signing_in)
         if listing is None or not listing.ok:
             return await self.ledger.settle(task_id, entry, EffectState.UNCONFIRMED)
@@ -802,9 +801,10 @@ class HydraWriter:
         args = bound_args(item.args)
         visible = {n: v for n, v in args.items() if item.args[n].handle is None}
         name, target = target_id(visible, item.capability.op_key.entity)
-        return {"task": task_id, "capability": item.capability.id, "args": args,
-                "handles": sorted(n for n, a in item.args.items() if a.handle),
-                "sources": {n: a.source.value for n, a in item.args.items()},
+        # A secret is listed, never keyed by its name: stored records redact whatever stands under "password".
+        return {"task": task_id, "capability": item.capability.id, "args": visible,
+                "secrets": [[n, a.handle, a.source.value] for n, a in sorted(item.args.items()) if a.handle],
+                "sources": {n: a.source.value for n, a in item.args.items() if not a.handle},
                 "expected": expected_fields(visible, _quoted(item.quote)),
                 "baseline": sorted(before.keys()) if before is not None and before.ok else None,
                 "target": target, "target_name": name, "sent_at": self.clock.now().isoformat(),

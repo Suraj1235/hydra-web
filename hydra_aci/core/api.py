@@ -268,7 +268,8 @@ class Hydra:
         sender: Sender = AutoSender(
             form=FormSender(forms, self.egress, clock=clock, ids=ids),
             http=HttpSender(self.egress, clock=clock, ids=ids, vault=self.sessions.vault, credentials=self.sessions),
-            mcp=McpSender(EgressMcpCaller(self.egress, self.store, gate=gate), clock=clock, ids=ids),
+            mcp=McpSender(EgressMcpCaller(self.egress, self.store, gate=gate), clock=clock, ids=ids,
+                          vault=self.sessions.vault),
             step=StepSender(clock=clock, ids=ids))
         quoter: Quoter = RecordQuoter(self.store, executor, pages=PageQuoter(clock=clock, ids=ids, requests=FormRequests()), forms=forms)
         if browser is not None:  # a page tool's or button's write: held once to see its request, then sent once

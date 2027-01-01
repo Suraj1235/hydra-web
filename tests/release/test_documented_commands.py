@@ -43,7 +43,7 @@ def test_readme_reports_the_blind_result_with_its_losses() -> None:
     assert "**107**" in readme and "| CUAWright | 133 |" in readme
     assert "Hydra placed last" in readme
     assert "that is not a claim" in readme
-    assert "| **All 108** | **84** | **72** |" in readme  # the live-web runs, all of them
+    assert "| **All 144** | **113** | **98** |" in readme  # the live-web runs, all of them
 
 
 def test_documented_hydra_cli_exists_as_a_console_script() -> None:

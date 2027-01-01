@@ -64,6 +64,8 @@ asyncio.run(main())
 - **Evidence for every value.** A result is `verified` only when its values are on pages or API replies Hydra read. Otherwise it is reported as unsure or partial, with the reason.
 - **You approve what matters.** By default `hydra run` asks before money moves and the first time a command changes something. Free steps that can be undone, and repeats of a command that already succeeded and pays nothing, go ahead. `--approvals all` (the MCP default) asks before every change. No tool call or model output can approve a card.
 - **Changes are sent once** and read back. An unconfirmed change is never sent again.
+- **Say no and why**, and Hydra may offer one corrected change, shown to you again.
+- **Read scripts.** The agent can gather and add up a long list with a script that can only read that site.
 - **You sign in yourself**, in a window Hydra opens or in your own browser. The model never sees a password.
 - **No disguise.** No fingerprint changes, CAPTCHA solving or user-agent tricks. If a site refuses Hydra, you are told.
 - **Only the sites you name** are opened, so a page cannot send the agent elsewhere.
@@ -96,16 +98,17 @@ Local test sites and tasks written by authors who never saw Hydra's code, frozen
 
 Hydra placed last on passes. It led on form tasks (14 of 18, against at most 7), made no change without approval and said "done" wrongly least often. It trailed on extracting values (15 of 24 against 24), single changes (15 of 24 against 23) and tasks across several sites (10 of 18 against 18). After fixing the faults found there, Hydra passes 47 of 50 on this set (one run). The set is now a development set, so that is not a claim. On the unseen set before it, Hydra was also last: 117 of 150 against 124 to 134.
 
-### WebVoyager on live sites, 3 runs of 36 new tasks each
+### WebVoyager on live sites, 4 runs of 36 new tasks each
 
 | Run | browser-use 1.0.12 passed | Hydra passed |
 |---|---|---|
 | 1 | 27 | 26 |
 | 2 | 27 | 21 |
 | 3 | 30 | 25 |
-| **All 108** | **84** | **72** |
+| 4 | 29 | 26 |
+| **All 144** | **113** | **98** |
 
-Over the 108 tasks Hydra's median was 24 s against 33 s, with 672 model calls against 2,287. Twelve of the tasks are on Cambridge Dictionary, which asks a headless browser to show a person is there. Hydra does not click that box; without those tasks it passed 72 of 96 against 78. The judge is the same model as the agents and sees only the answer and one last screenshot.
+Over the 144 tasks Hydra's median was 24 s against 33 s, with 904 model calls against 3,026. Sixteen of the tasks are on Cambridge Dictionary, which asks a headless browser to show a person is there. Hydra does not click that box; without those tasks it passed 98 of 128 against 106. The judge is the same model as the agents and sees only the answer and one last screenshot. Each run used the engine of its day.
 
 ### AssistantBench, 15 development tasks on the open web
 

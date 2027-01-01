@@ -197,14 +197,18 @@ function cardNode(card) {
     lines.length ? h("dl", { class: "lines" }, lines) : null,
   ];
   if (card.kind === "approve") {
+    const why = h("input", { type: "text", id: id + "-why", maxlength: "500", "data-key": "why" });
     parts.push(
       card.question ? h("p", {}, card.question) : null,
       h("p", { class: "muted small" }, "Nothing is sent until you approve. Your approval covers exactly this step."),
+      h("label", { class: "small", for: id + "-why" },
+        "Saying no? Say why, and Hydra may show one corrected step (optional)."),
+      why,
       h("div", { class: "buttons" },
         h("button", { type: "button", class: "primary", "data-key": "yes", "aria-describedby": id + "-title",
           onclick: answer("approve") }, APPROVE[card.reason] || "Approve"),
-        h("button", { type: "button", "data-key": "no", "aria-describedby": id + "-title", onclick: answer("decline") },
-          "Don’t do it")));
+        h("button", { type: "button", "data-key": "no", "aria-describedby": id + "-title",
+          onclick: answer("decline", () => why.value) }, "Don’t do it")));
   } else if (card.kind === "question") {
     const field = h("textarea", { id: id + "-answer", rows: "2", "data-key": "text" });
     const send = h("button", { type: "submit", class: "primary" }, "Send answer");

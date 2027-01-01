@@ -76,6 +76,7 @@ class PauseAnswer(SchemaModel):
     device: Id
     at: Timestamp  # host clock when recorded
     surface: NonEmpty = "terminal"
+    note: ShortText | None = None  # the person's own words with their answer: why not, or what instead
 
 
 class PauseState(StrEnum):

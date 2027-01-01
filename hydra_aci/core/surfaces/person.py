@@ -133,5 +133,6 @@ class JobPerson:
             logger.warning("the person could not be asked: %s", type(error).__name__)
             return None
         decision = Decision.APPROVE if approved is True else Decision.DECLINE
+        said = str(response.json().get("reason") or "").strip()[:500] if decision is Decision.DECLINE else ""
         return PauseReply(PauseAnswer(decision=decision, version_seen=record.version, device=self.device,
-                                      at=datetime.now(timezone.utc), surface="person endpoint"))
+                                      at=datetime.now(timezone.utc), surface="person endpoint", note=said or None))

@@ -403,7 +403,8 @@ class Writes:
                 WriteState.FAILED, prepared.intent_id, "the pause expired before an answer"))
         if resolution.state is not PauseState.APPROVED or resolution.answer is None:
             self._clear_gate(state, prepared.intent_id)
-            detail = ("you declined" if resolution.state is PauseState.DECLINED
+            said = resolution.answer.note if resolution.answer is not None else None
+            detail = ((f"you declined: {said}" if said else "you declined") if resolution.state is PauseState.DECLINED
                       else "answered with a value, not approved; ask again with the change")
             return await self._finish(state, key, node_id, capability,
                                       WriteDone(WriteState.DECLINED, prepared.intent_id, detail))

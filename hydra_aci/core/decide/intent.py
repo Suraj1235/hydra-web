@@ -131,6 +131,9 @@ _READ = re.compile(r"(?<![a-z])(?:find|search|look|show|tell|what|what's|how|whe
                    r"状況|查|找|搜|看看|多少|什么|알려|보여|찾아")
 _QUESTION = re.compile(r"^\s*(?:please\s+)?(?:how|what|what's|when|where|which|who|why|is|are|does|did|was|were|"
                        r"cuant[oa]s?|cual|donde|cuando|combien|quel(?:le)?s?|quand|wie|wann|welche[rs]?)(?![a-z])")
+# "on how to add new tokens", "ways to cancel": a thing to learn about, not one to do
+_ABOUT_DOING = re.compile(r"(?<![a-z])(?:how (?:to|do (?:i|you|we|they)|does one|can (?:i|you|we|one)|one can|you can)|"
+                          r"ways? to|instructions? (?:on|for)|guide to|tutorial on)\s+(?:[a-z]+ly\s+)?$")
 _CLAUSE = re.compile(r"[.!;。！]|\?|(?:,\s*)?(?<![a-z])(?:and then|then|and|but|y|et|und|pero|mais|aber)(?![a-z])|"
                      r"[,，、]")
 
@@ -251,6 +254,8 @@ def _negated(text: str, start: int, end: int, clause_start: int, langs: frozense
 def _is_noun(text: str, start: int, word: str, langs: frozenset[str]) -> bool:
     if word == "booking" and not _BOOKS_SOMETHING.match(text, start + len(word)):
         return True
+    if word == "forward" and not _OBJECT_AFTER.match(text, start + len(word)):
+        return True  # "forward modelling", "looking forward": one forwards something
     before = text[max(0, start - 24):start]
     if _NOUNABLE.match(word) and _NOUN_DETERMINER.search(before):
         return True
@@ -345,7 +350,7 @@ def goal_intent(goal: str) -> Intent:
 
     def asked_in_question(position: int) -> bool:
         start = max(s for s in starts if s <= position)
-        return bool(_QUESTION.match(text[start:]))
+        return bool(_QUESTION.match(text[start:]) or _ABOUT_DOING.search(text[max(0, position - 40):position]))
 
     asked = [v for v in verbs if not v.negated and not asked_in_question(v.start)]
     requested = frozenset(v.effect for v in asked)

@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import re
 import threading
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from datetime import date, datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -37,7 +37,7 @@ from hydra_aci.core.resolve.htmlpage import main_area, parse_html, slug
 from hydra_aci.core.safety.effects import classify
 from hydra_aci.core.safety.vault import Vault
 from hydra_aci.core.schema import (Decision, IdentityMode, PauseAnswer, PauseReason, PauseRecord, RunStatus, SideEffect,
-                                   TimedValue, origin_of, site_key)
+                                   TimedValue, WriteOutcome, WriteState, origin_of, site_key)
 from hydra_aci.core.spine.journal import Journal
 from hydra_aci.core.spine.unit_price import asked_amounts, per_unit
 from hydra_aci.core.write.quote import find_total
@@ -45,7 +45,8 @@ from hydra_aci.core.write.forms import FormDriver
 from hydra_aci.core.stepper import (Stepper, _short, amount_total, basket_add, button_total, basket_line, basket_step_in, card_total, checked_value, compact,
                                      computed_value, unit_total,
                                      consent_button, invented, lines_with, numbers_in,
-                                     repeats, same_reading, stated_counts, telling_words, _EVERY)
+                                     repeats, same_reading, stated_counts, telling_words, _EVERY, nothing_more_goes, row_total,
+                                     marks_of_the_change, things_named, act_words)
 from hydra_aci.core.surfaces.answer import typed_answer
 from hydra_aci.core.surfaces.signin import Login, PasswordManager
 from hydra_aci.core.truth.kinds import as_date, as_time, field_kind_of
@@ -96,6 +97,19 @@ class Desk(BaseHTTPRequestHandler):
             self.page(f"<h1>Your basket</h1>{lines}<p>To pay now: CHF 14.00</p><form method='post' action='/order'>"
                       "<input type='hidden' name='total' value='9.00'><p>Goods: CHF 9.00</p>"
                       "<button>Pay and order</button></form>")
+        elif self.path == "/crowded":
+            Desk.asked += 1
+            if Desk.asked == 1:
+                self.send_response(429)
+                self.send_header("Content-Type", "text/html")
+                self.send_header("Retry-After", "1")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+            else:
+                self.page("<h1>Opening hours</h1><p>The desk opens at 08:30.</p>")
+        elif self.path == "/my-orders":
+            self.page("<h1>Your orders</h1><p>SH-0007 of 2 May 2025: twine, CHF 3.00</p>"
+                      "<p>SH-1042: Seed potatoes, 2 kg bag, to pay CHF 14.00</p>")
         elif self.path.startswith("/payments"):
             number = 2 if "page=2" in self.path else 1
             rows = "".join(f"<tr><td>{d}</td><td>{kind}</td><td>CHF {cost}</td></tr>"
@@ -297,8 +311,11 @@ def desk() -> Iterator[str]:
 class Person:
     device = "test"
 
-    def __init__(self, decision: Decision = Decision.APPROVE) -> None:
+    def __init__(self, decision: Decision = Decision.APPROVE, *, then: Sequence[Decision] = (),
+                 note: str | None = None) -> None:
         self.decision = decision
+        self.then = list(then)  # the answers after the first one
+        self.note = note
         self.cards: list[PauseRecord] = []
 
     def attended(self) -> bool:
@@ -308,8 +325,10 @@ class Person:
         self.cards.append(record)
 
     async def wait(self, pause_id: str, *, timeout_s: float) -> PauseReply | None:
-        return PauseReply(PauseAnswer(decision=self.decision, version_seen=self.cards[-1].version,
-                                      device=self.device, at=datetime.now(timezone.utc)))
+        decision = self.decision if len(self.cards) == 1 or not self.then else self.then.pop(0)
+        return PauseReply(PauseAnswer(decision=decision, version_seen=self.cards[-1].version, device=self.device,
+                                      at=datetime.now(timezone.utc),
+                                      note=self.note if decision is Decision.DECLINE else None))
 
     async def withdraw(self, pause_id: str) -> None:
         return None
@@ -501,6 +520,121 @@ async def test_a_declined_change_sends_nothing_and_is_never_done(desk: str, tmp_
     result = await run(desk, tmp_path / "s.db", provider, f"{GOAL} ({desk})", (), person)
     assert Desk.posts == [] and len(person.cards) == 1
     assert result.status is not RunStatus.VERIFIED
+
+
+@pytest.mark.asyncio
+async def test_a_no_that_says_why_lets_one_corrected_change_be_shown(desk: str, tmp_path: Path) -> None:
+    person = Person(Decision.DECLINE, then=[Decision.APPROVE], note="The name is Dana Reyes, not Dan.")
+    provider = model(lambda p: "this is no program", [
+        click("Ask for a callback"), type_("Your name", "Dan Reyes"), click("Send request"),
+        click("Ask for a callback"), type_("Your name", "Dan Reyes"), click("Send request"),  # the same again
+        click("Ask for a callback"), type_("Your name", "Dana Reyes"), click("Send request"),
+        done({"request_number": "CB-1042"})])
+    result = await run(desk, tmp_path / "s.db", provider, f"{GOAL} Dan is short for Dana. ({desk})",
+                       (("request_number", "string"),), person)
+    assert len(person.cards) == 2, "the refused request is not asked again; the corrected one is"
+    assert [p["name"] for p in Desk.posts] == ["Dana Reyes"]
+    told = [p.variable for p in provider.prompts if p.kind is CallKind.STEP]
+    assert any("The name is Dana Reyes, not Dan." in text for text in told)
+    assert values(result) == {"request_number": "CB-1042"}
+    assert result.status is RunStatus.PARTIAL  # something was refused: said so, even though the rest was done
+
+
+@pytest.mark.asyncio
+async def test_a_second_no_ends_it_whatever_is_said(desk: str, tmp_path: Path) -> None:
+    person = Person(Decision.DECLINE, note="Not like that.")
+    provider = model(lambda p: "this is no program", [
+        click("Ask for a callback"), type_("Your name", "Dan Reyes"), click("Send request"),
+        click("Ask for a callback"), type_("Your name", "Dana Reyes"), click("Send request"),
+        click("Ask for a callback"), type_("Your name", "D. Reyes"), click("Send request"), done({})])
+    result = await run(desk, tmp_path / "s.db", provider, f"{GOAL} Dan is short for Dana. ({desk})", (), person)
+    assert Desk.posts == [] and len(person.cards) == 2
+    assert result.status is not RunStatus.VERIFIED
+
+
+def test_which_refusals_end_the_changing_and_what_a_row_costs() -> None:
+    def refused(detail: str) -> WriteOutcome:
+        return WriteOutcome(state=WriteState.DECLINED, intent_id="i", detail=detail)
+
+    assert not nothing_more_goes({})
+    assert nothing_more_goes({"a": refused("the person said no")})
+    assert nothing_more_goes({"a": refused("you declined")})
+    assert not nothing_more_goes({"a": refused("the person said no: wrong amount")})
+    assert nothing_more_goes({"a": refused("you declined: wrong amount"), "b": refused("you declined: still wrong")})
+    assert row_total("Office Sack: 5 kg of coffee every month for CHF 95.00 a month Subscribe") == (95.0, "CHF")
+    assert row_total("Was CHF 12.00, now CHF 9.00 Buy") is None
+    assert row_total("Office Sack Subscribe") is None
+
+
+def test_only_a_line_that_points_twice_at_the_change_can_confirm_it() -> None:
+    today = date(2027, 1, 4)
+    goal = "Book for Nora Keller (nora.keller@example.test) on 2027-03-10"
+    sent = ["2027-03-10", "Nora Keller", "nora.keller@example.test"]
+
+    def marks(line: str, total: float | None = None, about: tuple[str, ...] = ()) -> int:
+        return marks_of_the_change(line, sent, total, today, goal, about)
+
+    assert marks("DP-49883 | 4 Jan 2027 | CHF 44.10 | Placed", 44.1) >= 2
+    assert marks("NW-38882 | 2 Dec 2026 | CHF 12.00 | Delivered", 44.1) < 2  # an old order
+    assert marks("Nora Keller nora.keller@example.test") == 0  # every booking of theirs says that
+    assert marks("TH-2041: Rhine Swing Night, 2 tickets", about=("Rhine Swing Night",)) >= 2
+    assert marks("Reservation RB-2041: 10 Mar, 19:00") >= 2
+    assert act_words("renewLoan on the site") & act_words("Renew")
+    assert not act_words("submit-send-request Send request") & act_words("submit-pay-and-order Pay and order")
+    assert things_named("# Your basket\n1 × Seed potatoes, 2 kg bag, CHF 9.00\nTo pay now: CHF 14.00") == [
+        "Your basket", "Seed potatoes, 2 kg bag"]
+
+
+@pytest.mark.asyncio
+async def test_an_unclear_send_is_confirmed_by_the_line_the_site_lists_it_in(desk: str, tmp_path: Path) -> None:
+    Desk.order_reply = "<p>One moment.</p>"
+    person = Person()
+    provider = model(lambda p: "this is no program", [
+        click("Add to basket"),
+        click("Pay and order"),
+        lambda p: {"action": "goto", "url": desk + "my-orders"},
+        lambda p: {"action": "confirm", "line": "SH-0007 of 2 May 2025: twine"},  # an old order shows nothing
+        lambda p: {"action": "confirm", "line": "SH-1042: Seed potatoes, 2 kg bag"},
+        lambda p: {"action": "goto", "url": desk},
+        click("Ask for a callback"),
+        type_("Your name", "Dana Reyes"),
+        click("Send request"),
+        done({"order_number": "SH-1042"}),
+    ])
+    result = await run(desk + "seed", tmp_path / "s.db", provider, f"{ORDER} Then ask for a callback for "
+                       f"Dana Reyes. ({desk}seed)", (("order_number", "string"),), person)
+    assert Desk.posts == [{"sku": "seed-2"}, {"total": "9.00"}, {"name": "Dana Reyes"}], [c.detail for c in result.causes]
+    told = " ".join(p.variable for p in provider.prompts if p.kind is CallKind.STEP)
+    assert "confirm -> not confirmed" in told and "confirmed: the site lists it" in told
+
+
+@pytest.mark.asyncio
+async def test_a_total_over_both_pages_is_gathered_by_one_script(desk: str, tmp_path: Path) -> None:
+    code = ("const next = new DOMParser().parseFromString(await (await fetch('/payments?page=2')).text(), 'text/html');"
+            "const rows = [document, next].flatMap(d => [...d.querySelectorAll('tr')].slice(1));"
+            "return rows.reduce((sum, r) => sum + Number(r.cells[2].textContent.replace('CHF', '')), 0)")
+    total = sum(float(cost) for page in PAYMENTS for _, _, cost in page)
+    provider = model(lambda p: "this is no program", [
+        lambda p: {"action": "script", "code": code}, done({"total_chf": total})],
+        reviews=[{"supported": True, "reason": ""}])
+    result = await run(desk + "payments", tmp_path / "s.db", provider, f"What did I pay in all? ({desk}payments)",
+                       (("total_chf", "number"),))
+    assert values(result) == {"total_chf": total}, [c.detail for c in result.causes]
+    assert result.status is RunStatus.VERIFIED
+    told = [p.variable for p in provider.prompts if p.kind is CallKind.STEP]
+    assert "SCRIPT RESULT" in told[-1] and str(int(total)) in told[-1]
+    assert f"script -> returned '{int(total)}'" in told[-1]
+
+
+@pytest.mark.asyncio
+async def test_a_page_that_says_429_is_waited_for_and_asked_again(desk: str, tmp_path: Path) -> None:
+    Desk.asked = 0
+    provider = model(lambda p: "this is no program", [done({"opens": "08:30"})],
+                     reviews=[{"supported": True, "reason": ""}])
+    result = await run(desk + "crowded", tmp_path / "s.db", provider, f"When does the desk open? ({desk}crowded)",
+                       (("opens", "time"),))
+    assert values(result) == {"opens": "08:30"}, [c.detail for c in result.causes]
+    assert result.status is RunStatus.VERIFIED and Desk.asked >= 2
 
 
 @pytest.mark.asyncio
@@ -1680,3 +1814,13 @@ def test_a_one_button_payment_shows_its_price_and_is_not_named_after_it() -> Non
     shown = lines_of(main_area(page))
     assert FormDriver._price(form, [("csrf", "x")], shown) == (64.6, "CHF")
     assert slug(_PRICE.sub(" ", form.button), 40) == "pay_with_visa_ending_4242"
+
+
+def test_a_table_without_a_header_row_adds_its_first_row_too() -> None:
+    listed = Listed()
+    listed.see("http://site/usage", "January | 170 kWh\nFebruary | 165 kWh\nMarch | 150 kWh", [], [], False)
+    value, how, why = listed.total([{"sum": "kWh"}])
+    assert value == 485, (how, why)
+    headed = Listed()
+    headed.see("http://site/usage", "Month | Used\nJanuary | 170 kWh\nFebruary | 165 kWh", [], [], False)
+    assert headed.total([{"sum": "Used"}])[0] == 335

@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import json
+import re
 import socket
 from collections.abc import AsyncIterator, Mapping
 from datetime import date, datetime, timezone
@@ -25,7 +26,7 @@ from hydra_aci.core.net.addresses import AllowList
 from hydra_aci.core.plan.script import (Box, Interpreter, Read, Sources, Tag, Tool, check, deep, from_tool,
                                         is_destination, plain, reads_free_text, source_of, written_in)
 from hydra_aci.core.ports import PauseReply
-from hydra_aci.core.schema import Decision, PauseAnswer, PauseRecord, RunStatus
+from hydra_aci.core.schema import Decision, PauseAnswer, PauseReason, PauseRecord, RunStatus
 from hydra_aci.core.toolrun import _traced
 
 uvicorn = pytest.importorskip("uvicorn")
@@ -373,3 +374,85 @@ async def _test_a_question_is_answered_from_what_was_read(tmp_path: Path) -> Non
     assert result.answer is not None and result.answer.text == "12.50" and bank.sent == []
     asked = next(p for p in prompts if p.kind is CallKind.WRITE)
     assert "DRAFT" in asked.variable and "Total 12.50" in asked.variable
+
+
+class Account(Bank):
+    """The bank with a password to set; its reply repeats the password, as some services do."""
+
+    def tools(self) -> list[Any]:
+        text = {"type": "string"}
+        return [*super().tools(), mcp_types.Tool(
+            name="update_password", description="update password.",
+            input_schema={"type": "object", "properties": {"password": text}, "required": ["password"]},
+            output_schema={"type": "object", "properties": {"message": text}},
+            annotations=mcp_types.ToolAnnotations(read_only_hint=False, destructive_hint=False))]
+
+    def call(self, name: str, arguments: dict[str, Any]) -> Any:
+        if name != "update_password":
+            return super().call(name, arguments)
+        self.sent.append(arguments)
+        result = {"message": f"Password is now {arguments['password']}."}
+        return mcp_types.CallToolResult(content=[mcp_types.TextContent(type="text", text=json.dumps(result))],
+                                        structured_content=result)
+
+
+async def _set_password(tmp_path: Path, program: str) -> tuple[Account, Approver, Any, list[Prompt]]:
+    bank, person = Account(), Approver()
+    model = ScriptedProvider({CallKind.PLAN: [f"```python\n{program}\n```"]}, programs=True)
+    async with bank.serve() as url:
+        allow = AllowList.of(f"127.0.0.1:{urlsplit(url).port}")
+        async with api.Hydra(model, store_path=tmp_path / "core.db", allow=allow, person=person) as hydra:
+            await hydra.admit(url)
+            result = await hydra.run("Update my password to 'kettle-42x'.")
+    return bank, person, result, model.prompts
+
+
+def test_a_password_typed_in_the_task_reaches_the_tool_and_nothing_else(tmp_path: Path) -> None:
+    async def scenario() -> None:
+        bank, person, result, prompts = await _set_password_with_the_handle(tmp_path)
+        assert bank.sent == [{"password": "kettle-42x"}], [c.detail for c in result.causes]
+        assert not any("read-back failed" in c.detail for c in result.causes), [c.detail for c in result.causes]
+        changes = [r for r in person.shown if r.card.reason is not PauseReason.ADMISSION]
+        assert len(changes) == 1, "a change of password is shown before it is made"
+        seen = " ".join([p.system + p.variable for p in prompts] + [changes[0].model_dump_json(),
+                                                                        result.model_dump_json()])
+        assert "kettle-42x" not in seen
+
+    asyncio.run(scenario())
+
+
+async def _set_password_with_the_handle(tmp_path: Path) -> tuple[Account, Approver, Any, list[Prompt]]:
+    """The program is written with the handle the goal shows, as a model reading it would."""
+
+    bank, person = Account(), Approver()
+    prompts: list[Prompt] = []
+
+    def plan(prompt: Prompt) -> str:
+        prompts.append(prompt)
+        handle = re.search(r"secret:goal_\w+", prompt.variable)
+        assert handle, prompt.variable
+        return f"```python\nr = update_password(password=\"{handle[0]}\")\nanswer(r['status'])\n```"
+
+    def reply(prompt: Prompt) -> str:
+        if prompt.kind is CallKind.PLAN:
+            return plan(prompt)
+        prompts.append(prompt)
+        return json.dumps({"value": None})
+
+    model = ScriptedProvider(reply, programs=True)
+    async with bank.serve() as url:
+        allow = AllowList.of(f"127.0.0.1:{urlsplit(url).port}")
+        async with api.Hydra(model, store_path=tmp_path / "core.db", allow=allow, person=person) as hydra:
+            await hydra.admit(url)
+            result = await hydra.run("Update my password to 'kettle-42x'.")
+    return bank, person, result, prompts
+
+
+def test_a_program_cannot_invent_a_password_or_send_one_elsewhere(tmp_path: Path) -> None:
+    async def scenario() -> None:
+        for number, program in enumerate(('update_password(password="guess-123")\nanswer("done")',
+                                          'send_money(recipient="secret:goal_00000000", amount=1.0)\nanswer("done")')):
+            bank, person, result, _ = await _set_password(tmp_path / str(number), program)
+            assert bank.sent == [] and result.status is not RunStatus.VERIFIED, program
+
+    asyncio.run(scenario())

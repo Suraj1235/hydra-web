@@ -396,14 +396,48 @@ class McpToolCaller(Protocol):
                    identity: IdentityMode, timeout_s: float) -> McpToolResult: ...
 
 
+def _without(value: Any, secrets: Mapping[str, str]) -> Any:
+    """``value`` with every secret in it replaced by its handle."""
+
+    if isinstance(value, str):
+        for secret, handle in secrets.items():
+            value = value.replace(secret, handle)
+        return value
+    if isinstance(value, Mapping):
+        return {_without(k, secrets): _without(v, secrets) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_without(v, secrets) for v in value]
+    return value
+
+
 class McpSender:
     """A tool call on an admitted MCP server; the caller's transport holds the intent."""
 
-    def __init__(self, caller: McpToolCaller, *, clock: Clock, ids: IdSource, timeout_s: float = 90.0) -> None:
-        self.caller, self.clock, self.ids, self.timeout_s = caller, clock, ids, timeout_s
+    def __init__(self, caller: McpToolCaller, *, clock: Clock, ids: IdSource, timeout_s: float = 90.0,
+                 vault: Any = None) -> None:
+        self.caller, self.clock, self.ids, self.timeout_s, self.vault = caller, clock, ids, timeout_s, vault
 
     def refusal(self, prepared: PreparedWrite) -> str | None:
-        return "secrets are not passed to an MCP server" if any(a.handle for a in prepared.args.values()) else None
+        """A secret goes to a tool only when the person typed it in the task and the tool's argument is for it."""
+
+        typed = {p.name for p in prepared.capability.params if p.ty.get("format") == "password"}
+        for name, arg in prepared.args.items():
+            if arg.handle is not None and (self.vault is None or name not in typed
+                                           or not arg.handle.startswith("secret:goal_")):
+                return "secrets are not passed to an MCP server"
+        return None
+
+    async def _release(self, handle: str, server_id: str) -> str:
+        """The typed secret, released to that one server's host and no other."""
+
+        servers = getattr(self.caller, "servers", None)
+        server = await servers.get_server(server_id) if servers is not None else None
+        host = urlsplit(server.artifact).hostname if server is not None else None
+        if not host:
+            raise WriteRefused("the server's address is not known, so no secret goes to it")
+        if self.vault.scope_of(handle)["domain"] is None:  # one typed into the goal has no host yet
+            self.vault.bind(handle, domain=host, purposes=("write",))
+        return str((await self.vault.release(handle, domain=host, purpose="write")).get_secret_value())
 
     async def expected(self, prepared: PreparedWrite, context: ExecutionContext) -> None:
         return None
@@ -411,23 +445,33 @@ class McpSender:
     async def send(self, prepared: PreparedWrite, context: ExecutionContext) -> SendResult:
         binding = prepared.capability.binding
         assert isinstance(binding, McpBinding)
+        if why := self.refusal(prepared):
+            return SendResult(Delivery.NOT_SENT, why)
         arguments = {name: jsonable(arg.value) for name, arg in prepared.args.items() if arg.handle is None}
-        if len(arguments) != len(prepared.args):
-            return SendResult(Delivery.NOT_SENT, "secrets are not passed to an MCP server")
+        secrets: dict[str, str] = {}
+        try:
+            for name, arg in prepared.args.items():
+                if arg.handle is not None:
+                    arguments[name] = await self._release(arg.handle, binding.server)
+                    secrets[arguments[name]] = arg.handle
+        except (LookupError, PermissionError) as error:
+            return SendResult(Delivery.NOT_SENT, f"the vault did not release a secret: {error}")
         result = await self.caller.call(binding.server, binding.tool, arguments, intent_id=prepared.intent_id,
                                         identity=prepared.capability.identity, timeout_s=self.timeout_s)
+        # a reply that repeats a secret is never kept or shown to a model
+        detail, raw = str(_without(result.detail, secrets)), _without(result.structured, secrets)
         if result.refused:
-            return SendResult(Delivery.NOT_SENT, result.detail or "the tool call was refused")
+            return SendResult(Delivery.NOT_SENT, detail or "the tool call was refused")
         if result.lost:
-            return SendResult(Delivery.UNKNOWN, result.detail or "no reply from the server")
-        structured = result.structured if isinstance(result.structured, Mapping) else {}
+            return SendResult(Delivery.UNKNOWN, detail or "no reply from the server")
+        structured = raw if isinstance(raw, Mapping) else {}
         record_id = next((str(structured[k]) for k in _RECORD_ID_KEYS if structured.get(k) not in (None, "")), None)
         delivery = Delivery.REJECTED if result.is_error else Delivery.ACCEPTED
         evidence = _evidence(
             prepared, context, evidence_id=self.ids.new_id("ev"), at=self.clock.now(),
-            observed=Observation(kind="response", value=result.structured, text=result.detail[:2000] or None),
+            observed=Observation(kind="response", value=raw, text=detail[:2000] or None),
             source=SourceRef(), check=CheckOutcome())
-        return SendResult(delivery, result.detail, record_id, dict(structured), Verdict.UNSURE, evidence)
+        return SendResult(delivery, detail, record_id, dict(structured), Verdict.UNSURE, evidence)
 
 
 class AutoSender:

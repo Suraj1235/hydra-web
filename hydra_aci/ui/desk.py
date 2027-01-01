@@ -257,16 +257,18 @@ class Desk:
         self.cards[record.id] = Card(record, run.id, asyncio.get_running_loop().create_future())
         self.bump()
 
-    def _decline(self, card: Card) -> None:
+    def _decline(self, card: Card, why: str = "") -> None:
         if card.window is not None:
             card.window.cancel()  # a "no" closes the sign-in window too
         if not card.reply.done():
-            self._settle(card, Decision.DECLINE, surface="hydra ui" if self.typed_approval else "hydra tui")
+            self._settle(card, Decision.DECLINE, surface="hydra ui" if self.typed_approval else "hydra tui",
+                         note=" ".join(why.split())[:500] or None)
 
-    def _settle(self, card: Card, decision: Decision, *, surface: str, values: Mapping[str, str] | None = None) -> None:
+    def _settle(self, card: Card, decision: Decision, *, surface: str, values: Mapping[str, str] | None = None,
+                note: str | None = None) -> None:
         card.reply.set_result(PauseReply(PauseAnswer(
             decision=decision, values=dict(values) if values else None, version_seen=card.record.version,
-            device=self.device, at=_now(), surface=surface)))
+            device=self.device, at=_now(), surface=surface, note=note)))
         self.bump()
 
     def _card(self, pause_id: str, version: int, digest: str) -> Card:
@@ -286,7 +288,7 @@ class Desk:
         card = self._card(pause_id, version, digest)
         kind = view.kind_of(card.record)
         if decision == "decline":
-            self._decline(card)
+            self._decline(card, value if kind == "approve" else "")
         elif decision == "approve" and kind == "approve":
             if not self.typed_approval:
                 raise Refused("Only the approval page in your browser can approve.", 403)

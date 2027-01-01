@@ -134,6 +134,8 @@ Helpers:
 
 How to do the task well:
 - Do all of it and nothing it does not ask for. Writes are shown to the person automatically; never ask.
+- A password or code the person typed appears in the task as secret:goal_... Pass that exact text to the argument
+  that takes a password, and nowhere else; the harness puts the real value in.
 - Read all the data the task needs: a long history (large n), every relevant channel, file or record.
   A thing the person mentions may be worded differently in the data: match words loosely, or give the records
   to extract() and ask for the one meant.
@@ -396,6 +398,12 @@ Actions:
   "find": {"text": "..."}    shows the lines and elements of this page that hold those words
   "more": {}                 shows the next part of a long page's text
   "wait": {"seconds": 2}
+  "script": {"code": "<JavaScript>"}   runs your code on this page and shows what it returns. The code is the body
+              of an async function: use return. It reads only (it may fetch() other pages of this site and parse
+              them with new DOMParser()); it cannot send or change anything. Use it to gather a long list from all
+              its pages at once, to filter, sort or add up exactly, e.g.
+              return [...document.querySelectorAll('tr')].map(r => [...r.cells].map(c => c.textContent.trim()))
+              Forms, searches and filters are still used by click, type and select.
   "done": {"answer": {...}, "computed": {"<field>": "<arithmetic>"}}
   "give_up": {"reason": "..."}
 
@@ -412,7 +420,8 @@ Rules:
 - When a field is a sum, a difference or a price per amount, put the arithmetic in "computed", with only
   figures you saw, e.g. {"total_chf": "120 + 45.50"} or {"price_per_100_litres_chf": "8 * 100 / 40"}.
   The harness calculates it.
-- Never add up the rows of a table yourself. Open every page of the list, then put the amount column and
+- Never add up the rows of a table in your head. Either add them in a script that reads every page of the
+  list, and answer with its figure (nothing in "computed"); or open every page and put the amount column and
   which rows in "computed", e.g. {"paid_chf": {"sum": "Amount", "where": {"Type": "Fee", "Date": "2026"}}}:
   each "where" text must be in that column's cell (a list: any of them). A whole year or month is such a text
   ("2026", "2026-03"); another period is [">=2026-03-01", "<=2026-05-31"]; ">100" compares a number.

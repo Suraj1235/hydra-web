@@ -9,6 +9,7 @@ server (§12.1.3); their pins are what admission records.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
@@ -22,8 +23,16 @@ from .schemas import field_classes, is_secret_field, resolve, safe_schema, witho
 from .text import NAME_MAX, PARAM_DESCRIPTION_MAX, clean, input_name, strip_instructions, words
 
 
-def params_from_schema(schema: Any, ref: Callable[[str], FieldRef]) -> tuple[Param, ...] | None:
-    """One parameter per top-level property; ``None`` if a required one is a credential."""
+_PASSWORD_NAME = re.compile(r"(?i)pass(?:word|code|phrase)|(?:^|_)pin(?:$|_)")
+
+
+def params_from_schema(schema: Any, ref: Callable[[str], FieldRef],
+                       *, typed_secrets: bool = False) -> tuple[Param, ...] | None:
+    """One parameter per top-level property; ``None`` if a required one is a credential.
+
+    With ``typed_secrets`` a plain text credential is a parameter too, filled only by the vault handle of one
+    the person typed in the task (their "set the password to ..."); no model ever sees or writes its value.
+    """
 
     top = resolve(schema, schema) if isinstance(schema, Mapping) else {}
     properties = top.get("properties")
@@ -35,7 +44,15 @@ def params_from_schema(schema: Any, ref: Callable[[str], FieldRef]) -> tuple[Par
     for key, sub in list(properties.items())[:64]:
         key = str(key)
         ty, nested = without_credentials(safe_schema(sub, schema))
-        if is_secret_field(key, sub) or nested:  # a credential, or one needed inside: never an argument
+        secret = is_secret_field(key, sub)
+        if typed_secrets and secret and not nested and isinstance(sub, Mapping) and sub.get("type") == "string" \
+                and _PASSWORD_NAME.search(key):  # a password, never an API key or a token
+            params.append(Param(
+                name=input_name(key, taken), ty={"type": "string", "format": "password"}, required=key in required,
+                maps_to=(ref(key),), description="a password or code the person typed in the task",
+                source_policy=SourcePolicy.GOAL))
+            continue
+        if secret or nested:  # a credential, or one needed inside: never an argument
             if key in required:
                 return None
             continue
@@ -109,12 +126,17 @@ def mcp_drafts(tools: Sequence[Mapping[str, Any]], *, url: str, classifier: Side
 def _mcp_draft(tool: Mapping[str, Any], name: str, *, url: str, pin: str,
                classifier: SideEffectClassifier | None) -> Draft | None:
     description, flagged = strip_instructions(tool.get("description") or tool.get("title") or "")
-    params = params_from_schema(tool.get("inputSchema") or {}, lambda key: McpArg(name=key))
+    schema = tool.get("inputSchema") or {}
+    params = params_from_schema(schema, lambda key: McpArg(name=key), typed_secrets=True)
     if params is None:
         return None
     annotations = tool.get("annotations") or {}
     own = classify(classifier, name=name, text=description, params=[p.name for p in params], hints=annotations)
     effect = mcp_effect(own, annotations)
+    if not effect.is_write:  # only a change, which is always shown to the person, may carry a password
+        params = params_from_schema(schema, lambda key: McpArg(name=key))
+        if params is None:
+            return None
     verb, entity, variant = derive_operation(name, write=effect.is_write, filtered=bool(params),
                                              inputs=tuple(p.name for p in params))
     personal = words(name)[:1] == ["my"]

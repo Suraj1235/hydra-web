@@ -43,6 +43,31 @@ down that describe the first engine are history.
   renews each one.
 - A sign-in that returns to a page missing a value still counts.
 - A plan comparing a site by its address matches the name the task gives it.
+- A "no" that says why lets one corrected change be shown on a new card; a plain or
+  second "no" ends the changing. After any "no", every further change is shown.
+- A payment's card shows the price in the pressed button's row when the page has
+  no total.
+- A step-by-step run interrupted and resumed no longer stops at its call budget,
+  and is told what it already sent.
+- A send whose reply shows nothing can be confirmed by the line where the site
+  lists it, which must be new and point at that send twice.
+- A change much like one already made, on another site, is shown to the person
+  instead of refused; the same button on the same site is still refused.
+- A plan that takes the first list entry that fits is refused when the task asks
+  for the cheapest or another extreme.
+- A table with no header row adds its first row too.
+- The web UI and the terminal take a reason with a "no".
+- A page that answers 429 is waited for and asked again; a long wait is reported.
+- A question about a site behind a check the browser passes by itself is read from
+  its pages; "how to add ..." is a question.
+- A question about how to do something is not taken as a request to do it.
+- The step-by-step agent can run a read script on a page: gather a long list from all
+  its pages, filter and add up exactly. The script has its own world, may only GET
+  from that page's site, and reads no cookie, stored data, password or card number.
+- A tool that changes something may take a password you typed in the task. The
+  model sees only its vault handle; the value goes to that tool's server alone, is
+  shown on no card and is scrubbed from the reply. The goal filter also catches
+  "set the password to ...".
 - A finished question leaves the browser at what the answer was read from: the
   figures it was worked out from, not the words the task itself used, and a date
   as the page writes it.

@@ -18,7 +18,7 @@ from collections import deque
 from collections.abc import Callable, Collection, Iterator
 from dataclasses import dataclass, field
 from typing import Any
-from urllib.parse import parse_qsl, urlencode
+from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from playwright.async_api import Request, Response
 
@@ -145,6 +145,11 @@ def check_gate(gate: RequestGate | None, request: OutgoingRequest, *, as_write: 
     return bool(decision.allow), decision.reason
 
 
+def _origin(url: str) -> str:
+    parts = urlsplit(url)
+    return f"{parts.scheme}://{parts.netloc}".casefold()
+
+
 class RecordingGate:
     """The task's gate as net/'s guard calls it: fail closed, and say what was held.
 
@@ -156,6 +161,7 @@ class RecordingGate:
         self.inner = inner
         self._on_held = on_held
         self._writing: list[frozenset[str]] = []  # the values of each page tool writing now
+        self._reading: list[str] = []  # the origin each read script running now may fetch from
 
     @contextlib.contextmanager
     def writing(self, values: Collection[str]) -> Iterator[None]:
@@ -168,6 +174,16 @@ class RecordingGate:
         finally:
             self._writing.remove(entry)
 
+    @contextlib.contextmanager
+    def reading_only(self, origin: str) -> Iterator[None]:
+        """While a model's read script runs: only GETs to its own page's origin, whatever else was approved."""
+
+        self._reading.append(origin)
+        try:
+            yield
+        finally:
+            self._reading.remove(origin)
+
     def expect(self, intent_id: str, requests: Any) -> None:
         self.inner.expect(intent_id, list[ExpectedRequest](requests))
 
@@ -177,7 +193,11 @@ class RecordingGate:
     def check(self, request: OutgoingRequest) -> GateDecision:
         as_write = request.method.upper() in SAFE_METHODS and any(
             not values or carries(request.url, values) for values in self._writing)
-        allow, reason = check_gate(self.inner, request, as_write=as_write)
+        if self._reading and (request.method.upper() not in ("GET", "HEAD")
+                              or any(_origin(request.url) != origin for origin in self._reading)):
+            allow, reason = False, "a read script may only read its own site"
+        else:
+            allow, reason = check_gate(self.inner, request, as_write=as_write)
         if not allow:
             logger.info("held %s %s: %s", request.method, redact_text(request.url), reason)
             self._on_held(request, reason)
@@ -241,6 +261,7 @@ class Capture:
         self._seq = 0
         self.document_status: int | None = None
         self.document_challenged = False  # the server marked the document a check (Cloudflare)
+        self.document_retry_after: str | None = None  # what a rate-limited document asked us to wait
         self.document_refused = False  # the answer is the pinning proxy's refusal, not the site's
         self.navigating = False
         self.background: tuple[str, ...] = ()  # URL patterns the site profile marks as background
@@ -361,6 +382,7 @@ class Capture:
         if main_document and not record.held:  # a held navigation leaves the old document
             self.document_status = response.status
             self.document_challenged = response.headers.get("cf-mitigated") == "challenge"
+            self.document_retry_after = response.headers.get("retry-after")
             # Over TLS the proxy only tunnels, so a site could send this header itself: plain HTTP only.
             self.document_refused = record.url.startswith("http://") and REFUSAL_HEADER in record.response_headers
 

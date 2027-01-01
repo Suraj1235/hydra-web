@@ -315,7 +315,11 @@ class Spine:
             if refused.kind is not WallKind.REFUSAL or not await self._browser_is_served(state):
                 raise Unreachable(refused.evolve(honest_route=False))
             why = "the site refused a plain request: reading its pages in Hydra's browser"
-        elif not web or any(w.kind is WallKind.INTERACTIVE_CHECK for w in walls):
+        elif any(w.kind is WallKind.INTERACTIVE_CHECK for w in walls):
+            # A check the browser waits out on its own (AWS, Cloudflare) is no reason to take the slow way.
+            if not await self._browser_is_served(state):
+                return False
+        elif not web:
             return False
         state.loop, state.value_seeking = Loop.NEGOTIATE, True
         await emit(self.deps, state, EventType.LOOP_CHOSEN, why, loop=state.loop.value)

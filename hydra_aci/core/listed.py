@@ -21,13 +21,16 @@ _MORE = re.compile(r"(?i)^\s*(?:load|show) (?:more|all)\b")
 _FIGURE = re.compile(r"\d+(?:[.,'’ \u00a0\u202f]\d+)*")
 _NEGATIVE = re.compile(r"[-−]\s*(?:[A-Z]{3}\s*|[€$£¥]\s*)?\d|^\s*\([^()]*\d[^()]*\)\s*$")
 _CURRENCY = re.compile(r"\b[A-Z]{3}\b|[€$£¥]")
+_MONTH = re.compile(r"(?i)^\s*(?:january|february|march|april|may|june|july|august|september|october|november|"
+                    r"december|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\b")
 _SUM_ROW = re.compile(r"(?i)^\s*(?:sub-?total|total|sum)\b")
 _COMPARISON = re.compile(r"^\s*(>=|<=|>|<)\s*(.+)$")
 _ISO = re.compile(r"\d{4}-\d\d-\d\d")
 _SCALES = frozenset({10.0, 100.0, 1000.0})
 
-HOW = ('give it in "computed" as {"sum": "<amount column>", "where": {"<column>": "<text its cell holds>"}}; '
-       "Hydra adds the rows. A list adds several: one spec per table, and figures in no table as \"12 + 30\"")
+HOW = ('add them with a "script" action that reads every page of the list, and answer with its figure and nothing '
+       'in "computed"; or give it in "computed" as {"sum": "<amount column>", "where": {"<column>": "<text its cell '
+       'holds>"}}, which Hydra adds. A list adds several: one spec per table, and figures in no table as "12 + 30"')
 
 
 def amount(cell: str) -> float | None:
@@ -51,8 +54,39 @@ def amount(cell: str) -> float | None:
     return -value if _NEGATIVE.search(cell) else value
 
 
+def _unit(cell: str) -> str:
+    return _FIGURE.sub("", cell).strip(" .:+-−").casefold()
+
+
+def _column_names(rows: Sequence[Sequence[str]]) -> list[str] | None:
+    """Names for a table with no header row, or None when the first row is a header.
+
+    It has none when a column holds a figure with the same unit in the first row as in every other one
+    ("January | 170 kWh" over "February | 165 kWh"): that first row is data, and must be added up too.
+    """
+
+    first, others = rows[0], rows[1:]
+    columns = [[row[i] for row in rows if i < len(row)] for i in range(len(first))]
+    if not any(_unit(first[i]) and all(amount(cell) is not None and _unit(cell) == _unit(first[i]) for cell in column)
+               for i, column in enumerate(columns) if others and amount(first[i]) is not None):
+        return None
+    names = []
+    for i, column in enumerate(columns, 1):
+        unit = _unit(column[0]) if column and amount(column[0]) is not None else ""
+        if unit and all(_unit(cell) == unit for cell in column):
+            word = _FIGURE.sub("", column[0]).strip(" .:+-−")
+            names.append(f"Amount ({word})" if _CURRENCY.fullmatch(word) else word)
+        elif all(_MONTH.match(cell) for cell in column):
+            names.append("Month")
+        elif all(_ISO.search(cell) or re.search(r"\d{1,2}[ .]\w{3,}[ .]?\d{0,4}", cell) for cell in column):
+            names.append("Date")
+        else:
+            names.append(f"column {i}")
+    return names
+
+
 def _tables(text: str) -> list[tuple[list[str], list[list[str]]]]:
-    """Runs of "cell | cell" lines of a page's text: the first is the header."""
+    """Runs of "cell | cell" lines of a page's text: the first is the header, unless it is plainly data."""
 
     out: list[tuple[list[str], list[list[str]]]] = []
     block: list[list[str]] = []
@@ -61,7 +95,8 @@ def _tables(text: str) -> list[tuple[list[str], list[list[str]]]]:
             block.append([cell.strip() for cell in line.split("|")])
             continue
         if len(block) > 1:
-            out.append((block[0], block[1:]))
+            names = _column_names(block)
+            out.append((names, block) if names else (block[0], block[1:]))
         block = []
     return out
 

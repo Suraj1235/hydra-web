@@ -107,9 +107,12 @@ def test_a_no_sends_nothing(page: Any, ui: Ui, server: WorldServer) -> None:
     world, url, goal = booking(server)
     ui.plans["TicketHall"] = [BOOK]
     give(page, goal, url)
+    card(page).get_by_label("Saying no? Say why").fill("Wrong evening: I meant Saturday.")
     card(page).get_by_role("button", name="Don’t do it").click()
     status(page, "Partly done")
-    expect(page.get_by_role("region", name="What was not done")).to_contain_text("declined")
+    left = page.get_by_role("region", name="What was not done")
+    expect(left).to_contain_text("declined")
+    expect(left).to_contain_text("Wrong evening: I meant Saturday.")  # the person's words reach the run
     assert world.commits == []
 
 

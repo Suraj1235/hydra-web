@@ -16,6 +16,7 @@ import json
 import logging
 import operator
 import re
+import uuid
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -30,6 +31,7 @@ from .decide.intent import act_labels, goal_intent
 from .execute.base import body_leaves
 from .listed import HOW, Listed
 from .model.providers import ModelError
+from .net.egress import parse_retry_after
 from .replay import compares, element_key, places, shape, taken
 from .ports import (ActRequest, BoundArg, CapturedRequest, ElementCandidate, EventType, ExpectedRequest, Page,
                     Snapshot, StepRequest)
@@ -67,6 +69,13 @@ logger = logging.getLogger("hydra_aci.core.spine.stepper")
 MAX_STEPS = 30
 MAX_REPEATS = 3  # the same step on the same page, however far apart, before the model is told
 MAX_REFUSED = 3  # answers the check refuses, or replies that name no action
+SCRIPT_CHARS = 6_000  # of a read script's result the model is shown
+SCRIPT_CODE_CHARS = 6_000
+RATE_TRIES = 3  # a page that answers 429 is asked again this often
+RATE_WAIT_S = 10.0  # when it names no time: this, then twice, then three times as long
+RATE_WAIT_MAX_S = 90.0  # a longer wait is the person's to decide on, not ours to sit out
+MAX_DECLINES = 2  # a second "no" ends the changing, whatever is said with it
+_SAID_WHY = ("the person said no: ", "you declined: ", "answered with a value")  # a "no" that says what is wrong
 STEPS_AFTER_NO_SEND = 6  # after a "no" or an unconfirmed send, nothing more goes: a few steps to read what is asked
 _KEPT_ACTS = frozenset({"click", "type", "select", "check", "goto", "back"})
 _WENT = frozenset({"ok", "opened", "ok, Enter pressed"})
@@ -90,6 +99,7 @@ _COMMA_DECIMAL = re.compile(r"(?<![\d.,])(\d+),(\d{1,2})(?![\d.,])")
 _OPERATORS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
 _SCALES = (1.0, 10.0, 100.0, 1000.0)  # "per 100 L", "ml per litre"
 _MONTHS = "january february march april may june july august september october november december".split()
+_SUM_LABEL = re.compile(r"(?i)\b(?:total|sum|to pay|due|balance|delivery|shipping|fee|price|goods|amount)\b")
 _CALENDAR = frozenset([*_MONTHS, *"monday tuesday wednesday thursday friday saturday sunday".split()])
 _IDENTIFYING = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+|(?:\d[ ()./-]?){5,}")
 _DATE_LIKE = re.compile(r"\d{4}-\d\d(?:-\d\d)?|\d{1,2}[./-]\d{1,2}[./-]\d{2,4}")
@@ -334,6 +344,15 @@ def _words(text: str) -> list[str]:
     return re.findall(r"[^\W_]+", text.casefold())
 
 
+def act_words(label: str) -> set[str]:
+    """What an act's name says it does: "renewLoan" and a "Renew" button both say renew."""
+
+    spread = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", label)
+    # "submit-send-request": the first word of a learned command says only that it was pressed
+    return set(_words(spread)) - {"submit", "press", "click", "a", "an", "the", "and", "or", "to", "for", "of", "my",
+                                  "your", "now"}
+
+
 def basket_add(effect: SideEffect, label: str, url: str) -> bool:
     """A step that puts something in a basket: it can be taken out again and moves no money.
 
@@ -459,6 +478,60 @@ def repeats(history: Sequence[str]) -> int:
     return steps.count(steps[-1])
 
 
+def nothing_more_goes(writes: Mapping[str, WriteOutcome]) -> bool:
+    """The person's "no" ends the changing. A "no" that says why lets one corrected change be offered, on a new
+    card; a plain "no", or a second one, lets nothing more be offered."""
+
+    declined = [w for w in writes.values() if w.state is WriteState.DECLINED]
+    return len(declined) >= MAX_DECLINES or any(not w.detail.startswith(_SAID_WHY) for w in declined)
+
+
+def things_named(source: str) -> list[str]:
+    """What the page a change was sent from is about: its headings, and what its priced lines name."""
+
+    found: list[str] = []
+    for line in source.splitlines():
+        words = line.strip()
+        if words.startswith("# "):
+            found.append(words[2:])
+        elif (money := re.search(r"(?:CHF|EUR|USD|GBP|[$€£])\s*\d", words)) is not None:
+            found.append(re.sub(r"^\W*\d+\s*[×x]\s*", "", words[:money.start()]))
+    return list(dict.fromkeys(name.strip(" ,:;–-·|")[:120] for name in found
+                              if len(name.strip(" ,:;–-·|")) >= 8 and not _SUM_LABEL.search(name)))[:12]
+
+
+def marks_of_the_change(line: str, sends: Sequence[str], total: float | None, today: date, goal: str,
+                        about: Sequence[str] = ()) -> int:
+    """How many things in a line of a page point at the change just sent: a reference code, today's date, what it
+    cost, the heading of the page it was sent from (the thing bought or booked), and each value sent that the task's own person details do not explain (an old booking of theirs has
+    their name and email too). An old entry of a list rarely has two."""
+
+    def written(day: date) -> str:
+        month = _MONTHS[day.month - 1][:3]
+        return rf"\b(?:{day.day} {month}\w*|{month}\w* {day.day}|{day.isoformat()})\b"
+
+    text, marks = line.casefold(), int(_REFERENCE.search(line) is not None)
+    marks += re.search(written(today), text) is not None
+    marks += total is not None and any(abs(figure - total) < 0.005 for figure, _ in amounts(line))
+    marks += any(len(heading) >= 4 and heading.casefold() in text for heading in about)
+    for value in sends:
+        said = value.casefold().strip()
+        if found := re.fullmatch(r"((?:19|20)\d\d)-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])", said):
+            marks += re.search(written(date(int(found[1]), int(found[2]), int(found[3]))), text) is not None
+            continue
+        personal = "@" in said or _IDENTIFYING.fullmatch(said) is not None \
+            or value[:1].isupper() and " " in value.strip() and said in goal.casefold()  # their name, as they gave it
+        marks += len(said) >= 4 and said in text and not personal
+    return marks
+
+
+def row_total(row: str) -> tuple[float, str] | None:
+    """The one price the pressed button's own row states ("Office Sack ... CHF 95.00 a month  Subscribe")."""
+
+    found = set(amounts(row))
+    return found.pop() if len(found) == 1 else None
+
+
 def telling_words(answer: Mapping[str, Any], asked: str = "", computed: Mapping[str, str] | None = None) -> list[str]:
     """The words of an answer that point at where it was read: its figures, names and longer words.
 
@@ -531,12 +604,14 @@ class Stepper:
         self.memory: list[str] = list(saved.get("memory", []))
         self.pages_seen: list[str] = list(saved.get("seen", []))
         self.listed = Listed(saved.get("listed", []))
+        self._script_out = str(saved.get("script", ""))  # what the last read script returned
         self.read_only = False
         self._elements: tuple[ElementCandidate, ...] = ()
         self._next = 0  # where the text not yet shown begins
         self._before: tuple[str, frozenset[tuple[str, str]]] = ("", frozenset())
         self._rows: Mapping[str, str] = {}
         self._walls: Counter[str] = Counter()  # walls met, by site
+        self._limited: Counter[str] = Counter()  # rate limits met, by site
         self._served = ""  # the last page a site gave, to go back to when another is refused
         self._unmade = False  # a change was tried while only reading, on a task not known to be only a question
         self._opener: ElementCandidate | None = None  # the last press that sent nothing: it may have opened the next
@@ -547,6 +622,8 @@ class Stepper:
         self._unsure: Outcome | None = None  # the last answer the check sent back, told if no better one comes
         self._partial = ""  # what the check says the answer itself leaves unfound
         self._texts: list[str] = []  # the page seen after each step of the route
+        # A walk begun again after a restart is a new attempt: its calls are not the earlier walk's calls.
+        self._walk_id = uuid.uuid4().hex[:8]
         # typed and not applied: page -> field, value, value before, page text, the filter button that applies it
         self._typed: dict[str, tuple[str, str, str, str, str]] = {}
 
@@ -612,8 +689,8 @@ class Stepper:
         nagged = compared = pushed = False
         last = MAX_STEPS
         for step in range(len(self.history) + 1, MAX_STEPS + 1):
-            if any(w.state is WriteState.DECLINED or w.state is WriteState.UNCONFIRMED
-                   and not self._undoable(w.intent_id) for w in state.writes.values()):
+            if nothing_more_goes(state.writes) or any(w.state is WriteState.UNCONFIRMED
+                                                      and not self._undoable(w.intent_id) for w in state.writes.values()):
                 last = min(last, step + STEPS_AFTER_NO_SEND)
             if step > last:
                 break
@@ -645,6 +722,11 @@ class Stepper:
             opened = seen.url
             self._mark(seen)
             self._applied(seen)
+            for _, entry in self._unsettled_changes()[:1]:
+                notes.append(f"A change sent earlier is not confirmed yet: {entry.get('what')}. Find where the site lists "
+                             "it (orders, bookings, messages, your account) and reply {\"action\": \"confirm\", "
+                             "\"line\": \"<the line of that page which shows it>\"}. Never send it again; if the site "
+                             "does not list it, say so in your answer.")
             if (held := self._typed.get(seen.url)) and held[4]:  # said while the page is open, when it can be acted on
                 notes.append(f"You changed {held[0]!r} but the results on this page are still those from before: "
                              f"press {held[4]!r} once the fields are set, then read them.")
@@ -654,9 +736,10 @@ class Stepper:
             try:
                 state.lane_steps += 1
                 bound_run(state)
-                meter.charge_model_call("choose", step=f"step[{step}]")
+                meter.charge_model_call("choose", step=f"step[{step}]@{self._walk_id}")
                 shown = (f"URL: {seen.url}\nTITLE: {seen.title}\nTEXT:\n{seen.text}\n\nELEMENTS:\n"
-                         + ("\n".join(seen.lines) or "(none)"))
+                         + ("\n".join(seen.lines) or "(none)")
+                         + (f"\n\nSCRIPT RESULT (your last script):\n{self._script_out}" if self._script_out else ""))
                 reply = await self.deps.model.step(StepRequest(  # type: ignore[attr-defined]
                     task=self._task(fields), page=shown, history=tuple(self.history[-HISTORY:]),
                     memory=tuple(self.memory[-12:]), notes=tuple(notes)), today=self.today)
@@ -672,6 +755,11 @@ class Stepper:
             if action.get("memory"):
                 self.memory.append(str(action["memory"])[:1000])
             await emit(self.deps, state, EventType.STEP, f"step {step}: {name}", node=node_id, decision="step")
+            if name == "confirm":
+                said = await self._confirm_by_page(seen, str(action.get("line") or ""), node_id)
+                self.history.append(f"{step}. confirm -> {said}"[:500])
+                self._save()
+                continue
             if name == "give_up":
                 if len(self.history) < 2 and not pushed:  # once: most pages have not been looked at yet
                     pushed = True
@@ -743,6 +831,9 @@ class Stepper:
                 notes.append("Your answer was not accepted: " + "; ".join(problems))
                 continue
             key = self._key_of(action)
+            if name == "script" and sum(h.split(". ", 1)[-1].startswith("script ->") for h in self.history[-3:]) >= 3:
+                notes.append("You have run three scripts in a row. Use what they returned, or use the page itself "
+                             "(click, type, select, goto).")
             try:
                 label, outcome = await self._act(page, seen, action, node_id, meter)
             except (Suspended, Cancelled):
@@ -793,10 +884,12 @@ class Stepper:
                              f"THE PAGE NOW\nURL: {seen.url}\nTITLE: {seen.title}\n{compact(seen.full)[:TEXT_CHARS]}"])
         if found := lines_with(compact(seen.full)[TEXT_CHARS:], f"{self.state.goal} {json.dumps(answer, default=str)}"):
             shown += "\nMORE LINES OF IT:\n" + found
+        if self._script_out:
+            shown += "\nWHAT THE AGENT'S LAST SCRIPT READ:\n" + self._script_out[:3000]
         try:
             self.state.lane_steps += 1  # a call of this lane, inside the run's bound like a step
             bound_run(self.state)
-            meter.charge_model_call("choose", step=f"check[{step}]")
+            meter.charge_model_call("choose", step=f"check[{step}]@{self._walk_id}")
             said = json.dumps(answer, ensure_ascii=False, default=str)[:4000]
             # reviewed only when nothing was sent (above): whether something was booked or sent is Hydra's to say
             reply = await review(StepRequest(task=self._task(fields), page=shown, history=tuple(self.history[-HISTORY:]),
@@ -826,6 +919,20 @@ class Stepper:
                 self._went_on.clear()  # past it: the same sign-in page may be passed the same way again
                 self._served = seen.url
                 return page, seen, ""
+            if seen.state is PageState.WALL and (capture := getattr(page, "capture", None)) is not None \
+                    and capture.document_status == 429:
+                # a rate limit is waited out and the page asked for again, never passed around
+                there = site_key(seen.url)
+                self._limited[there] += 1
+                wait = parse_retry_after(capture.document_retry_after, self.deps.clock.now())
+                if self._limited[there] > RATE_TRIES or (wait or 0) > RATE_WAIT_MAX_S:
+                    return page, None, f"{there} is limiting requests; try again later"
+                wait = RATE_WAIT_S * self._limited[there] if wait is None else wait
+                logger.info("%s limits requests; waiting %.0f s", there, wait)
+                await emit(self.deps, state, EventType.WAIT, f"waiting {wait:.0f}s: {there} limits requests", node=node_id)
+                await self.deps.clock.sleep(wait)
+                await page.goto(seen.url)
+                continue
             if seen.state is PageState.WALL and (refused := getattr(page, "refused", None)) and await refused():
                 # §14.8, alternates first: the same content may be in a feed, a list or a search of the site
                 there = site_key(seen.url)
@@ -1033,7 +1140,7 @@ class Stepper:
     def _save(self) -> None:
         self.state.journal.record("stepper", kind="stepper", history=self.history[-HISTORY:],
                                   memory=self.memory[-12:], seen=[t[:4000] for t in self.pages_seen[-8:]],
-                                  listed=self.listed.entries[-40:])
+                                  listed=self.listed.entries[-40:], script=self._script_out)
 
     def _undoable(self, intent_id: str) -> bool:
         return self.state.journal.get(f"undoable:{intent_id}") is not None
@@ -1056,8 +1163,9 @@ class Stepper:
         # arithmetic last: it may use what Hydra has added up for another field (a grand total over parts)
         for name, kind in sorted(fields, key=lambda f: isinstance(computed.get(f[0]), str)):
             expression = computed.get(name)
-            if expression and kind in ("number", "integer") and self._stated_outright(given.get(name), expression, seen):
-                expression = None  # a page states the figure itself: how it was also worked out does not matter
+            if expression and kind in ("number", "integer") and (
+                    self._stated_outright(given.get(name), expression, seen) or self._script_gave(given.get(name))):
+                expression = None  # a page, or a script over the pages, states the figure: how it was also worked out
             if given.get(name) is None and not expression:
                 problems.append(f"the answer has no {name}")
                 continue
@@ -1107,6 +1215,17 @@ class Stepper:
             how.append(expression)
         total = round(total, 6)
         return int(total) if total == int(total) else total, " + ".join(how), ""
+
+    def _script_gave(self, value: Any) -> bool:
+        """The figure is in what a read script returned, and is not one written in its code."""
+
+        if value is None or isinstance(value, bool):
+            return False
+        try:
+            number = float(re.sub(r"[,'\u2019 ]", "", str(value)))
+        except ValueError:
+            return False
+        return any(abs(number) in numbers_in(page) for page in self.pages_seen if "\nSCRIPT RESULT\n" in page)
 
     @staticmethod
     def _stated_outright(value: Any, expression: Any, seen: str) -> bool:
@@ -1241,6 +1360,9 @@ class Stepper:
             self._from = self._next
             return "more", "the next part of the text is shown" if self._next else \
                 "nothing to do: all of the page's text was already shown"
+        if name == "script":
+            meter.charge_step()
+            return "script", await self._script(page, seen, str(action.get("code") or ""))
         meter.charge_step()
         before = {r.id for r in await page.captured_requests()}
         if name == "goto":
@@ -1296,6 +1418,29 @@ class Stepper:
             held = await self._held(page, before, element, d.name or "", node_id, meter, was=seen.url)
             return label, held or ("ok" if report.performed else report.detail[:200])
         return name, "unknown action"
+
+    async def _script(self, page: Page, seen: _Seen, code: str) -> str:
+        """Run the model's read script over the page. What it returns is read like page text, except the
+        figures the model itself wrote into the code: those ground nothing."""
+
+        run = getattr(page, "run_script", None)
+        if run is None:
+            return "error: this page cannot run scripts"
+        if not code.strip() or len(code) > SCRIPT_CODE_CHARS:
+            return f"not run: give the code, at most {SCRIPT_CODE_CHARS} characters"
+        self._route = None  # what a script read is not taken again without the model
+        try:
+            out = await run(code)
+        except (Suspended, Cancelled):
+            raise
+        except Exception as error:
+            return f"error: {str(error).splitlines()[0][:200] if str(error) else type(error).__name__}"
+        self._script_out = out[:SCRIPT_CHARS] + (" ... (cut: return less)" if len(out) > SCRIPT_CHARS else "")
+        written = numbers_in(code)
+        grounded = _NUMBERS.sub(lambda m: "?" if numbers_in(m.group()) & written else m.group(), self._script_out)
+        self.pages_seen.append(f"{seen.url}\nSCRIPT RESULT\n{grounded}")
+        # its start in the history: two scripts that found different things are not the same step taken twice
+        return f"returned {_short(' '.join(self._script_out.split()), 90)!r}, shown below the page"
 
     @staticmethod
     async def _slowed(page: Page, before: set[str]) -> str:
@@ -1400,6 +1545,64 @@ class Stepper:
             return True
         return False
 
+    # --- reading a change back (§14.7: confirm) ---------------------------------------
+
+    def _marks(self, source: str) -> list[str]:
+        lines = {" ".join(line.split()) for text in [*self.pages_seen, source] for line in text.splitlines()}
+        return sorted(digest(line)[:16] for line in lines if line)[:4000]
+
+    def _unsettled_changes(self) -> list[tuple[str, Mapping[str, Any]]]:
+        """Changes that left and are not known to have happened, by the journal (so a restart keeps them)."""
+
+        journal, found = self.state.journal, list[tuple[str, Mapping[str, Any]]]()
+        for key in journal.keys():
+            entry = (journal.get(key) or {}) if key.startswith("stepwrite:") else {}
+            if (entry.get("stage") == "committing" or entry.get("write_state") == WriteState.UNCONFIRMED.value) \
+                    and not self._undoable(str(entry.get("intent_id"))):
+                found.append((key, entry))
+        return found
+
+    async def _confirm_by_page(self, seen: _Seen, said: str, node_id: str) -> str:
+        """The step agent shows where the site lists a change whose reply did not say it happened. The line must
+        be on this page, must not have stood on any page before the send, and must name what was sent."""
+
+        state, deps = self.state, self.deps
+        words = " ".join(said.split()).casefold()
+        lines = [" ".join(line.split()) for line in seen.full.splitlines()]
+        line = next((text for text in lines if len(words) >= 8 and words in text.casefold()), None)
+        if line is None:
+            return "not confirmed: that line is not on this page"
+        for key, entry in self._unsettled_changes():
+            total = entry.get("total")
+            if digest(line)[:16] in set(entry.get("before") or ()) or marks_of_the_change(
+                    line, entry.get("sends") or (), float(total) if total is not None else None, self.today,
+                    state.goal, entry.get("about") or ()) < 2:
+                continue
+            intent_id = str(entry.get("intent_id"))
+            effect = next((e for e in await deps.store.effects(state.task.id) if e.intent_id == intent_id), None)
+            if effect is None:
+                continue
+            record = Evidence(
+                id=deps.ids.new_id("ev"), node=node_id, step=state.next_step(), at=deps.clock.now(),
+                read_at=deps.clock.now(), rung=Rung.L1, capability=entry.get("capability"),
+                action=ActionSummary(verb="confirm", description="the site lists the change"),
+                observed=Observation(kind="value", value={"line": line[:500]}), source=SourceRef(url=seen.url))
+            await keep_evidence(deps, state, (record,))
+            await deps.store.put_effect(state.task.id, effect.evolve(state=EffectState.CONFIRMED, read_back=record.id))
+            state.writes[key] = WriteOutcome(state=WriteState.CONFIRMED, intent_id=intent_id,
+                                             detail="sent once; the site lists it")
+            state.journal.record(key, write_state=WriteState.CONFIRMED.value, stage="done",
+                                 detail="sent once; the site lists it", evidence=record.id)
+            if signature := entry.get("signature"):
+                state.journal.record(f"sent:step:{signature}", kind="sent", intent_id=intent_id, void=False, basket="")
+            state.journal.record(f"did:{intent_id}", kind="did", state=WriteState.CONFIRMED.value,
+                                 what=str(entry.get("what") or "a change"))
+            await emit(deps, state, EventType.STEP, "confirmed: the site lists it", node=node_id,
+                       write=WriteState.CONFIRMED.value)
+            await checkpoint(deps, state, node_id, key)
+            return "confirmed: the site lists it; go on with the rest of the task"
+        return "not confirmed: that line stood there before the change, or does not name what was sent"
+
     # --- a change --------------------------------------------------------------------
 
     async def _change(self, page: Page, element: ElementCandidate, label: str, request: CapturedRequest,
@@ -1447,7 +1650,8 @@ class Stepper:
             source = await self._page_text(page)
             ticked = any(e.descriptor.role in ("checkbox", "switch") and e.value == "checked" for e in self._elements)
             total = button_total(d.name or "", source) or card_total(source, fields, ticked) \
-                or (None if ticked else unit_total(source, fields) or amount_total(source, fields))
+                or (None if ticked else unit_total(source, fields) or amount_total(source, fields)
+                    or (row_total(self._rows.get(element.handle, "")) if effect is SideEffect.FINANCIAL else None))
         capability = commit_capability(site_key(url), d, effect, inputs={}, layout=await page.layout(),
                                        identity=page.identity)
         if refusal := await self._refusal(capability, method, url, fields, total):
@@ -1503,23 +1707,19 @@ class Stepper:
         if any(e.state in _UNSETTLED and not self._undoable(e.intent_id)
                for e in await self.deps.store.effects(state.task.id)):
             return "a change sent earlier is not confirmed; check it on the site, and send nothing more"
-        if any(w.state is WriteState.DECLINED for w in state.writes.values()):
+        if nothing_more_goes(state.writes):
             return "the person said no; send nothing"
+        if state.journal.get(f"declined:step:{self._signature(method, url, fields)}"):
+            return "the person already refused exactly that: change what they named, or send nothing"
         intent = goal_intent(state.goal)
         # A request worded in a way no list knows still reaches the person, who decides; a question
         # or a "do not" never leads to a payment or a removal.
         if effect in intent.forbidden or (intent.read_only and effect in (SideEffect.FINANCIAL,
                                                                           SideEffect.DESTRUCTIVE)):
             return "the task does not ask for that change"
-        confirmed = confirmed_writes(state)
-        missing = unmet_actions(state.goal, confirmed)
-        # A basket may need more than one change (add, then the quantity); the same request is still never sent twice.
-        if confirmed and not basket_step_in(effect, act_labels(capability), url) \
-                and (not missing or effect.rank >= SideEffect.SEND.rank
-                     and len(unmet_actions(state.goal, [*confirmed, capability])) == len(missing)) \
-                and not (self._asked_on_each_site(url, confirmed)
-                         and (not intent.actions or len(unmet_actions(state.goal, [capability])) < len(intent.actions))) \
-                and not (self._for_each(capability) and re.search(r"\d", urlsplit(url).path)):
+        said = act_words(act_labels(capability))  # the same act again on the same site is a repeat, never shown
+        if any(done.site == capability.site and said & act_words(act_labels(done))
+               for done in self._done_before(capability, url)):
             return ("what that button does was already done, and nothing still asked needs it; never send it again. "
                     "If the task asks nothing else, reply done now")
         if (sent := state.journal.get(f"sent:step:{self._signature(method, url, fields)}")) and not sent.get("void"):
@@ -1532,6 +1732,27 @@ class Stepper:
         if report.mismatches:
             return "; ".join(report.mismatches)
         return None
+
+    def _done_before(self, capability: Capability, url: str) -> list[Capability]:
+        """The changes already made, when the task does not plainly ask for one more: such a change is always
+        shown to the person, with what was done before on the card.
+
+        A basket may need more than one change (add, then the quantity). The same act on the same site is
+        refused; anything else ("buy each from whichever shop is cheaper") is the person's to judge.
+        """
+
+        state, effect = self.state, capability.side_effect
+        intent = goal_intent(state.goal)
+        confirmed = confirmed_writes(state)
+        missing = unmet_actions(state.goal, confirmed)
+        if confirmed and not basket_step_in(effect, act_labels(capability), url) \
+                and (not missing or effect.rank >= SideEffect.SEND.rank
+                     and len(unmet_actions(state.goal, [*confirmed, capability])) == len(missing)) \
+                and not (self._asked_on_each_site(url, confirmed)
+                         and (not intent.actions or len(unmet_actions(state.goal, [capability])) < len(intent.actions))) \
+                and not (self._for_each(capability) and re.search(r"\d", urlsplit(url).path)):
+            return list(confirmed)
+        return []
 
     def _ticked_extra(self) -> str | None:
         """A ticked box for an extra (a newsletter, a donation, insurance) the task says nothing about."""
@@ -1595,10 +1816,12 @@ class Stepper:
         says to book or hold one, so a page cannot talk the agent into one."""
 
         goal = self.state.goal
+        if any(w.state is WriteState.DECLINED for w in self.state.writes.values()):
+            return False  # after a "no", every further change is shown
         if goal_intent(goal).read_only or not self.deps.policy.waives(capability, validated=False, args=args,
                                                                        card=card, page=page_text):
             return False
-        pressed = str(card.lines[0].value)
+        pressed = next(str(line.value) for line in card.lines if line.label == "press")
         return not _SLOT_WORDS.search(pressed) or _SLOT_WORDS.search(goal) is not None
 
     async def _offer(self, page: Page, element: ElementCandidate, request: CapturedRequest,
@@ -1634,7 +1857,11 @@ class Stepper:
             bound = (TimedValue(name="total", value={"amount": total[0], "currency": total[1]},
                                 class_=FreshnessClass.WRITE_BOUND, read_at=now, evidence=shown.id),)
         by_class = PauseKind.for_side_effect(effect)
-        lines = [CardLine(label="press", value=(d.name or d.role)[:200]),
+        repeats_done = self._done_before(capability, request.url)
+        lines = [*([CardLine(label="already done in this run",
+                             value="; ".join(f"{act_labels(c)} on {c.site}" for c in repeats_done)[:400])]
+                   if repeats_done else []),
+                 CardLine(label="press", value=(d.name or d.role)[:200]),
                  CardLine(label="sends", value=f"{guarded.method} {parts.path}"),
                  *(CardLine(label=name[:100], value=value) for name, value in sends.items()),
                  *([CardLine(label="total", value=f"{total[1]} {total[0]:.2f}")] if total else []),
@@ -1645,7 +1872,7 @@ class Stepper:
                          operation=verb_key, capability=capability.id, intent_id=intent_id, lines=tuple(lines),
                          bound=bound, asked_by=state.options.asked_by)
         args = {path.removeprefix("$."): BoundArg(v, SourcePolicy.PAGE_OPTION) for path, v in fields.items()}
-        waived = self._goes_ahead(capability, args, card, source)
+        waived = not repeats_done and self._goes_ahead(capability, args, card, source)
         account = self.writes.account(state, capability)
         if not await self.writes.lease(state, node_id, meter, account):
             return "not sent: the account is in use by another task"
@@ -1656,6 +1883,10 @@ class Stepper:
                                  detail=detail, evidence=evidence, capability=capability.id)
             await emit(deps, state, EventType.STEP, f"{d.name or 'send'}: {done.value} ({detail})", node=node_id,
                        write=done.value)
+            if done in (WriteState.CONFIRMED, WriteState.UNCONFIRMED):  # told to a walk begun again: never again
+                state.journal.record(f"did:{intent_id}", kind="did", state=done.value,
+                                     what=f"{(d.name or 'send')[:80]} on {capability.site} "
+                                          f"({', '.join(f'{k}={str(v)[:60]}' for k, v in sends.items())[:200]})")
             await checkpoint(deps, state, node_id, key)
             return f"{done.value}: {detail}"
 
@@ -1671,7 +1902,11 @@ class Stepper:
             answered = await answer_for(deps, self.config, self.pauses, state, meter, pause_id)
             record, resolution = answered.record, answered.resolution
             if resolution.state is not PauseState.APPROVED or resolution.answer is None:
-                why = "the person said no" if resolution.state is PauseState.DECLINED else "not approved"
+                why = "not approved"
+                if resolution.state is PauseState.DECLINED:
+                    said = resolution.answer.note if resolution.answer is not None else None
+                    why = f"the person said no: {said}" if said else "the person said no"
+                    state.journal.record(f"declined:step:{signature}", kind="declined", intent_id=intent_id)
                 return await finished(WriteState.DECLINED, why)
             approval = approval_of(record, resolution.answer, verb_key, intent_id, bound)
         final = deps.policy.check_act(ActRequest(
@@ -1683,7 +1918,13 @@ class Stepper:
         ledger = EffectEntry(site=capability.site, intent_id=intent_id, operation=verb_key, at=deps.clock.now(),
                              cannot_undo=True)
         await deps.store.put_effect(state.task.id, ledger)
-        state.journal.record(key, kind="write", stage="committing", intent_id=intent_id, capability=capability.id)
+        state.journal.record(key, kind="write", stage="committing", intent_id=intent_id, capability=capability.id,
+                             signature=signature, sends=[str(v)[:200] for v in sends.values()],
+                             total=total[0] if total is not None else None,
+                             about=things_named(source),
+                             before=self._marks(source),  # the lines seen before: none of them shows it happened
+                             what=f"{(d.name or 'send')[:80]} on {capability.site} "
+                                  f"({', '.join(f'{k}={str(v)[:60]}' for k, v in sends.items())[:200]})")
         await checkpoint(deps, state, node_id, key)
         replies = await self._send(page, element, intent_id, guarded)
         left = bool(getattr(state.gate, "sent", lambda _: False)(intent_id))
@@ -1818,7 +2059,7 @@ async def take_over(spine: Spine, state: RunState, report: StatusReport, values:
     if report.status is RunStatus.BLOCKED or state.rate_limited_until:
         return False
     # the person's no, or their limit, ends the changing; what the goal asks to be told can still be read
-    refused = any(w.state is WriteState.DECLINED or "your limit" in w.detail for w in state.writes.values())
+    refused = nothing_more_goes(state.writes) or any("your limit" in w.detail for w in state.writes.values())
     fields = list(state.options.answer_fields)
     verify = report.status is RunStatus.VERIFIED
     if verify and (state.from_routine or state.writes or not (fields or text)

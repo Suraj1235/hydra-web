@@ -25,6 +25,7 @@ from .plan.script import (Box, Interpreter, Read, ScriptError, Sources, Tag, Too
                           from_tool, is_destination, json_type, leaves, plain, unwrap, wrap)
 from .plan.toolplan import ToolPlan, ToolPlanner
 from .ports import BoundArg, EventType
+from .safety.vault import HANDLE_PREFIX
 from .schema import (ActionSummary, Capability, Evidence, Observation, Param, PauseReason, Rung, SourcePolicy,
                      SourceRef, Verdict, WriteState, jsonable, schema_errors)
 from .spine.context import approve, emit, keep_evidence, origins_of
@@ -169,6 +170,12 @@ class ToolRun:
         if missing:
             return self._refuse(write, f"{name} was not run: no value was found for {', '.join(missing)}")
         for alias, (param, value, box) in values.items():
+            typed = param.ty.get("format") == "password"
+            handle = isinstance(value, str) and value.startswith(HANDLE_PREFIX)
+            if typed and not (handle and value in self.state.goal and not deep(box).reads):
+                return self._refuse(write, f"{name} was not run: {alias} takes only the password typed in the task")
+            if not typed and HANDLE_PREFIX in json.dumps(value, default=str):
+                return self._refuse(write, f"{name} was not run: a password is never passed as {alias}")
             if is_destination(alias, write=write):
                 problem = self.sources.problem(Box(box.v, deep(box)))
                 if problem is not None:
@@ -186,6 +193,9 @@ class ToolRun:
         return wrap({"status": "failed", "error": why}) if write else Box(None)
 
     async def _bound(self, value: Any, box: Box) -> BoundArg:
+        if isinstance(value, str) and value.startswith(HANDLE_PREFIX):  # the secret itself stays in the vault
+            return BoundArg(value=None, source=SourcePolicy.GOAL, handle=value, evidence=await self._from_plan(),
+                            planned=True)
         tag = deep(box)
         if not tag.reads:
             source = SourcePolicy.GOAL if not tag.text and self.sources.stated(value) else SourcePolicy.MODEL_CHOICE

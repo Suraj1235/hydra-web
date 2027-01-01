@@ -21,6 +21,7 @@ from typing import Any, Literal
 
 from pydantic import ValidationError
 
+from ..extreme import asked_extreme
 from ..ports import PlanFinding, SafetyPolicy, SideEffectClassifier
 from ..schema import (PERSON, AnswerTemplate, CallOp, Caller, Capability, DoneOp, ElementDescriptor, ForEachOp, GoalRef,
                       Grant, HumanOp, IfOp, LiteralValue, ObserveKind, ObserveOp, OperationVerb, PauseOp, PauseReason,
@@ -150,6 +151,13 @@ def walk_ops(ops: Sequence[PlanOp]) -> Iterator[PlanOp]:
             yield from walk_ops(op.body)
 
 
+def _stops_at_first(body: Sequence[PlanOp]) -> bool:
+    """A loop that ends the run in a branch: "take the first that fits"."""
+
+    return any(isinstance(op, IfOp) and any(isinstance(inner, DoneOp) for inner in walk_ops((*op.then, *op.otherwise)))
+               for op in body)
+
+
 def ends_every_path(op: PlanOp) -> bool:
     if isinstance(op, DoneOp):
         return True
@@ -247,6 +255,9 @@ class Checker:
         self.used_names: set[str] = set()
         self.unreachable: list[PlanOp] = []  # steps written after every path had ended
         self.loop_names: list[set[str]] = []  # per enclosing loop, the names it binds
+        self.loop_bodies: list[Sequence[PlanOp]] = []  # per enclosing loop, its statements
+        self.repeating: list[list[tuple[str, str]]] = []  # per block in a loop: writes the next item would repeat
+        self.sorted_binds: set[str] = set()  # results whose read was told how to order them
         self.maybe: set[str] = set()  # bound only inside one branch of an if
         self.done_writes: set[str] = set()  # write identities already on the current path
         self.write_results: list[str] = []  # result names of writes, for confirmations
@@ -306,6 +317,8 @@ class Checker:
     # --- blocks --------------------------------------------------------------
 
     def block(self, ops: Sequence[PlanOp], prefix: str, *, gating: bool) -> list[PlanOp]:
+        if self.loop_names:
+            self.repeating.append([])
         out: list[PlanOp] = []
         confirm: PauseOp | None = None
         paused: PauseReason | None = None  # a pause covers only the next write of its own class
@@ -342,6 +355,8 @@ class Checker:
                     paused = None
                     continue
                 call, capability = self.call(op, note, path, gating)
+                if call.bind and any(concept(name) == "sort" for name in call.args):
+                    self.sorted_binds.add(call.bind)
                 if capability is not None and capability.side_effect.is_write:
                     need = self.pause_need(capability)
                     if need is not None and paused is not need:
@@ -381,9 +396,13 @@ class Checker:
                 if loop is not None:
                     out.append(loop)
             elif isinstance(op, DoneOp):
-                if self.loop_names:
+                # In a branch of a loop, after a write the next item would repeat, the done is what stops it:
+                # "the first one that fits: book it, and stop".
+                if self.loop_names and not (ops is not self.loop_bodies[-1] and self.repeating[-1]):
                     self.fix("dropped a done inside a loop: it would stop after the first item")
                 else:
+                    if self.loop_names:
+                        self.repeating[-1].clear()  # the run ends here, so what this branch writes is written once
                     counted = self.lengths(op, out)
                     if counted is not op:
                         op, path = counted, f"{prefix}[{len(out)}]"
@@ -398,6 +417,14 @@ class Checker:
                 out.append(op)
         if confirm is not None:
             self.fix("dropped a confirmation pause with no write after it")
+        if self.loop_names and (pending := self.repeating.pop()):
+            if ops is not self.loop_bodies[-1]:  # the branch it stands in may still end the run
+                self.repeating[-1] += pending
+            else:
+                for path, name in pending:
+                    self.find(path, "duplicate_write", f"the loop repeats the same {name} every time; use the loop "
+                              "item in its arguments, move it out of the loop, or end its branch with done if only "
+                              "the first item that fits is wanted")
         return out
 
     def echoes_goal(self, op: PauseOp, note: OpNote) -> bool:
@@ -555,8 +582,7 @@ class Checker:
         if identity in self.done_writes:
             self.find(path, "duplicate_write", f"{capability.name} already runs with these arguments; do it once")
         elif self.loop_names and not (self.names_in(call.args.values()) & self.loop_names[-1]):
-            self.find(path, "duplicate_write", f"the loop repeats the same {capability.name} every time; "
-                      "use the loop item in its arguments or move it out of the loop")
+            self.repeating[-1].append((path, capability.name))
         self.done_writes.add(identity)
         self.writes.append((path, identity))
 
@@ -1253,8 +1279,15 @@ class Checker:
         self.state.referenced.add(op.item)
         inner = {o.bind for o in walk_ops(op.body) if isinstance(o, (CallOp, ObserveOp, HumanOp)) and o.bind}
         self.loop_names.append({op.item} | inner)
+        self.loop_bodies.append(op.body)
         body = self.block(op.body, f"{path}.body", gating=gating)
+        self.loop_bodies.pop()
         self.loop_names.pop()
+        if self.inputs is not None and over.name not in self.sorted_binds and _stops_at_first(body) \
+                and (wanted := asked_extreme("", None, self.inputs.goal)) is not None:
+            self.find(path, "first_not_best", f"the goal asks for {wanted.label}: this loop acts on the first item that "
+                      "fits, in the site's order. Give the read its sort argument, or choose the row first with "
+                      "'best = observe <list> : <Type> \"which\"' and act on that row")
         if not body:
             self.fix("dropped a loop with nothing left to do")
             return None

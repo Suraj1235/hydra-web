@@ -112,6 +112,27 @@ def to_descriptor(raw: Mapping[str, Any], *, frame_site: str | None = None) -> E
         return None
 
 
+class ScriptFailed(Exception):
+    """A model's read script threw, or took too long."""
+
+
+# What a read script runs inside. Its world is its own, so these changes reach neither the page nor Hydra.
+_SCRIPT = """(async () => {
+const held = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+const secret = (el) => el.type === 'password' || /cc-|one-time-code/.test(el.getAttribute('autocomplete') || '');
+Object.defineProperty(HTMLInputElement.prototype, 'value',
+  {configurable: true, get() { return secret(this) ? '' : held.get.call(this); }, set: held.set});
+Object.defineProperty(Document.prototype, 'cookie', {configurable: true, get: () => '', set: () => {}});
+for (const name of ['localStorage', 'sessionStorage', 'indexedDB', 'caches', 'cookieStore']) {
+  try { Object.defineProperty(window, name, {configurable: true, get: () => undefined}); } catch (e) {}
+}
+const value = await (async () => {
+%s
+})();
+return JSON.stringify(value === undefined ? null : value).slice(0, 20000);
+})()"""
+
+
 class HydraPage:
     """See :class:`hydra_aci.core.ports.Page`; extensions are marked "beyond the port"."""
 
@@ -368,6 +389,32 @@ class HydraPage:
 
     async def url(self) -> str:
         return self.pw.url
+
+    async def run_script(self, code: str, *, timeout_s: float = 20.0) -> str:
+        """A model's script over this page, in a fresh isolated world of its own; what it returned, as JSON.
+
+        It reads only: while it runs, nothing but GETs to the page's own origin leaves; cookies, stored data and
+        typed passwords or card numbers read as empty.
+        """
+
+        main = self.frames.get("")
+        if main is None:
+            await self.frames.refresh()
+            main = self.frames.get("")
+        if main is None:
+            raise PageGone("no main frame")
+        parts = urlsplit(await self.url())
+        origin = f"{parts.scheme}://{parts.netloc}".casefold()
+        world = await self.frames.send(main, "Page.createIsolatedWorld",
+                                       {"frameId": main.frame_id, "worldName": "hydra-script"})
+        with self.guard.reading_only(origin):
+            reply = await asyncio.wait_for(self.frames.send(main, "Runtime.evaluate", {
+                "expression": _SCRIPT % code, "contextId": int(world["executionContextId"]), "returnByValue": True,
+                "awaitPromise": True, "timeout": int(timeout_s * 1000)}), timeout_s + 2)
+        if failed := reply.get("exceptionDetails"):
+            said = failed.get("exception", {}).get("description") or failed.get("text") or "the script failed"
+            raise ScriptFailed(str(said).splitlines()[0][:200])
+        return str(reply.get("result", {}).get("value") or "null")
 
     async def _passed_checks(self, url: str) -> None:
         """A check already passed for this site stays passed in the browser too."""

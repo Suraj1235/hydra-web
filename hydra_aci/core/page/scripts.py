@@ -1190,7 +1190,7 @@ RUNTIME_JS: Final = r"""
       const parts = document.createTreeWalker(box, 4), said = [];
       for (let part = parts.nextNode(); part; part = parts.nextNode()) said.push(part.data);
       const inner = said.join(' ').toLowerCase();
-      const worth = (n) => (/^[$€£]?\d/.test(n) ? 4 : 1) * Math.min(n.length, 8) / (times.get(n) || 1);
+      const worth = (n) => (/^[$€£]?\d/.test(n) ? 4 : n.includes(' ') && !/\d/.test(n) ? 3 : 1) * Math.min(n.length, 8) / (times.get(n) || 1);
       const found = want.reduce((sum, n) => sum + (whole.get(n).test(inner) ? worth(n) : 0), 0) * 300 / (300 + inner.length);
       if (found > score) { best = box; score = found; }
     }
